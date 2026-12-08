@@ -33,7 +33,7 @@
     <Grid x:Name="Root" ColumnDefinitions="210,Auto" Padding="20" ColumnSpacing="20">
 
         <!-- Pages -->
-        <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+        <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" RowSpacing="10">
             <Label Text="Pages" Style="{StaticResource Heading}" />
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout x:Name="PageList" Spacing="4" />
@@ -49,6 +49,11 @@
                 <Entry x:Name="PageTitle" TextChanged="OnPageTitleChanged" />
                 <Label Text="Style" Style="{StaticResource Caption}" />
                 <Picker x:Name="PageStylePicker" SelectedIndexChanged="OnPageStyleChanged" />
+            </VerticalStackLayout>
+            <!-- The panels this PC is paired with: MainPage.Link.cs -->
+            <VerticalStackLayout Grid.Row="4" Spacing="6" Margin="0,14,0,0">
+                <Label Text="Panels" Style="{StaticResource Heading}" />
+                <VerticalStackLayout x:Name="PanelList" Spacing="4" />
             </VerticalStackLayout>
         </Grid>
 

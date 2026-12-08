@@ -7,7 +7,7 @@ namespace EchoPanel.Companion;
 /// The layout designer. The layout is held as immutable records and every edit replaces it
 /// (<see cref="LayoutEdits"/>); the preview is the panel's own views, rebuilt when the shape of the
 /// layout changes and updated in place when only a tile's text, icon or colour does. Every change
-/// is saved to the layout file shortly after it is made.
+/// is saved to the layout file shortly after it is made, and sent to the paired panels (MainPage.Link.cs).
 /// </summary>
 public partial class MainPage : ContentPage
 {
@@ -64,6 +64,7 @@ public partial class MainPage : ContentPage
         RefreshPages();
         RefreshTileEditor();
         ShowIcons("");
+        StartLink();
 
 #if WINDOWS
         Root.Children.Add(Platforms.Windows.TrayIcon.Create());
@@ -74,7 +75,7 @@ public partial class MainPage : ContentPage
     {
         base.OnHandlerChanged();
         // Typing that hasn't reached the debounce yet is saved when the window goes.
-        if (Window is { } window) window.Destroying += (_, _) => { if (unsaved) Save(); };
+        if (Window is { } window) window.Destroying += (_, _) => { if (unsaved) Save(); StopLink(); };
     }
 
     PageDefinition Page => layout.Pages[pageIndex];
@@ -112,8 +113,9 @@ public partial class MainPage : ContentPage
         {
             store.Save(layout);
             unsaved = false;
+            var sent = Publish();
             var problems = LayoutRules.Problems(layout);
-            Status.Text = problems.Count == 0 ? $"Saved {DateTime.Now:HH:mm:ss}" : $"Saved, but: {string.Join(" ", problems)}";
+            Status.Text = problems.Count == 0 ? $"Saved {DateTime.Now:HH:mm:ss}{sent}" : $"Saved{sent}, but: {string.Join(" ", problems)}";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

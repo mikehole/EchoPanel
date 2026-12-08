@@ -7,5 +7,25 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="{x:Static ui:Theme.Background}">
 
-    <v:PanelView x:Name="Panel" />
+    <Grid>
+        <v:PanelView x:Name="Panel" />
+
+        <!-- Until the panel is paired with a companion: choose the PC, then the code to approve on it. -->
+        <Grid x:Name="PairingScreen" BackgroundColor="#F20F1317" IsVisible="False">
+            <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="16" WidthRequest="560">
+                <Label x:Name="PairTitle" FontFamily="OpenSansSemibold" FontSize="26"
+                       TextColor="{x:Static ui:Theme.Text}" HorizontalTextAlignment="Center" />
+                <Label x:Name="PairHint" FontSize="16" TextColor="{x:Static ui:Theme.TextSecondary}"
+                       HorizontalTextAlignment="Center" />
+                <Label x:Name="PairCode" FontFamily="OpenSansSemibold" FontSize="64" CharacterSpacing="4"
+                       TextColor="{x:Static ui:Theme.Amber}" HorizontalTextAlignment="Center" IsVisible="False" />
+                <VerticalStackLayout x:Name="CompanionList" Spacing="10" />
+                <Button x:Name="CancelButton" Text="Cancel" Clicked="OnCancel" IsVisible="False"
+                        HorizontalOptions="Center" BackgroundColor="{x:Static ui:Theme.TileOff}"
+                        TextColor="{x:Static ui:Theme.Text}" CornerRadius="12" Padding="28,10" />
+                <Label x:Name="PairMessage" FontSize="15" TextColor="{x:Static ui:Theme.Coral}"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
 </ContentPage>

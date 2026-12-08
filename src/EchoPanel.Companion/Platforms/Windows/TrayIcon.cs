@@ -40,6 +40,14 @@ public static class TrayIcon
         return icon;
     }
 
+    /// <summary>Brings the designer up if it is hidden, for something that needs the person at the PC.</summary>
+    public static void ShowWindow()
+    {
+        if (windowVisible) return;
+        Application.Current?.Windows.FirstOrDefault()?.Show();
+        windowVisible = true;
+    }
+
     static void ShowHide()
     {
         var window = Application.Current?.Windows.FirstOrDefault();
