@@ -1,5 +1,6 @@
 using EchoPanel.Core;
 using EchoPanel.Core.HomeAssistant;
+using EchoPanel.Core.Pc;
 using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 
@@ -7,10 +8,11 @@ namespace EchoPanel.Companion;
 
 /// <summary>
 /// Where what tiles are made from is kept, as a tree: Home Assistant's widgets (one entity, and
-/// something to do when tapped) and actions (one service), and Zoom's built-in parts, which are only
-/// switched on or off, and meetings, a name and a link. Each is used by any number of tiles in any
-/// layout, and every change is saved at once (a name, after a pause in typing) and sent to the Shows it
-/// changes. Tiles are added in Layout.
+/// something to do when tapped) and actions (one service); Zoom's built-in parts, which are only
+/// switched on or off, and meetings, a name and a link; and the PC's built-in parts, also switched on or
+/// off, and shortcuts, which open something, run a script or press keys. Each is used by any number of
+/// tiles in any layout, and every change is saved at once (typing, after a pause) and sent to the Shows
+/// it changes. Tiles are added in Layout.
 /// </summary>
 public partial class ActionsPage : ContentPage
 {
@@ -29,12 +31,14 @@ public partial class ActionsPage : ContentPage
     static readonly Color Unchosen = Color.FromArgb("#262D35");
 
     // The tree's branches, by key; those in here are folded.
-    const string HaBranch = "ha", WidgetsBranch = "ha.widgets", ActionsBranch = "ha.actions", ZoomBranch = "zoom", MeetingsBranch = "zoom.meetings";
+    const string HaBranch = "ha", WidgetsBranch = "ha.widgets", ActionsBranch = "ha.actions", ZoomBranch = "zoom", MeetingsBranch = "zoom.meetings",
+        PcBranch = "pc", ShortcutsBranch = "pc.shortcuts";
+    static string GroupBranch(PcGroup group) => $"pc.{group}";
     readonly HashSet<string> folded = [];
 
     readonly CompanionHost host = CompanionHost.Instance;
     readonly IDispatcherTimer saveTimer;
-    readonly IDispatcherTimer zoomTimer;
+    readonly IDispatcherTimer liveTimer;
     TileCatalog? draft;   // typing not saved yet
     string? selectedId;
     bool populating;
@@ -46,10 +50,10 @@ public partial class ActionsPage : ContentPage
         saveTimer.Interval = TimeSpan.FromMilliseconds(500);
         saveTimer.IsRepeating = false;
         saveTimer.Tick += (_, _) => Flush();
-        // What Zoom is doing, kept current on screen while a Zoom part or meeting is open.
-        zoomTimer = Dispatcher.CreateTimer();
-        zoomTimer.Interval = TimeSpan.FromSeconds(1);
-        zoomTimer.Tick += (_, _) => { if (IsZoom) { ShowZoomNow(); RefreshPreview(); } };
+        // What Zoom or the PC is doing, kept current on screen while one of theirs is open.
+        liveTimer = Dispatcher.CreateTimer();
+        liveTimer.Interval = TimeSpan.FromSeconds(1);
+        liveTimer.Tick += (_, _) => { if (IsLive) { ShowLiveNow(); RefreshPreview(); } };
 
         host.HomeAssistant.Changed += (_, _) => { RefreshTree(); RefreshEditor(); };
         host.LayoutSaved += (_, _) => { RefreshTree(); RefreshEditor(); };
@@ -66,15 +70,15 @@ public partial class ActionsPage : ContentPage
         Requested = null;
         RefreshTree();
         RefreshEditor();
-        zoomTimer.Start();
-        host.ZoomOnScreen = IsZoom;
+        liveTimer.Start();
+        host.LiveOnScreen = IsLive;
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
-        zoomTimer.Stop();
-        host.ZoomOnScreen = false;
+        liveTimer.Stop();
+        host.LiveOnScreen = false;
         Flush();
     }
 
@@ -83,10 +87,15 @@ public partial class ActionsPage : ContentPage
     ActionDefinition? Action => Catalog.FindAction(selectedId);
     MeetingDefinition? Meeting => Catalog.FindMeeting(selectedId);
     ZoomPartInfo? Part => ZoomParts.Find(selectedId);
+    PcPartInfo? PcInfo => PcParts.Find(selectedId);
+    ShortcutDefinition? Shortcut => Catalog.FindShortcut(selectedId);
     HomeAssistantLink Ha => host.HomeAssistant;
 
-    /// <summary>What is open works Zoom: one of its parts, or a meeting.</summary>
     bool IsZoom => Part is not null || Meeting is not null;
+    bool IsPc => PcInfo is not null || Shortcut is not null;
+
+    /// <summary>What is open is read live from this PC: a part of Zoom or the PC, a meeting or a shortcut.</summary>
+    bool IsLive => IsZoom || IsPc;
 
     static string FirstChoice(TileCatalog catalog) =>
         catalog.Widgets.FirstOrDefault()?.Id ?? catalog.Actions.FirstOrDefault()?.Id ?? ZoomParts.All[0].Id;
@@ -141,7 +150,8 @@ public partial class ActionsPage : ContentPage
         Tree.Children.Add(Branch(ZoomBranch, "Zoom", "video", 0));
         if (!folded.Contains(ZoomBranch))
         {
-            foreach (var part in ZoomParts.All) Tree.Children.Add(ZoomLeaf(part, catalog.IsOn(part.Part)));
+            foreach (var part in ZoomParts.All)
+                Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchZoom(part, on)));
             Tree.Children.Add(Branch(MeetingsBranch, "Meetings", null, 1));
             if (!folded.Contains(MeetingsBranch))
             {
@@ -151,14 +161,33 @@ public partial class ActionsPage : ContentPage
             }
         }
 
-        var pc = Row(0, Glyph("monitor", Theme.TextMuted), new Label
+        Tree.Children.Add(Branch(PcBranch, "PC", "monitor", 0));
+        if (!folded.Contains(PcBranch))
         {
-            Text = "PC · later", FontSize = 14, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center,
-        }, null);
-        pc.Margin = new Thickness(0, 10, 0, 0);
-        Tree.Children.Add(pc);
+            foreach (var group in Enum.GetValues<PcGroup>())
+            {
+                Tree.Children.Add(Branch(GroupBranch(group), PcParts.GroupName(group), null, 1));
+                if (folded.Contains(GroupBranch(group))) continue;
+                foreach (var part in PcParts.All.Where(p => p.Group == group))
+                    Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 2, on => _ = SwitchPc(part, on)));
+            }
+            Tree.Children.Add(Branch(ShortcutsBranch, "Shortcuts", null, 1));
+            if (!folded.Contains(ShortcutsBranch))
+            {
+                foreach (var x in catalog.Shortcuts) Tree.Children.Add(Leaf(x.Id, x.Name, x.Problem() is null ? DoesText(x) : "Not set up", 2));
+                Tree.Children.Add(Adder("+ Shortcut", 2, AddShortcut));
+            }
+        }
+
         if (scrolled > 0) Dispatcher.Dispatch(() => _ = TreeScroll.ScrollToAsync(0, scrolled, false));
     }
+
+    static string DoesText(ShortcutDefinition x) => x.Does switch
+    {
+        ShortcutKind.Keys => $"Presses {KeyCombo.Parse(x.Target, out _)?.Text ?? x.Target}",
+        ShortcutKind.Script => $"Runs {Path.GetFileName(x.Target)}",
+        _ => $"Opens {x.Target}",
+    };
 
     static Label Glyph(string icon, Color colour, double size = 18) => new()
     {
@@ -229,23 +258,23 @@ public partial class ActionsPage : ContentPage
         }, () => Select(id), selected: id == selectedId);
     }
 
-    /// <summary>One of Zoom's parts: its tick switches it on or off; the rest of the row opens it.</summary>
-    View ZoomLeaf(ZoomPartInfo part, bool on)
+    /// <summary>A built-in part: its tick switches it on or off; the rest of the row opens it.</summary>
+    View Ticked(string id, string name, bool on, int depth, Action<bool> @switch)
     {
         var tick = Glyph(on ? "checkbox-marked" : "checkbox-blank-outline", on ? Theme.Teal : Theme.TextMuted, 20);
         var tickTap = new TapGestureRecognizer();
-        tickTap.Tapped += (_, _) => _ = Switch(part, !on);
+        tickTap.Tapped += (_, _) => @switch(!on);
         tick.GestureRecognizers.Add(tickTap);
-        ToolTipProperties.SetText(tick, on ? $"Switch {part.Name} off" : $"Switch {part.Name} on");
-        var tiles = TileCatalog.TilesUsing(host.Layouts, part.Id);
-        return Row(1, tick, new VerticalStackLayout
+        ToolTipProperties.SetText(tick, on ? $"Switch {name} off" : $"Switch {name} on");
+        var tiles = TileCatalog.TilesUsing(host.Layouts, id);
+        return Row(depth, tick, new VerticalStackLayout
         {
             Children =
             {
-                new Label { Text = part.Name, FontSize = 14, TextColor = on ? Theme.Text : Theme.TextSecondary },
+                new Label { Text = name, FontSize = 14, TextColor = on ? Theme.Text : Theme.TextSecondary },
                 new Label { Text = on ? TilesText(tiles) : "Off", FontSize = 11, TextColor = Theme.TextMuted },
             },
-        }, () => Select(part.Id), selected: part.Id == selectedId);
+        }, () => Select(id), selected: id == selectedId);
     }
 
     static View Adder(string text, int depth, System.Action add) =>
@@ -262,6 +291,8 @@ public partial class ActionsPage : ContentPage
         else if (catalog.FindAction(id) is not null) { folded.Remove(HaBranch); folded.Remove(ActionsBranch); }
         else if (catalog.FindMeeting(id) is not null) { folded.Remove(ZoomBranch); folded.Remove(MeetingsBranch); }
         else if (ZoomParts.Find(id) is not null) folded.Remove(ZoomBranch);
+        else if (catalog.FindShortcut(id) is not null) { folded.Remove(PcBranch); folded.Remove(ShortcutsBranch); }
+        else if (PcParts.Find(id) is { } pc) { folded.Remove(PcBranch); folded.Remove(GroupBranch(pc.Group)); }
     }
 
     void Select(string id)
@@ -271,34 +302,24 @@ public partial class ActionsPage : ContentPage
         Status.Text = "";
         TestNote.Text = "";
         EntitySearch.Text = "";
-        host.ZoomOnScreen = IsZoom;
+        host.LiveOnScreen = IsLive;
         RefreshTree();
         RefreshEditor();
     }
 
-    void AddWidget()
+    void Add(Func<TileCatalog, (TileCatalog, string)> add)
     {
         Flush();
-        Change(Catalog.AddWidget("New widget", out var id));
+        var (next, id) = add(Catalog);
+        Change(next);
         Select(id);
         NameEntry.Focus();
     }
 
-    void AddAction()
-    {
-        Flush();
-        Change(Catalog.AddAction("New action", out var id));
-        Select(id);
-        NameEntry.Focus();
-    }
-
-    void AddMeeting()
-    {
-        Flush();
-        Change(Catalog.AddMeeting("New meeting", out var id));
-        Select(id);
-        NameEntry.Focus();
-    }
+    void AddWidget() => Add(c => (c.AddWidget("New widget", out var id), id));
+    void AddAction() => Add(c => (c.AddAction("New action", out var id), id));
+    void AddMeeting() => Add(c => (c.AddMeeting("New meeting", out var id), id));
+    void AddShortcut() => Add(c => (c.AddShortcut("New shortcut", out var id), id));
 
     // ---- The editor
 
@@ -307,37 +328,53 @@ public partial class ActionsPage : ContentPage
         var widget = Widget;
         var action = Action;
         var meeting = Meeting;
-        var part = Part;
+        var shortcut = Shortcut;
+        var zoomPart = Part;
+        var pcPart = PcInfo;
         var ha = widget is not null || action is not null;
-        EditorScroll.IsVisible = ha || meeting is not null || part is not null;
+        var builtIn = zoomPart is not null || pcPart is not null;
+        EditorScroll.IsVisible = ha || meeting is not null || shortcut is not null || builtIn;
         if (!EditorScroll.IsVisible) return;
 
-        KindLine.IsVisible = part is null;
+        KindLine.IsVisible = !builtIn;
         KindLine.Text = widget is not null ? "Home Assistant widget: shows one thing, and can do something when tapped"
             : action is not null ? "Home Assistant action: does one thing"
-            : "Zoom meeting: tap its tile on the Show to join it on this PC";
-        ZoomEditor.IsVisible = part is not null;
-        NameField.IsVisible = part is null;
+            : meeting is not null ? "Zoom meeting: tap its tile on the Show to join it on this PC"
+            : "PC shortcut: tap its tile on the Show to do it on this PC";
+        PartEditor.IsVisible = builtIn;
+        NameField.IsVisible = !builtIn;
         MeetingField.IsVisible = meeting is not null;
-        ZoomTry.IsVisible = part is not null || meeting is not null;
+        ShortcutFields.IsVisible = shortcut is not null;
+        LiveTry.IsVisible = IsLive;
         HaFields.IsVisible = ha;
-        DeleteButton.IsVisible = part is null;
-        UsedOn.IsVisible = part is null;
+        LooksFields.IsVisible = ha || shortcut is not null;
+        DeleteButton.IsVisible = !builtIn;
+        UsedOn.IsVisible = !builtIn;
 
-        if (part is null)
+        if (!builtIn)
         {
             populating = true;
-            var name = widget?.Name ?? action?.Name ?? meeting!.Name;
+            var name = widget?.Name ?? action?.Name ?? meeting?.Name ?? shortcut!.Name;
             if (NameEntry.Text != name && !NameEntry.IsFocused) NameEntry.Text = name;
             populating = false;
             var tiles = TileCatalog.TilesUsing(host.Layouts, selectedId!);
             UsedOn.Text = tiles == 0 ? "Not on any tile yet: add it to a layout in Layout." : tiles == 1 ? "On 1 tile." : $"On {tiles} tiles.";
         }
 
-        if (part is not null) RefreshPart(part);
+        if (zoomPart is not null)
+            RefreshPart(zoomPart.Id, zoomPart.Name, "Zoom on this PC", Catalog.IsOn(zoomPart.Part), zoomPart.Description,
+                zoomPart.Taps ? ZoomTestText(zoomPart.Part) : null);
+        if (pcPart is not null)
+            RefreshPart(pcPart.Id, pcPart.Name, "This PC", Catalog.IsOn(pcPart.Part), pcPart.Description, pcPart.Taps ? PcTestText(pcPart.Part) : null);
         if (meeting is not null) RefreshMeeting(meeting);
+        if (shortcut is not null) RefreshShortcut(shortcut);
         if (ha) RefreshHa(widget, action);
-        if (IsZoom) ShowZoomNow();
+        if (ha || shortcut is not null)
+        {
+            RefreshSwatches(widget?.Accent ?? action?.Accent ?? shortcut!.Accent);
+            IconCaption.Text = $"Icon: {widget?.Icon ?? action?.Icon ?? shortcut!.Icon}";
+        }
+        if (IsLive) ShowLiveNow();
         RefreshPreview();
     }
 
@@ -346,18 +383,21 @@ public partial class ActionsPage : ContentPage
         if (selectedId is null) return;
         var catalog = Catalog;
         // A part that is off is drawn as it would be once on.
-        if (Part is { } part && !catalog.IsOn(part.Part)) catalog = catalog.SwitchZoom(part.Part, true);
+        if (Part is { } zoomPart && !catalog.IsOn(zoomPart.Part)) catalog = catalog.SwitchZoom(zoomPart.Part, true);
+        if (PcInfo is { } pcPart && !catalog.IsOn(pcPart.Part)) catalog = catalog.SwitchPc(pcPart.Part, true);
         var tile = catalog.Resolve(new TileDefinition { Id = "preview", Label = "", Icon = "", Uses = selectedId }, e => Ha.Entity(e)?.StateText);
         if (tile is null) return;
-        if (IsZoom)
+        if (IsLive)
         {
             var state = new TileState(tile);
 #if WINDOWS
-            var zoom = host.Zoom.State;
-            state.Show(Part is { } p ? ZoomReadings.Of(p.Part, zoom) : ZoomReadings.Join(Meeting!, zoom));
+            state.Show(Part is { } z ? ZoomReadings.Of(z.Part, host.Zoom.State)
+                : Meeting is { } m ? ZoomReadings.Join(m, host.Zoom.State)
+                : PcInfo is { } p ? PcReadings.Of(p.Part, host.Pc.State)
+                : PcReadings.Of(Shortcut!));
 #endif
             PreviewTile.BindingContext = state;
-            PreviewNote.Text = "With what Zoom on this PC is doing now, as the Show draws it.";
+            PreviewNote.Text = IsZoom ? "With what Zoom on this PC is doing now, as the Show draws it." : "With what this PC is doing now, as the Show draws it.";
             return;
         }
         var entityId = Widget?.EntityId;
@@ -374,11 +414,12 @@ public partial class ActionsPage : ContentPage
         if (Widget is { } w) Change(Catalog.Replace(w with { Name = name }), soon: true);
         else if (Action is { } a) Change(Catalog.Replace(a with { Name = name }), soon: true);
         else if (Meeting is { } m) Change(Catalog.Replace(m with { Name = name }), soon: true);
+        else if (Shortcut is { } x) Change(Catalog.Replace(x with { Name = name }), soon: true);
     }
 
-    // ---- Zoom's parts
+    // ---- Built-in parts, of Zoom and of the PC
 
-    static string TestText(ZoomPart part) => part switch
+    static string ZoomTestText(ZoomPart part) => part switch
     {
         ZoomPart.Microphone => "Test: mute or unmute",
         ZoomPart.Camera => "Test: camera on or off",
@@ -387,35 +428,57 @@ public partial class ActionsPage : ContentPage
         _ => "Test: leave now",
     };
 
-    void RefreshPart(ZoomPartInfo part)
+    static string PcTestText(PcPart part) => part switch
     {
-        var on = Catalog.IsOn(part.Part);
-        ZoomTitle.Text = part.Name;
-        ZoomSub.Text = $"Zoom on this PC · {(on ? TilesText(TileCatalog.TilesUsing(host.Layouts, part.Id)) : "off")}";
-        ZoomOnButton.BackgroundColor = on ? Chosen : Unchosen;
-        ZoomOffButton.BackgroundColor = on ? Unchosen : Chosen;
-        ZoomOnNote.Text = on ? "On: can be added as a tile in Layout." : "Off: not offered in Layout.";
-        ZoomDescription.Text = part.Description;
-        TestButton.IsVisible = part.Taps;
-        TestButton.Text = TestText(part.Part);
+        PcPart.PlayPause => "Test: play or pause",
+        PcPart.Next => "Test: next track",
+        PcPart.Previous => "Test: previous track",
+        PcPart.Volume => "Test: mute or unmute",
+        PcPart.VolumeUp => "Test: volume up",
+        PcPart.VolumeDown => "Test: volume down",
+        PcPart.Lock => "Test: lock now",
+        PcPart.Sleep => "Test: sleep now",
+        PcPart.Restart => "Test: restart now",
+        _ => "Test: shut down now",
+    };
+
+    void RefreshPart(string id, string name, string where, bool on, string description, string? test)
+    {
+        PartTitle.Text = name;
+        PartSub.Text = $"{where} · {(on ? TilesText(TileCatalog.TilesUsing(host.Layouts, id)) : "off")}";
+        PartOnButton.BackgroundColor = on ? Chosen : Unchosen;
+        PartOffButton.BackgroundColor = on ? Unchosen : Chosen;
+        PartOnNote.Text = on ? "On: can be added as a tile in Layout." : "Off: not offered in Layout.";
+        PartDescription.Text = description;
+        TestButton.IsVisible = test is not null;
+        TestButton.Text = test ?? "";
     }
 
-    void OnZoomOn(object? sender, EventArgs e) { if (Part is { } part) _ = Switch(part, true); }
-    void OnZoomOff(object? sender, EventArgs e) { if (Part is { } part) _ = Switch(part, false); }
+    void OnPartOn(object? sender, EventArgs e) => SwitchOpen(true);
+    void OnPartOff(object? sender, EventArgs e) => SwitchOpen(false);
+
+    void SwitchOpen(bool on)
+    {
+        if (Part is { } zoomPart) _ = SwitchZoom(zoomPart, on);
+        else if (PcInfo is { } pcPart) _ = SwitchPc(pcPart, on);
+    }
+
+    Task SwitchZoom(ZoomPartInfo part, bool on) => Switch(part.Id, part.Name, Catalog.IsOn(part.Part), on, c => c.SwitchZoom(part.Part, on));
+    Task SwitchPc(PcPartInfo part, bool on) => Switch(part.Id, part.Name, Catalog.IsOn(part.Part), on, c => c.SwitchPc(part.Part, on));
 
     /// <summary>Switches a part on or off. Off takes its tiles off their layouts, once asked.</summary>
-    async Task Switch(ZoomPartInfo part, bool on)
+    async Task Switch(string id, string name, bool isOn, bool on, Func<TileCatalog, TileCatalog> apply)
     {
         Flush();
-        if (Catalog.IsOn(part.Part) == on) return;
+        if (isOn == on) return;
         LayoutLibrary? layouts = null;
-        if (!on && TileCatalog.TilesUsing(host.Layouts, part.Id) is var tiles and > 0)
+        if (!on && TileCatalog.TilesUsing(host.Layouts, id) is var tiles and > 0)
         {
             var taken = tiles == 1 ? "Its tile is taken off its layout." : $"Its {tiles} tiles are taken off their layouts.";
-            if (!await DisplayAlertAsync("Switch off", $"Switch {part.Name} off? {taken}", "Switch off", "Cancel")) return;
-            layouts = TileCatalog.WithoutTilesUsing(host.Layouts, part.Id);
+            if (!await DisplayAlertAsync("Switch off", $"Switch {name} off? {taken}", "Switch off", "Cancel")) return;
+            layouts = TileCatalog.WithoutTilesUsing(host.Layouts, id);
         }
-        Status.Text = host.SaveCatalog(Catalog.SwitchZoom(part.Part, on), layouts);
+        Status.Text = host.SaveCatalog(apply(Catalog), layouts);
         RefreshTree();
         RefreshEditor();
     }
@@ -449,20 +512,114 @@ public partial class ActionsPage : ContentPage
         Change(Catalog.Replace(m with { Link = link }), soon: true);
     }
 
-    // ---- Trying Zoom here
+    // ---- Shortcuts
 
-    void ShowZoomNow()
+    void RefreshShortcut(ShortcutDefinition shortcut)
+    {
+        foreach (var (button, kind) in new[] { (DoesOpen, ShortcutKind.Open), (DoesScript, ShortcutKind.Script), (DoesKeys, ShortcutKind.Keys) })
+            button.BackgroundColor = shortcut.Does == kind ? Chosen : Unchosen;
+        TargetEntry.Placeholder = shortcut.Does switch
+        {
+            ShortcutKind.Keys => "Keys, such as Win+Shift+S or Ctrl+Alt+T",
+            ShortcutKind.Script => "The script's full path, such as C:\\Scripts\\backup.ps1",
+            _ => "An app, file, folder or web address: notepad, C:\\Notes\\todo.txt, https://…",
+        };
+        BrowseButton.IsVisible = shortcut.Does != ShortcutKind.Keys;
+        populating = true;
+        if (!TargetEntry.IsFocused && TargetEntry.Text != (shortcut.Target ?? "")) TargetEntry.Text = shortcut.Target ?? "";
+        AskBox.IsChecked = shortcut.Ask;
+        populating = false;
+        ShowTargetNote(shortcut);
+        TestButton.IsVisible = true;
+        TestButton.Text = "Test: do it now";
+    }
+
+    void ShowTargetNote(ShortcutDefinition shortcut)
+    {
+        var problem = string.IsNullOrWhiteSpace(shortcut.Target) ? null : shortcut.Problem();
+        TargetNote.Text = problem ?? shortcut.Does switch
+        {
+            ShortcutKind.Keys when KeyCombo.Parse(shortcut.Target, out _) is { } combo =>
+                $"Presses {combo.Text} in whatever app is in front on the PC. Windows keeps a few to itself, such as Win+L and Ctrl+Alt+Del: use Lock PC for that.",
+            ShortcutKind.Keys => "Modifiers are Ctrl, Alt, Shift and Win; write + as Plus.",
+            ShortcutKind.Script => "PowerShell runs a .ps1, hidden; anything else opens as Windows would open it. Anyone with a paired Show can start it, so it asks first unless you untick that.",
+            _ => "Opens as Windows would on a double-click. It stays on this PC: the Show only asks the PC to do it.",
+        };
+        TargetNote.TextColor = problem is null ? Theme.TextSecondary : Theme.Coral;
+    }
+
+    void OnDoesOpen(object? sender, EventArgs e) => SetDoes(ShortcutKind.Open);
+    void OnDoesScript(object? sender, EventArgs e) => SetDoes(ShortcutKind.Script);
+    void OnDoesKeys(object? sender, EventArgs e) => SetDoes(ShortcutKind.Keys);
+
+    void SetDoes(ShortcutKind does)
+    {
+        if (Shortcut is not { } x || x.Does == does) return;
+        // A script asks first unless told otherwise: anyone with a paired Show could start it.
+        var next = x with { Does = does, Target = null, Ask = does == ShortcutKind.Script || x.Ask };
+        if (x.Icon is "rocket-launch" or "open-in-new" or "script-text-play-outline" or "keyboard")
+            next = next with { Icon = does switch { ShortcutKind.Keys => "keyboard", ShortcutKind.Script => "script-text-play-outline", _ => "rocket-launch" } };
+        TargetEntry.Text = "";
+        Change(Catalog.Replace(next));
+        RefreshEditor();
+    }
+
+    void OnTargetChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (populating || Shortcut is not { } x) return;
+        var next = x with { Target = string.IsNullOrWhiteSpace(e.NewTextValue) ? null : e.NewTextValue.Trim() };
+        ShowTargetNote(next);
+        Change(Catalog.Replace(next), soon: true);
+    }
+
+    async void OnBrowse(object? sender, EventArgs e)
+    {
+        if (Shortcut is not { } x) return;
+        var picked = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = x.Does == ShortcutKind.Script ? "Choose a script" : "Choose what to open" });
+        if (picked?.FullPath is not { } path || Shortcut is not { } now) return;
+        var named = now.Name.StartsWith("New ", StringComparison.Ordinal) ? Path.GetFileNameWithoutExtension(path) : now.Name;
+        Change(Catalog.Replace(now with { Target = path, Name = named }));
+        populating = true;
+        TargetEntry.Text = path;
+        populating = false;
+        RefreshEditor();
+    }
+
+    void OnAskChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (populating || Shortcut is not { } x || x.Ask == e.Value) return;
+        Change(Catalog.Replace(x with { Ask = e.Value }));
+    }
+
+    // ---- What Zoom or the PC is doing, and trying it here
+
+    void ShowLiveNow()
     {
 #if WINDOWS
-        var z = host.Zoom.State;
-        static string Of(bool? value, string yes, string no) => value is { } v ? v ? yes : no : $"{no}?";
-        ZoomNow.Text = !z.Running ? "Zoom now: not running."
-            : !z.InMeeting ? "Zoom now: running, not in a meeting."
-            : $"Zoom now: in {(z.Meeting is { } name ? $"“{name}”" : "a meeting")} · {Of(z.Muted is { } m ? !m : null, "mic live", "muted")} · " +
-              $"{Of(z.VideoOn, "camera on", "camera off")} · {Of(z.HandRaised, "hand raised", "hand down")} · {Of(z.Sharing, "sharing", "not sharing")}";
-        DiagnosticsButton.IsVisible = true;
+        DiagnosticsButton.IsVisible = IsZoom;
+        if (IsZoom)
+        {
+            var z = host.Zoom.State;
+            static string Of(bool? value, string yes, string no) => value is { } v ? v ? yes : no : $"{no}?";
+            LiveNow.Text = !z.Running ? "Zoom now: not running."
+                : !z.InMeeting ? "Zoom now: running, not in a meeting."
+                : $"Zoom now: in {(z.Meeting is { } name ? $"“{name}”" : "a meeting")} · {Of(z.Muted is { } m ? !m : null, "mic live", "muted")} · " +
+                  $"{Of(z.VideoOn, "camera on", "camera off")} · {Of(z.HandRaised, "hand raised", "hand down")} · {Of(z.Sharing, "sharing", "not sharing")}";
+            return;
+        }
+        var pc = host.Pc.State;
+        var parts = new List<string>
+        {
+            pc.Playing is null ? "nothing playing" : $"{(pc.Playing.Value ? "playing" : "paused")}{(pc.Track is { } t ? $" “{t}”" : "")}",
+            pc.Muted == true ? "muted" : pc.Volume is { } v ? $"volume {v}%" : "volume ?",
+            pc.Cpu is { } cpu ? $"CPU {cpu}%" : "CPU ?",
+            pc.Memory is { } mem ? $"memory {mem}%" : "memory ?",
+            pc.Locked == true ? "locked" : pc.Idle is { } idle && idle >= PcReadings.IdleAfter ? $"idle {PcReadings.Duration(idle)}" : "in use",
+        };
+        if (pc.Locked != true && pc.App is { } app) parts.Add($"in front: {app}");
+        LiveNow.Text = $"PC now: {string.Join(" · ", parts)}";
 #else
-        ZoomNow.Text = "Zoom is worked from the companion on Windows.";
+        LiveNow.Text = "Zoom and the PC are worked from the companion on Windows.";
         DiagnosticsButton.IsVisible = false;
 #endif
     }
@@ -471,7 +628,8 @@ public partial class ActionsPage : ContentPage
     {
         if (selectedId is not { } id) return;
         Flush();
-        // Leaving asks first, as it does on the Show.
+        // What the Show asks before doing, this asks too; and before locking the PC this is on.
+        string? question = null;
         if (Part is { Part: ZoomPart.Leave })
         {
 #if WINDOWS
@@ -479,8 +637,12 @@ public partial class ActionsPage : ContentPage
 #else
             string? meeting = null;
 #endif
-            if (!await DisplayAlertAsync("Test", meeting is null ? "Leave the meeting?" : $"Leave {meeting}?", "Yes, leave", "No")) return;
+            question = meeting is null ? "Leave the meeting?" : $"Leave {meeting}?";
         }
+        else if (PcInfo is { } pc && (pc.Confirm is not null || pc.Part == PcPart.Lock)) question = pc.Confirm ?? "Lock the PC now?";
+        else if (Shortcut is { Ask: true } x) question = $"{x.Name}?";
+        if (question is not null && !await DisplayAlertAsync("Test", question, question.StartsWith("Leave", StringComparison.Ordinal) ? "Yes, leave" : "Yes", "No"))
+            return;
         TestNote.Text = host.Test(id);
     }
 
@@ -512,9 +674,6 @@ public partial class ActionsPage : ContentPage
         TapField.IsVisible = widget is not null;
         if (action is not null) RefreshServices(action);
         if (widget is not null) RefreshTap(widget);
-
-        RefreshSwatches(widget?.Accent ?? action!.Accent);
-        IconCaption.Text = $"Icon: {widget?.Icon ?? action!.Icon}";
     }
 
     void OnGoToHomeAssistant(object? sender, EventArgs e) => _ = Shell.Current.GoToAsync("//homeassistant");
@@ -630,6 +789,8 @@ public partial class ActionsPage : ContentPage
         Change(Catalog.Replace(w with { Tap = WidgetTap.RunAction, ActionId = Catalog.Actions[TapActionPicker.SelectedIndex].Id }));
     }
 
+    // ---- Looks: a Home Assistant widget or action, or a shortcut
+
     void RefreshSwatches(string selected)
     {
         AccentSwatches.Children.Clear();
@@ -649,6 +810,7 @@ public partial class ActionsPage : ContentPage
             {
                 if (Widget is { } w) Change(Catalog.Replace(w with { Accent = name }));
                 else if (Action is { } a) Change(Catalog.Replace(a with { Accent = name }));
+                else if (Shortcut is { } x) Change(Catalog.Replace(x with { Accent = name }));
                 RefreshSwatches(name);
             };
             swatch.GestureRecognizers.Add(tap);
@@ -671,17 +833,18 @@ public partial class ActionsPage : ContentPage
         if (populating || e.CurrentSelection.FirstOrDefault() is not string icon) return;
         if (Widget is { } w) Change(Catalog.Replace(w with { Icon = icon }));
         else if (Action is { } a) Change(Catalog.Replace(a with { Icon = icon }));
+        else if (Shortcut is { } x) Change(Catalog.Replace(x with { Icon = icon }));
         IconCaption.Text = $"Icon: {icon}";
         populating = true;
         IconResults.SelectedItem = null;
         populating = false;
     }
 
-    // ---- Deleting: a widget, action or meeting
+    // ---- Deleting: a widget, action, meeting or shortcut
 
     async void OnDelete(object? sender, EventArgs e)
     {
-        if (selectedId is not { } id || Part is not null) return;
+        if (selectedId is not { } id || Part is not null || PcInfo is not null) return;
         Flush();
         var name = Catalog.NameOf(id);
         var tiles = TileCatalog.TilesUsing(host.Layouts, id);
@@ -697,7 +860,7 @@ public partial class ActionsPage : ContentPage
         var layouts = tiles == 0 ? null : TileCatalog.WithoutTilesUsing(host.Layouts, id);
         Status.Text = host.SaveCatalog(Catalog.Delete(id), layouts);
         selectedId = FirstChoice(host.Catalog);
-        host.ZoomOnScreen = IsZoom;
+        host.LiveOnScreen = IsLive;
         RefreshTree();
         RefreshEditor();
     }

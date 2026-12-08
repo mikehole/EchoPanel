@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using EchoPanel.Core.Pc;
 
 namespace EchoPanel.Core;
 
@@ -126,8 +127,8 @@ public sealed record ActionDefinition
 }
 
 /// <summary>
-/// What tiles are made from: Home Assistant widgets and actions, Zoom's built-in parts that are
-/// switched on, and Zoom meetings. A tile in a layout names one of them (<see cref="TileDefinition.Uses"/>)
+/// What tiles are made from: Home Assistant widgets and actions, the built-in parts of Zoom and of the
+/// PC that are switched on, Zoom meetings, and shortcuts on the PC. A tile in a layout names one of them (<see cref="TileDefinition.Uses"/>)
 /// and takes its name, icon and colour from it, so changing one changes every tile that uses it, in
 /// every layout. With nothing here there is nothing to put on a page.
 /// </summary>
@@ -146,14 +147,23 @@ public sealed record TileCatalog
 
     public IReadOnlyList<MeetingDefinition> Meetings { get; init; } = [];
 
+    /// <summary>The PC's built-in parts that are switched on, so tiles can show them.</summary>
+    public IReadOnlyList<PcPart> Pc { get; init; } = [];
+
+    public IReadOnlyList<ShortcutDefinition> Shortcuts { get; init; } = [];
+
     [JsonIgnore]
-    public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0 && Zoom.Count == 0 && Meetings.Count == 0;
+    public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0 && Zoom.Count == 0 && Meetings.Count == 0 && Pc.Count == 0 && Shortcuts.Count == 0;
 
     /// <summary>Anything here works Zoom on the PC, so the companion should watch it.</summary>
     [JsonIgnore]
     public bool UsesZoom => Zoom.Count > 0 || Meetings.Count > 0;
 
-    IEnumerable<string> Ids => Widgets.Select(w => w.Id).Concat(Actions.Select(a => a.Id)).Concat(Meetings.Select(m => m.Id));
+    /// <summary>Anything here shows or works the PC, so the companion should watch it.</summary>
+    [JsonIgnore]
+    public bool UsesPc => Pc.Count > 0 || Shortcuts.Count > 0;
+
+    IEnumerable<string> Ids => Widgets.Select(w => w.Id).Concat(Actions.Select(a => a.Id)).Concat(Meetings.Select(m => m.Id)).Concat(Shortcuts.Select(s => s.Id));
 
     public WidgetDefinition? FindWidget(string? id) => Widgets.FirstOrDefault(w => w.Id == id);
     public ActionDefinition? FindAction(string? id) => Actions.FirstOrDefault(a => a.Id == id);
@@ -164,10 +174,19 @@ public sealed record TileCatalog
 
     public bool IsOn(ZoomPart part) => Zoom.Contains(part);
 
-    public bool Contains(string? id) => FindWidget(id) is not null || FindAction(id) is not null || FindMeeting(id) is not null || FindZoom(id) is not null;
+    public ShortcutDefinition? FindShortcut(string? id) => Shortcuts.FirstOrDefault(s => s.Id == id);
 
-    /// <summary>The name of the widget, action, meeting or Zoom part with this id, or null.</summary>
-    public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name ?? FindMeeting(id)?.Name ?? ZoomParts.Find(id)?.Name;
+    /// <summary>The PC part with this id, when it is switched on.</summary>
+    public PcPartInfo? FindPc(string? id) => PcParts.Find(id) is { } part && Pc.Contains(part.Part) ? part : null;
+
+    public bool IsOn(PcPart part) => Pc.Contains(part);
+
+    public bool Contains(string? id) => FindWidget(id) is not null || FindAction(id) is not null || FindMeeting(id) is not null || FindZoom(id) is not null
+        || FindShortcut(id) is not null || FindPc(id) is not null;
+
+    /// <summary>The name of whatever has this id, switched on or not, or null.</summary>
+    public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name ?? FindMeeting(id)?.Name ?? FindShortcut(id)?.Name
+        ?? ZoomParts.Find(id)?.Name ?? PcParts.Find(id)?.Name;
 
     /// <summary>A name like <paramref name="wanted"/> that nothing here has yet, ignoring case: "Lounge", then "Lounge 2".</summary>
     public string UniqueName(string wanted, string? except = null)
@@ -176,6 +195,7 @@ public sealed record TileCatalog
         var taken = Widgets.Where(w => w.Id != except).Select(w => w.Name)
             .Concat(Actions.Where(a => a.Id != except).Select(a => a.Name))
             .Concat(Meetings.Where(m => m.Id != except).Select(m => m.Name))
+            .Concat(Shortcuts.Where(x => x.Id != except).Select(x => x.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!taken.Contains(name)) return name;
         for (var n = 2; ; n++)
@@ -209,6 +229,20 @@ public sealed record TileCatalog
         id = LayoutRules.NewId("meeting", Ids);
         return this with { Meetings = [.. Meetings, new MeetingDefinition { Id = id, Name = UniqueName(name) }] };
     }
+
+    public TileCatalog AddShortcut(string name, out string id)
+    {
+        id = LayoutRules.NewId("shortcut", Ids);
+        return this with { Shortcuts = [.. Shortcuts, new ShortcutDefinition { Id = id, Name = UniqueName(name) }] };
+    }
+
+    /// <summary>Switches one of the PC's parts on, so tiles can show it, or off. Tiles already showing it are the caller's to take off.</summary>
+    public TileCatalog SwitchPc(PcPart part, bool on) => this with
+    {
+        Pc = on
+            ? PcParts.All.Select(p => p.Part).Where(p => p == part || Pc.Contains(p)).ToList()
+            : Pc.Where(p => p != part).ToList(),
+    };
 
     /// <summary>Switches one of Zoom's parts on, so tiles can show it, or off. Tiles already showing it are the caller's to take off.</summary>
     public TileCatalog SwitchZoom(ZoomPart part, bool on) => this with
@@ -251,7 +285,15 @@ public sealed record TileCatalog
         return this with { Meetings = Meetings.Select(m => m.Id == meeting.Id ? meeting with { Name = name } : m).ToList() };
     }
 
-    /// <summary>Removes a widget, action or meeting. A widget whose tap ran a deleted action goes back to doing nothing.</summary>
+    /// <summary>A shortcut's name is kept unique and never blank: a blank one keeps the old name.</summary>
+    public TileCatalog Replace(ShortcutDefinition shortcut)
+    {
+        var old = FindShortcut(shortcut.Id) ?? throw new ArgumentException($"No shortcut '{shortcut.Id}'.", nameof(shortcut));
+        var name = string.IsNullOrWhiteSpace(shortcut.Name) ? old.Name : UniqueName(shortcut.Name, except: shortcut.Id);
+        return this with { Shortcuts = Shortcuts.Select(x => x.Id == shortcut.Id ? shortcut with { Name = name } : x).ToList() };
+    }
+
+    /// <summary>Removes a widget, action, meeting or shortcut. A widget whose tap ran a deleted action goes back to doing nothing.</summary>
     public TileCatalog Delete(string id) => this with
     {
         Widgets = Widgets.Where(w => w.Id != id)
@@ -259,6 +301,7 @@ public sealed record TileCatalog
             .ToList(),
         Actions = Actions.Where(a => a.Id != id).ToList(),
         Meetings = Meetings.Where(m => m.Id != id).ToList(),
+        Shortcuts = Shortcuts.Where(x => x.Id != id).ToList(),
     };
 
     /// <summary>
@@ -317,6 +360,22 @@ public sealed record TileCatalog
                 Kind = part.IsAction ? TileKind.Action : part.Taps ? TileKind.Toggle : TileKind.Sensor,
                 EntityId = null, TapService = null, TapEntityId = null,
                 RunsOnPc = part.Taps, Confirm = part.Part == ZoomPart.Leave,
+            };
+        }
+        if (FindPc(tile.Uses) is { } pc)
+        {
+            return tile with
+            {
+                Label = pc.Name, Icon = pc.Icon, Accent = pc.Accent, Kind = pc.Kind, OnText = null, OffText = null,
+                EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = pc.Taps, Confirm = pc.Confirm is not null,
+            };
+        }
+        if (FindShortcut(tile.Uses) is { } shortcut)
+        {
+            return tile with
+            {
+                Label = shortcut.Name, Icon = shortcut.Icon, Accent = shortcut.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
+                EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = true, Confirm = shortcut.Ask,
             };
         }
         if (FindMeeting(tile.Uses) is { } meeting)

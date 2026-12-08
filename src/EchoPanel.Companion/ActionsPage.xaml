@@ -36,7 +36,7 @@
     </ContentPage.Resources>
 
     <!-- What tiles are made from, as a tree down the left: Home Assistant's widgets and actions, Zoom's
-         built-in parts and meetings. The node picked is edited on the right. Tiles are added in Layout. -->
+         built-in parts and meetings, the PC's built-in parts and shortcuts. The node picked is edited on the right. Tiles are added in Layout. -->
     <Grid ColumnDefinitions="300,*" Padding="20" ColumnSpacing="24">
 
         <ScrollView x:Name="TreeScroll">
@@ -48,16 +48,16 @@
                 <VerticalStackLayout Spacing="8">
                     <Label x:Name="KindLine" Style="{StaticResource Caption}" />
 
-                    <!-- One of Zoom's built-in parts: fixed name and look, switched on or off -->
-                    <VerticalStackLayout x:Name="ZoomEditor" Spacing="8" IsVisible="False">
-                        <Label x:Name="ZoomTitle" Style="{StaticResource Heading}" FontSize="20" />
-                        <Label x:Name="ZoomSub" Style="{StaticResource Caption}" />
+                    <!-- A built-in part of Zoom or the PC: fixed name and look, switched on or off -->
+                    <VerticalStackLayout x:Name="PartEditor" Spacing="8" IsVisible="False">
+                        <Label x:Name="PartTitle" Style="{StaticResource Heading}" FontSize="20" />
+                        <Label x:Name="PartSub" Style="{StaticResource Caption}" />
                         <HorizontalStackLayout Spacing="6" Margin="0,6,0,0">
-                            <Button x:Name="ZoomOnButton" Text="On" Clicked="OnZoomOn" />
-                            <Button x:Name="ZoomOffButton" Text="Off" Clicked="OnZoomOff" />
+                            <Button x:Name="PartOnButton" Text="On" Clicked="OnPartOn" />
+                            <Button x:Name="PartOffButton" Text="Off" Clicked="OnPartOff" />
                         </HorizontalStackLayout>
-                        <Label x:Name="ZoomOnNote" Style="{StaticResource Caption}" />
-                        <Label x:Name="ZoomDescription" FontSize="14" TextColor="{x:Static ui:Theme.Text}"
+                        <Label x:Name="PartOnNote" Style="{StaticResource Caption}" />
+                        <Label x:Name="PartDescription" FontSize="14" TextColor="{x:Static ui:Theme.Text}"
                                MaximumWidthRequest="620" HorizontalOptions="Start" Margin="0,8,0,0" />
                     </VerticalStackLayout>
 
@@ -75,9 +75,28 @@
                         <Label x:Name="MeetingNote" Style="{StaticResource Caption}" />
                     </VerticalStackLayout>
 
-                    <!-- Zoom now, and trying it here: a Zoom part or a meeting -->
-                    <VerticalStackLayout x:Name="ZoomTry" Spacing="6" IsVisible="False">
-                        <Label x:Name="ZoomNow" Style="{StaticResource Caption}" FontSize="13" Margin="0,6,0,0" />
+                    <!-- A shortcut: what it does on the PC, and whether the Show asks first -->
+                    <VerticalStackLayout x:Name="ShortcutFields" Spacing="6" IsVisible="False">
+                        <Label Text="Does" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Button x:Name="DoesOpen" Text="Open something" Clicked="OnDoesOpen" />
+                            <Button x:Name="DoesScript" Text="Run a script" Clicked="OnDoesScript" />
+                            <Button x:Name="DoesKeys" Text="Press keys" Clicked="OnDoesKeys" />
+                        </HorizontalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MaximumWidthRequest="620" HorizontalOptions="Fill" Margin="0,4,0,0">
+                            <Entry x:Name="TargetEntry" TextChanged="OnTargetChanged" />
+                            <Button x:Name="BrowseButton" Grid.Column="1" Text="Browse…" Clicked="OnBrowse" />
+                        </Grid>
+                        <Label x:Name="TargetNote" Style="{StaticResource Caption}" MaximumWidthRequest="620" HorizontalOptions="Start" />
+                        <HorizontalStackLayout Spacing="4">
+                            <CheckBox x:Name="AskBox" CheckedChanged="OnAskChanged" Color="{x:Static ui:Theme.Teal}" />
+                            <Label Text="Ask on the Show first" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- What Zoom or the PC is doing now, and trying it here -->
+                    <VerticalStackLayout x:Name="LiveTry" Spacing="6" IsVisible="False">
+                        <Label x:Name="LiveNow" Style="{StaticResource Caption}" FontSize="13" Margin="0,6,0,0" />
                         <HorizontalStackLayout Spacing="8">
                             <Button x:Name="TestButton" Text="Test" Clicked="OnTest" />
                             <Button x:Name="DiagnosticsButton" Text="Save what Zoom shows" Clicked="OnSaveZoomDetails" />
@@ -131,7 +150,10 @@
                                     HorizontalOptions="Start" IsVisible="False" />
                         </VerticalStackLayout>
 
-                        <!-- Looks -->
+                    </VerticalStackLayout>
+
+                    <!-- Looks: a Home Assistant widget or action, or a shortcut -->
+                    <VerticalStackLayout x:Name="LooksFields" Spacing="8">
                         <Label Text="Colour" Style="{StaticResource Caption}" Margin="0,10,0,0" />
                         <HorizontalStackLayout x:Name="AccentSwatches" Spacing="8" />
                         <Label x:Name="IconCaption" Text="Icon" Style="{StaticResource Caption}" Margin="0,6,0,0" />

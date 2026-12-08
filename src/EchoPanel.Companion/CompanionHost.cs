@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using EchoPanel.Core;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.Pc;
 using EchoPanel.Core.Zoom;
 
 namespace EchoPanel.Companion;
@@ -20,6 +21,9 @@ public sealed class CompanionHost
 
     /// <summary>The Zoom app on this PC, read and worked for the Shows' Zoom tiles.</summary>
     public Platforms.Windows.ZoomControl Zoom { get; } = new();
+
+    /// <summary>This PC, read and worked for the Shows' PC tiles and shortcuts.</summary>
+    public Platforms.Windows.PcControl Pc { get; } = new();
 #endif
 
     CompanionHost()
@@ -188,6 +192,8 @@ public sealed class CompanionHost
 #if WINDOWS
         Zoom.Changed += (_, _) => PublishPc();
         Zoom.Start();
+        Pc.Changed += (_, _) => PublishPc();
+        Pc.Start();
 #endif
         PublishPc();
         try
@@ -229,16 +235,27 @@ public sealed class CompanionHost
     }
 
     /// <summary>
-    /// Carries out what a Show's tile uses, when that runs on this PC: one of Zoom's parts that is
-    /// switched on, or joining a meeting. False for anything else, or anything that can't be done right
-    /// now. Called on a connection's thread.
+    /// Carries out what a Show's tile uses, when that runs on this PC: a part of Zoom or of the PC that is
+    /// switched on, joining a meeting, or a shortcut. False for anything else, or anything that can't be
+    /// done right now. Called on a connection's thread.
     /// </summary>
-    bool RunForShow(string panelId, string uses) => RunOnPc(uses, onlyIfOn: true);
+    bool RunForShow(string panelId, string uses) => RunOnPc(uses, onlyIfOn: true, out _);
 
-    bool RunOnPc(string uses, bool onlyIfOn)
+    bool RunOnPc(string uses, bool onlyIfOn, out string? problem)
     {
+        problem = null;
 #if WINDOWS
         var catalog = Catalog;
+        if (PcParts.Find(uses) is { Taps: true } pcPart && (!onlyIfOn || catalog.IsOn(pcPart.Part)))
+        {
+            Pc.Do(pcPart.Part);
+            return true;
+        }
+        if (catalog.FindShortcut(uses) is { } shortcut)
+        {
+            problem = Pc.Run(shortcut);
+            return problem is null;
+        }
         var zoom = Zoom.State;
         if (ZoomParts.Find(uses) is { Taps: true } part && (!onlyIfOn || catalog.IsOn(part.Part)))
         {
@@ -256,55 +273,63 @@ public sealed class CompanionHost
         return false;
     }
 
-    /// <summary>Does what a Zoom part or meeting does on this PC, as a Show's tap would, switched on or not, and says what happened.</summary>
+    /// <summary>Does what a part, meeting or shortcut does on this PC, as a Show's tap would, switched on or not, and says what happened.</summary>
     public string Test(string id)
     {
-        if (RunOnPc(id, onlyIfOn: false)) return $"Sent to Zoom at {DateTime.Now:HH:mm:ss}.";
+        if (RunOnPc(id, onlyIfOn: false, out var problem))
+            return ZoomParts.Find(id) is not null || Catalog.FindMeeting(id) is not null
+                ? $"Sent to Zoom at {DateTime.Now:HH:mm:ss}."
+                : $"Done at {DateTime.Now:HH:mm:ss}.";
+        if (problem is not null) return problem;
 #if WINDOWS
-        if (ZoomParts.Find(id) is { Taps: false }) return "It only shows: tapping it does nothing.";
-        if (Catalog.FindMeeting(id) is { } meeting && ZoomMeeting.Parse(meeting.Link, out var problem) is null)
-            return problem ?? "There's no meeting link.";
+        if (ZoomParts.Find(id) is { Taps: false } || PcParts.Find(id) is { Taps: false }) return "It only shows: tapping it does nothing.";
+        if (Catalog.FindMeeting(id) is { } meeting && ZoomMeeting.Parse(meeting.Link, out var linkProblem) is null)
+            return linkProblem ?? "There's no meeting link.";
         var zoom = Zoom.State;
         if (Catalog.FindMeeting(id) is not null) return "Already in a meeting.";
         return !zoom.Running ? "Zoom isn't running." : !zoom.InMeeting ? "There's no meeting to do that in." : "That can't be done now.";
 #else
-        return "Zoom is worked from the companion on Windows.";
+        return "The PC is worked from the companion on Windows.";
 #endif
     }
 
-    /// <summary>How each Zoom part and meeting should look now, by id, as the Shows are sent it.</summary>
+    /// <summary>How each part of Zoom and of the PC, each meeting and each shortcut should look now, by id, as the Shows are sent it.</summary>
     public IReadOnlyDictionary<string, PcReading> PcReadings
     {
         get
         {
 #if WINDOWS
-            return ZoomReadings.For(Catalog, Zoom.State);
+            var readings = ZoomReadings.For(Catalog, Zoom.State);
+            foreach (var (id, reading) in Core.Pc.PcReadings.For(Catalog, Pc.State)) readings[id] = reading;
+            return readings;
 #else
             return new Dictionary<string, PcReading>();
 #endif
         }
     }
 
-    /// <summary>Sends the Shows what Zoom is doing, as each Zoom tile should show it; reads Zoom only while something uses it.</summary>
+    /// <summary>Sends the Shows what Zoom and the PC are doing, as their tiles should show it; reads each only while something uses it.</summary>
     void PublishPc()
     {
 #if WINDOWS
-        Zoom.Watching = Catalog.UsesZoom || zoomOnScreen;
+        Zoom.Watching = Catalog.UsesZoom || liveOnScreen;
+        Pc.Watching = Catalog.UsesPc || liveOnScreen;
         Server?.PublishPc(PcReadings);
 #endif
     }
 
-    bool zoomOnScreen;
+    bool liveOnScreen;
 
-    /// <summary>A Zoom part or meeting is open in the companion, so Zoom is read even when no tile uses it.</summary>
-    public bool ZoomOnScreen
+    /// <summary>A part of Zoom or the PC, a meeting or a shortcut is open in the companion, so they are read even when no tile uses them.</summary>
+    public bool LiveOnScreen
     {
-        get => zoomOnScreen;
+        get => liveOnScreen;
         set
         {
-            zoomOnScreen = value;
+            liveOnScreen = value;
 #if WINDOWS
             Zoom.Watching = Catalog.UsesZoom || value;
+            Pc.Watching = Catalog.UsesPc || value;
 #endif
         }
     }
@@ -322,6 +347,7 @@ public sealed class CompanionHost
 #if WINDOWS
         advertiser?.Dispose();
         Zoom.Dispose();
+        Pc.Dispose();
 #endif
         _ = Server?.DisposeAsync().AsTask();
     }

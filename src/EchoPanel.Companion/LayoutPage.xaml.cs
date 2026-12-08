@@ -1,4 +1,5 @@
 using EchoPanel.Core;
+using EchoPanel.Core.Pc;
 using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 
@@ -430,6 +431,8 @@ public partial class LayoutPage : ContentPage
             .Concat(host.Catalog.Actions.Select(a => (a.Id, $"{a.Name} · action")))
             .Concat(host.Catalog.Zoom.Select(p => ZoomParts.Of(p)).Select(p => (p.Id, $"{p.Name} · Zoom")))
             .Concat(host.Catalog.Meetings.Select(m => (m.Id, $"{m.Name} · Zoom meeting")))
+            .Concat(host.Catalog.Pc.Select(p => PcParts.Of(p)).Select(p => (p.Id, $"{p.Name} · PC")))
+            .Concat(host.Catalog.Shortcuts.Select(x => (x.Id, $"{x.Name} · PC shortcut")))
             .ToList();
 
     void RefreshTileEditor()
@@ -473,8 +476,18 @@ public partial class LayoutPage : ContentPage
         if (catalog.FindZoom(id) is { } part) return $"Zoom on this PC · {part.Description}";
         if (catalog.FindMeeting(id) is { } meeting)
             return ZoomMeeting.Parse(meeting.Link, out _) is { } m ? $"Zoom meeting · tap joins {m.DisplayId}" : "Zoom meeting · no link yet";
+        if (catalog.FindPc(id) is { } pc) return $"This PC · {pc.Description}";
+        if (catalog.FindShortcut(id) is { } shortcut)
+            return shortcut.Problem() is { } problem ? $"PC shortcut · {problem}" : $"PC shortcut · {ShortcutText(shortcut)}";
         return "Shows nothing that exists any more: choose something else, or delete the tile.";
     }
+
+    static string ShortcutText(ShortcutDefinition s) => s.Does switch
+    {
+        ShortcutKind.Keys => $"presses {s.Target}",
+        ShortcutKind.Script => $"runs {Path.GetFileName(s.Target)}",
+        _ => $"opens {s.Target}",
+    };
 
     void OnTileUsesChanged(object? sender, EventArgs e)
     {
@@ -500,7 +513,7 @@ public partial class LayoutPage : ContentPage
         if (choices.Count == 0)
         {
             if (await DisplayAlertAsync("Nothing to add yet",
-                    "A tile shows a widget, runs an action, or works Zoom. Make one or switch one on in Actions and widgets first.", "Go there", "Cancel"))
+                    "A tile shows a widget, runs an action, or works Zoom or the PC. Make one or switch one on in Actions and widgets first.", "Go there", "Cancel"))
                 await Shell.Current.GoToAsync("//actions");
             return;
         }
