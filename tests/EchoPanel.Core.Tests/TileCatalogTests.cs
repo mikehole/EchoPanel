@@ -150,7 +150,15 @@ public sealed class TileCatalogTests : IDisposable
     public void A_catalog_from_a_newer_build_is_refused_rather_than_misread()
     {
         var path = Path.Combine(dir, "tiles.json");
-        File.WriteAllText(path, """{"version":2,"widgets":[]}""");
+        File.WriteAllText(path, $$"""{"version":{{TileCatalog.CurrentVersion + 1}},"widgets":[]}""");
         Assert.Throws<LayoutException>(() => new TileCatalogStore(path).Load());
+    }
+
+    [Fact]
+    public void A_catalog_from_an_older_build_is_read_as_it_is_for_upgrading()
+    {
+        var path = Path.Combine(dir, "tiles.json");
+        File.WriteAllText(path, """{"version":1,"widgets":[]}""");
+        Assert.Equal(1, new TileCatalogStore(path).Load()!.Version);
     }
 }

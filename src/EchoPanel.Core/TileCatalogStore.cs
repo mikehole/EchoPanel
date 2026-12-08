@@ -10,7 +10,7 @@ public sealed class TileCatalogStore(string path)
     public static TileCatalogStore Default() => new(System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "tiles.json"));
 
-    /// <summary>The saved catalog, or null when there is none yet.</summary>
+    /// <summary>The saved catalog, or null when there is none yet. An older version is returned as it is, for <see cref="TileCatalog.Upgrade"/>.</summary>
     /// <exception cref="LayoutException">The file exists but isn't one this build can read.</exception>
     public TileCatalog? Load()
     {
@@ -19,8 +19,8 @@ public sealed class TileCatalogStore(string path)
         try { catalog = JsonSerializer.Deserialize<TileCatalog>(File.ReadAllText(Path), LayoutJson.Options); }
         catch (JsonException e) { throw new LayoutException($"{Path} isn't readable: {e.Message}"); }
         if (catalog is null) throw new LayoutException($"{Path} is empty.");
-        if (catalog.Version != TileCatalog.CurrentVersion)
-            throw new LayoutException($"{Path} is catalog version {catalog.Version}; this build reads {TileCatalog.CurrentVersion}.");
+        if (catalog.Version is < 1 or > TileCatalog.CurrentVersion)
+            throw new LayoutException($"{Path} is catalog version {catalog.Version}; this build reads 1 to {TileCatalog.CurrentVersion}.");
         return catalog;
     }
 

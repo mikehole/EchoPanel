@@ -28,11 +28,15 @@ public sealed class CompanionHost
         if (layoutStore.ExistingPath is { } file) LastSaved = File.GetLastWriteTime(file);
         Catalog = LoadCatalog();
 
+        // A catalog from before Zoom's parts were built in: its Zoom widgets become them, and their tiles stay where they were.
+        var upgrading = Catalog.Version < TileCatalog.CurrentVersion;
+        if (upgrading) (Catalog, Layouts) = Catalog.Upgrade(Layouts);
+
         // Tiles from before the catalog become widgets and actions of their own, so no layout loses one.
-        if (Catalog.Adopt(Layouts) is { } adopted)
+        var adopted = Catalog.Adopt(Layouts);
+        if (adopted is not null) (Catalog, Layouts) = (adopted.Value.Catalog, adopted.Value.Library.Normalised());
+        if (upgrading || adopted is not null)
         {
-            Catalog = adopted.Catalog;
-            Layouts = adopted.Library.Normalised();
             try
             {
                 catalogStore.Save(Catalog);
@@ -225,54 +229,50 @@ public sealed class CompanionHost
     }
 
     /// <summary>
-    /// Carries out what a Show's tile uses, when that runs on this PC: a Zoom widget's toggle, or joining
-    /// or leaving a meeting. False for anything else, or anything that can't be done right now.
-    /// Called on a connection's thread.
+    /// Carries out what a Show's tile uses, when that runs on this PC: one of Zoom's parts that is
+    /// switched on, or joining a meeting. False for anything else, or anything that can't be done right
+    /// now. Called on a connection's thread.
     /// </summary>
-    bool RunForShow(string panelId, string uses)
+    bool RunForShow(string panelId, string uses) => RunOnPc(uses, onlyIfOn: true);
+
+    bool RunOnPc(string uses, bool onlyIfOn)
     {
-        var catalog = Catalog;
 #if WINDOWS
+        var catalog = Catalog;
         var zoom = Zoom.State;
-        if (catalog.FindWidget(uses) is { Source: WidgetSource.Zoom, Tap: WidgetTap.Toggle } widget && widget.Zoom != ZoomPart.Meeting)
+        if (ZoomParts.Find(uses) is { Taps: true } part && (!onlyIfOn || catalog.IsOn(part.Part)))
         {
             if (!zoom.InMeeting) return false;
-            Zoom.Toggle(widget.Zoom);
+            if (part.Part == ZoomPart.Leave) Zoom.Leave();
+            else Zoom.Toggle(part.Part);
             return true;
         }
-        var action = catalog.FindWidget(uses) is { Tap: WidgetTap.RunAction } runs ? catalog.FindAction(runs.ActionId) : catalog.FindAction(uses);
-        switch (action?.Does)
+        if (catalog.FindMeeting(uses) is { } meeting && ZoomMeeting.Parse(meeting.Link, out _) is { } link && !zoom.InMeeting)
         {
-            case ActionKind.ZoomJoin when ZoomMeeting.Parse(action.MeetingLink, out _) is { } meeting && !zoom.InMeeting:
-                Zoom.Join(meeting, action.Name);
-                return true;
-            case ActionKind.ZoomLeave when zoom.InMeeting:
-                Zoom.Leave();
-                return true;
+            Zoom.Join(link, meeting.Name);
+            return true;
         }
 #endif
         return false;
     }
 
-    /// <summary>Runs what a widget or action does on this PC, as a Show's tap would, and says what happened.</summary>
+    /// <summary>Does what a Zoom part or meeting does on this PC, as a Show's tap would, switched on or not, and says what happened.</summary>
     public string Test(string id)
     {
-        if (RunForShow("companion", id)) return $"Sent to Zoom at {DateTime.Now:HH:mm:ss}.";
+        if (RunOnPc(id, onlyIfOn: false)) return $"Sent to Zoom at {DateTime.Now:HH:mm:ss}.";
 #if WINDOWS
-        var catalog = Catalog;
-        var action = catalog.FindWidget(id) is { Tap: WidgetTap.RunAction } runs ? catalog.FindAction(runs.ActionId) : catalog.FindAction(id);
-        if (catalog.FindWidget(id) is { Tap: WidgetTap.Nothing }) return "Tapping it does nothing: choose what it does when tapped.";
-        if (action is { Does: ActionKind.HomeAssistant }) return "That runs in Home Assistant, from the Show.";
-        if (action is { Does: ActionKind.ZoomJoin } && ZoomMeeting.Parse(action.MeetingLink, out var problem) is null) return problem ?? "There's no meeting link.";
+        if (ZoomParts.Find(id) is { Taps: false }) return "It only shows: tapping it does nothing.";
+        if (Catalog.FindMeeting(id) is { } meeting && ZoomMeeting.Parse(meeting.Link, out var problem) is null)
+            return problem ?? "There's no meeting link.";
         var zoom = Zoom.State;
-        if (action is { Does: ActionKind.ZoomJoin }) return "Already in a meeting.";
+        if (Catalog.FindMeeting(id) is not null) return "Already in a meeting.";
         return !zoom.Running ? "Zoom isn't running." : !zoom.InMeeting ? "There's no meeting to do that in." : "That can't be done now.";
 #else
         return "Zoom is worked from the companion on Windows.";
 #endif
     }
 
-    /// <summary>How each widget and action that runs on this PC should look now, by id, as the Shows are sent it.</summary>
+    /// <summary>How each Zoom part and meeting should look now, by id, as the Shows are sent it.</summary>
     public IReadOnlyDictionary<string, PcReading> PcReadings
     {
         get
@@ -285,14 +285,28 @@ public sealed class CompanionHost
         }
     }
 
-    /// <summary>Sends the Shows what Zoom is doing, as each Zoom widget and action should show it; reads Zoom only while something uses it.</summary>
+    /// <summary>Sends the Shows what Zoom is doing, as each Zoom tile should show it; reads Zoom only while something uses it.</summary>
     void PublishPc()
     {
 #if WINDOWS
-        var catalog = Catalog;
-        Zoom.Watching = catalog.Widgets.Any(w => w.Source == WidgetSource.Zoom) || catalog.Actions.Any(a => a.Does != ActionKind.HomeAssistant);
+        Zoom.Watching = Catalog.UsesZoom || zoomOnScreen;
         Server?.PublishPc(PcReadings);
 #endif
+    }
+
+    bool zoomOnScreen;
+
+    /// <summary>A Zoom part or meeting is open in the companion, so Zoom is read even when no tile uses it.</summary>
+    public bool ZoomOnScreen
+    {
+        get => zoomOnScreen;
+        set
+        {
+            zoomOnScreen = value;
+#if WINDOWS
+            Zoom.Watching = Catalog.UsesZoom || value;
+#endif
+        }
     }
 
     /// <summary>The previews draw the first paired Show's name and clock, as that Show would.</summary>

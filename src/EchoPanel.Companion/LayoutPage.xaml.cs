@@ -1,4 +1,5 @@
 using EchoPanel.Core;
+using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 
 namespace EchoPanel.Companion;
@@ -423,10 +424,12 @@ public partial class LayoutPage : ContentPage
         RefreshTileEditor();
     }
 
-    /// <summary>The widgets and actions a tile can show, in the order the picker lists them.</summary>
+    /// <summary>What a tile can show, in the order the picker lists them: Home Assistant's, then Zoom's.</summary>
     List<(string Id, string Text)> Choices() =>
         host.Catalog.Widgets.Select(w => (w.Id, $"{w.Name} · widget"))
             .Concat(host.Catalog.Actions.Select(a => (a.Id, $"{a.Name} · action")))
+            .Concat(host.Catalog.Zoom.Select(p => ZoomParts.Of(p)).Select(p => (p.Id, $"{p.Name} · Zoom")))
+            .Concat(host.Catalog.Meetings.Select(m => (m.Id, $"{m.Name} · Zoom meeting")))
             .ToList();
 
     void RefreshTileEditor()
@@ -467,7 +470,10 @@ public partial class LayoutPage : ContentPage
             return action.Service is { } service && action.EntityId is { } target
                 ? $"Action · runs {service} on {host.HomeAssistant.Entity(target)?.Name ?? target}"
                 : "Action · not linked to Home Assistant yet";
-        return "Shows nothing that exists any more: choose a widget or action, or delete the tile.";
+        if (catalog.FindZoom(id) is { } part) return $"Zoom on this PC · {part.Description}";
+        if (catalog.FindMeeting(id) is { } meeting)
+            return ZoomMeeting.Parse(meeting.Link, out _) is { } m ? $"Zoom meeting · tap joins {m.DisplayId}" : "Zoom meeting · no link yet";
+        return "Shows nothing that exists any more: choose something else, or delete the tile.";
     }
 
     void OnTileUsesChanged(object? sender, EventArgs e)
@@ -494,7 +500,7 @@ public partial class LayoutPage : ContentPage
         if (choices.Count == 0)
         {
             if (await DisplayAlertAsync("Nothing to add yet",
-                    "A tile shows a widget or runs an action. Make one in Actions and widgets first.", "Go there", "Cancel"))
+                    "A tile shows a widget, runs an action, or works Zoom. Make one or switch one on in Actions and widgets first.", "Go there", "Cancel"))
                 await Shell.Current.GoToAsync("//actions");
             return;
         }

@@ -12,41 +12,89 @@ public enum WidgetTap
     RunAction,
 }
 
-/// <summary>Where a widget's state comes from.</summary>
+/// <summary>Where a widget's state came from, in a version 1 catalog. Read only to upgrade one.</summary>
 public enum WidgetSource
 {
     HomeAssistant,
-    /// <summary>The Zoom app on the companion's PC (<see cref="WidgetDefinition.Zoom"/> says which part).</summary>
     Zoom,
 }
 
-/// <summary>The part of a Zoom meeting a widget shows; toggling it mutes, starts video, raises a hand or shares.</summary>
-public enum ZoomPart { Microphone, Camera, Hand, Sharing, Meeting }
+/// <summary>
+/// A part of Zoom on the companion's PC that a tile can show or work. Each is built in: its name, look
+/// and what a tap does are fixed (<see cref="ZoomParts"/>), and it is only switched on or off.
+/// </summary>
+public enum ZoomPart { Microphone, Camera, Hand, Sharing, Meeting, Leave }
 
-/// <summary>What an action does.</summary>
+/// <summary>What an action did, in a version 1 catalog. Read only to upgrade one.</summary>
 public enum ActionKind
 {
-    /// <summary>Calls a Home Assistant service (<see cref="ActionDefinition.Service"/>).</summary>
     HomeAssistant,
-    /// <summary>Joins the Zoom meeting at <see cref="ActionDefinition.MeetingLink"/> on the PC.</summary>
     ZoomJoin,
-    /// <summary>Leaves the Zoom meeting on the PC, once the Show has asked.</summary>
     ZoomLeave,
 }
 
-/// <summary>Shows one thing, a Home Assistant entity or a part of Zoom, and can do something when tapped.</summary>
+/// <summary>How one of Zoom's built-in parts looks and behaves; the same on every Show.</summary>
+public sealed record ZoomPartInfo(ZoomPart Part, string Id, string Name, string Icon, string Accent, string Description)
+{
+    /// <summary>Tapping it works Zoom: everything but <see cref="ZoomPart.Meeting"/>, which only shows.</summary>
+    public bool Taps => Part != ZoomPart.Meeting;
+
+    /// <summary>The tile is a button that does one thing (leaving), rather than one that is on or off.</summary>
+    public bool IsAction => Part == ZoomPart.Leave;
+}
+
+/// <summary>Zoom's built-in parts, with ids of their own that no widget or action can take ("zoom.microphone").</summary>
+public static class ZoomParts
+{
+    public static readonly IReadOnlyList<ZoomPartInfo> All =
+    [
+        // The microphone lights coral when it is live: the colour that says people can hear.
+        new(ZoomPart.Microphone, "zoom.microphone", "Microphone", "microphone", Accents.Coral,
+            "Lights up while people can hear you, and reads Live or Muted. Tap to mute or unmute."),
+        new(ZoomPart.Camera, "zoom.camera", "Camera", "video", Accents.Blue,
+            "Lights up while your video is on. Tap to turn it on or off."),
+        new(ZoomPart.Hand, "zoom.hand", "Hand", "hand-back-right", Accents.Amber,
+            "Lights up while your hand is raised. Tap to raise or lower it."),
+        new(ZoomPart.Sharing, "zoom.share", "Share", "monitor-share", Accents.Teal,
+            "Lights up while you're sharing. Tap to open Zoom's share picker on this PC, or to stop sharing."),
+        new(ZoomPart.Meeting, "zoom.meeting", "Meeting", "account-group", Accents.Violet,
+            "Lights up while you're in a meeting, and shows its name when one of your meetings started it. It only shows: tapping it does nothing."),
+        new(ZoomPart.Leave, "zoom.leave", "Leave meeting", "phone-hangup", Accents.Coral,
+            "Leaves the meeting you're in. The Show asks first."),
+    ];
+
+    public static ZoomPartInfo Of(ZoomPart part) => All.First(p => p.Part == part);
+    public static string IdOf(ZoomPart part) => Of(part).Id;
+    public static ZoomPartInfo? Find(string? id) => All.FirstOrDefault(p => p.Id == id);
+}
+
+/// <summary>A Zoom meeting the Show can join from a tile: a name and the invitation's link, which stays on the PC.</summary>
+public sealed record MeetingDefinition
+{
+    public const string Icon = "video-account";
+    public const string Accent = Accents.Blue;
+
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>The meeting's link, passcode and all; null until one is pasted. Never sent to a Show.</summary>
+    public string? Link { get; init; }
+}
+
+/// <summary>Shows one thing in Home Assistant, and can do something when tapped.</summary>
 public sealed record WidgetDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
 
-    public WidgetSource Source { get; init; } = WidgetSource.HomeAssistant;
-
-    /// <summary>The entity it shows, such as "light.kitchen", when it shows Home Assistant; null until one is chosen.</summary>
+    /// <summary>The entity it shows, such as "light.kitchen"; null until one is chosen.</summary>
     public string? EntityId { get; init; }
 
-    /// <summary>The part of Zoom it shows, when it shows Zoom.</summary>
-    public ZoomPart Zoom { get; init; } = ZoomPart.Microphone;
+    /// <summary>Version 1 only, where a widget could show Zoom: read to upgrade, and null after.</summary>
+    public WidgetSource? Source { get; init; }
+
+    /// <summary>Version 1 only: the part of Zoom a Zoom widget showed.</summary>
+    public ZoomPart? Zoom { get; init; }
 
     public WidgetTap Tap { get; init; } = WidgetTap.Nothing;
     public string? ActionId { get; init; }
@@ -55,18 +103,16 @@ public sealed record WidgetDefinition
     public string Accent { get; init; } = Accents.Amber;
 }
 
-/// <summary>
-/// Does one thing: calls a Home Assistant service on an entity, such as scene.turn_on on
-/// scene.movie_night, or joins or leaves a Zoom meeting on the PC.
-/// </summary>
+/// <summary>Does one thing: calls a Home Assistant service on an entity, such as scene.turn_on on scene.movie_night.</summary>
 public sealed record ActionDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
 
-    public ActionKind Does { get; init; } = ActionKind.HomeAssistant;
+    /// <summary>Version 1 only, where an action could join or leave Zoom: read to upgrade, and null after.</summary>
+    public ActionKind? Does { get; init; }
 
-    /// <summary>The Zoom meeting's link, for <see cref="ActionKind.ZoomJoin"/>; it stays on the PC, passcode and all.</summary>
+    /// <summary>Version 1 only: a join action's meeting link.</summary>
     public string? MeetingLink { get; init; }
 
     /// <summary>The service as domain.service, such as "scene.turn_on"; null until one is chosen.</summary>
@@ -80,31 +126,48 @@ public sealed record ActionDefinition
 }
 
 /// <summary>
-/// The widgets and actions tiles are made from. A tile in a layout names one of them
-/// (<see cref="TileDefinition.Uses"/>) and takes its name, icon and colour from it, so changing one
-/// changes every tile that uses it, in every layout. With nothing here there is nothing to put on a page.
+/// What tiles are made from: Home Assistant widgets and actions, Zoom's built-in parts that are
+/// switched on, and Zoom meetings. A tile in a layout names one of them (<see cref="TileDefinition.Uses"/>)
+/// and takes its name, icon and colour from it, so changing one changes every tile that uses it, in
+/// every layout. With nothing here there is nothing to put on a page.
 /// </summary>
 public sealed record TileCatalog
 {
     public int Version { get; init; } = CurrentVersion;
-    public const int CurrentVersion = 1;
+    /// <summary>Version 2 made Zoom's parts built in, and meetings a list of their own (<see cref="Upgrade"/>).</summary>
+    public const int CurrentVersion = 2;
     public const int MaxNameLength = 40;
 
     public IReadOnlyList<WidgetDefinition> Widgets { get; init; } = [];
     public IReadOnlyList<ActionDefinition> Actions { get; init; } = [];
 
-    [JsonIgnore]
-    public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0;
+    /// <summary>Zoom's built-in parts that are switched on, so tiles can show them.</summary>
+    public IReadOnlyList<ZoomPart> Zoom { get; init; } = [];
 
-    IEnumerable<string> Ids => Widgets.Select(w => w.Id).Concat(Actions.Select(a => a.Id));
-    IEnumerable<string> Names => Widgets.Select(w => w.Name).Concat(Actions.Select(a => a.Name));
+    public IReadOnlyList<MeetingDefinition> Meetings { get; init; } = [];
+
+    [JsonIgnore]
+    public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0 && Zoom.Count == 0 && Meetings.Count == 0;
+
+    /// <summary>Anything here works Zoom on the PC, so the companion should watch it.</summary>
+    [JsonIgnore]
+    public bool UsesZoom => Zoom.Count > 0 || Meetings.Count > 0;
+
+    IEnumerable<string> Ids => Widgets.Select(w => w.Id).Concat(Actions.Select(a => a.Id)).Concat(Meetings.Select(m => m.Id));
 
     public WidgetDefinition? FindWidget(string? id) => Widgets.FirstOrDefault(w => w.Id == id);
     public ActionDefinition? FindAction(string? id) => Actions.FirstOrDefault(a => a.Id == id);
-    public bool Contains(string? id) => FindWidget(id) is not null || FindAction(id) is not null;
+    public MeetingDefinition? FindMeeting(string? id) => Meetings.FirstOrDefault(m => m.Id == id);
 
-    /// <summary>The name of the widget or action with this id, or null.</summary>
-    public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name;
+    /// <summary>The Zoom part with this id, when it is switched on.</summary>
+    public ZoomPartInfo? FindZoom(string? id) => ZoomParts.Find(id) is { } part && Zoom.Contains(part.Part) ? part : null;
+
+    public bool IsOn(ZoomPart part) => Zoom.Contains(part);
+
+    public bool Contains(string? id) => FindWidget(id) is not null || FindAction(id) is not null || FindMeeting(id) is not null || FindZoom(id) is not null;
+
+    /// <summary>The name of the widget, action, meeting or Zoom part with this id, or null.</summary>
+    public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name ?? FindMeeting(id)?.Name ?? ZoomParts.Find(id)?.Name;
 
     /// <summary>A name like <paramref name="wanted"/> that nothing here has yet, ignoring case: "Lounge", then "Lounge 2".</summary>
     public string UniqueName(string wanted, string? except = null)
@@ -112,6 +175,7 @@ public sealed record TileCatalog
         var name = Clean(wanted) is { Length: > 0 } clean ? clean : "New";
         var taken = Widgets.Where(w => w.Id != except).Select(w => w.Name)
             .Concat(Actions.Where(a => a.Id != except).Select(a => a.Name))
+            .Concat(Meetings.Where(m => m.Id != except).Select(m => m.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!taken.Contains(name)) return name;
         for (var n = 2; ; n++)
@@ -140,6 +204,20 @@ public sealed record TileCatalog
         return this with { Actions = [.. Actions, new ActionDefinition { Id = id, Name = UniqueName(name) }] };
     }
 
+    public TileCatalog AddMeeting(string name, out string id)
+    {
+        id = LayoutRules.NewId("meeting", Ids);
+        return this with { Meetings = [.. Meetings, new MeetingDefinition { Id = id, Name = UniqueName(name) }] };
+    }
+
+    /// <summary>Switches one of Zoom's parts on, so tiles can show it, or off. Tiles already showing it are the caller's to take off.</summary>
+    public TileCatalog SwitchZoom(ZoomPart part, bool on) => this with
+    {
+        Zoom = on
+            ? ZoomParts.All.Select(p => p.Part).Where(p => p == part || Zoom.Contains(p)).ToList()
+            : Zoom.Where(p => p != part).ToList(),
+    };
+
     /// <summary>
     /// Replaces a widget. Its name is kept unique and never blank: a blank one keeps the old name. A
     /// tap that runs an action naming no action that exists falls back to doing nothing.
@@ -165,13 +243,22 @@ public sealed record TileCatalog
         return this with { Actions = Actions.Select(a => a.Id == action.Id ? action with { Name = name } : a).ToList() };
     }
 
-    /// <summary>Removes a widget or action. A widget whose tap ran a deleted action goes back to doing nothing.</summary>
+    /// <summary>A meeting's name is kept unique and never blank: a blank one keeps the old name.</summary>
+    public TileCatalog Replace(MeetingDefinition meeting)
+    {
+        var old = FindMeeting(meeting.Id) ?? throw new ArgumentException($"No meeting '{meeting.Id}'.", nameof(meeting));
+        var name = string.IsNullOrWhiteSpace(meeting.Name) ? old.Name : UniqueName(meeting.Name, except: meeting.Id);
+        return this with { Meetings = Meetings.Select(m => m.Id == meeting.Id ? meeting with { Name = name } : m).ToList() };
+    }
+
+    /// <summary>Removes a widget, action or meeting. A widget whose tap ran a deleted action goes back to doing nothing.</summary>
     public TileCatalog Delete(string id) => this with
     {
         Widgets = Widgets.Where(w => w.Id != id)
             .Select(w => w.ActionId == id ? w with { Tap = WidgetTap.Nothing, ActionId = null } : w)
             .ToList(),
         Actions = Actions.Where(a => a.Id != id).ToList(),
+        Meetings = Meetings.Where(m => m.Id != id).ToList(),
     };
 
     /// <summary>
@@ -182,29 +269,26 @@ public sealed record TileCatalog
     {
         if (FindWidget(tile.Uses) is { } widget)
         {
-            var zoom = widget.Source == WidgetSource.Zoom;
-            var entityId = zoom ? null : widget.EntityId;
+            var entityId = widget.EntityId;
             var reading = entityId is { } entity ? stateText?.Invoke(entity) : null;
             var runs = widget.Tap == WidgetTap.RunAction ? FindAction(widget.ActionId) : null;
-            var runsHa = runs is { Does: ActionKind.HomeAssistant };
             return tile with
             {
                 EntityId = entityId,
                 TapService = widget.Tap switch
                 {
                     WidgetTap.Toggle when entityId is not null => "homeassistant.toggle",
-                    WidgetTap.RunAction when runsHa => runs!.Service,
+                    WidgetTap.RunAction => runs?.Service,
                     _ => null,
                 },
                 TapEntityId = widget.Tap switch
                 {
                     WidgetTap.Toggle => entityId,
-                    WidgetTap.RunAction when runsHa => runs!.EntityId,
+                    WidgetTap.RunAction => runs?.EntityId,
                     _ => null,
                 },
-                // A meeting has no toggle: leaving is an action, which asks first.
-                RunsOnPc = (zoom && widget.Tap == WidgetTap.Toggle && widget.Zoom != ZoomPart.Meeting) || (runs is not null && !runsHa),
-                Confirm = runs is { Does: ActionKind.ZoomLeave },
+                RunsOnPc = false,
+                Confirm = false,
                 Label = widget.Name,
                 Icon = widget.Icon,
                 Accent = widget.Accent,
@@ -219,12 +303,28 @@ public sealed record TileCatalog
         }
         if (FindAction(tile.Uses) is { } action)
         {
-            var ha = action.Does == ActionKind.HomeAssistant;
             return tile with
             {
                 Label = action.Name, Icon = action.Icon, Accent = action.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
-                EntityId = null, TapService = ha ? action.Service : null, TapEntityId = ha ? action.EntityId : null,
-                RunsOnPc = !ha, Confirm = action.Does == ActionKind.ZoomLeave,
+                EntityId = null, TapService = action.Service, TapEntityId = action.EntityId, RunsOnPc = false, Confirm = false,
+            };
+        }
+        if (FindZoom(tile.Uses) is { } part)
+        {
+            return tile with
+            {
+                Label = part.Name, Icon = part.Icon, Accent = part.Accent, OnText = null, OffText = null,
+                Kind = part.IsAction ? TileKind.Action : part.Taps ? TileKind.Toggle : TileKind.Sensor,
+                EntityId = null, TapService = null, TapEntityId = null,
+                RunsOnPc = part.Taps, Confirm = part.Part == ZoomPart.Leave,
+            };
+        }
+        if (FindMeeting(tile.Uses) is { } meeting)
+        {
+            return tile with
+            {
+                Label = meeting.Name, Icon = MeetingDefinition.Icon, Accent = MeetingDefinition.Accent, Kind = TileKind.Action,
+                OnText = null, OffText = null, EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = true, Confirm = false,
             };
         }
         return null;
@@ -255,6 +355,64 @@ public sealed record TileCatalog
             .Select(l => l with { Layout = l.Layout with { Pages = l.Layout.Pages.Select(p => p with { Tiles = p.Tiles.Where(t => t.Uses != id).ToList() }).ToList() } })
             .ToList(),
     };
+
+    /// <summary>
+    /// A version 1 catalog as version 2. Zoom widgets become the built-in part they showed, switched on;
+    /// actions that joined a meeting become meetings, keeping their ids; the action that left becomes
+    /// the built-in Leave meeting. Tiles that used a Zoom widget or the leave action use the built-in
+    /// instead, where they were. A Home Assistant widget that ran a Zoom action does nothing when tapped.
+    /// </summary>
+    public (TileCatalog Catalog, LayoutLibrary Library) Upgrade(LayoutLibrary library)
+    {
+        if (Version >= CurrentVersion) return (this, library);
+
+        var moved = new Dictionary<string, string>(StringComparer.Ordinal);
+        var on = new HashSet<ZoomPart>(Zoom);
+        foreach (var w in Widgets.Where(w => w.Source == WidgetSource.Zoom))
+        {
+            var part = w.Zoom is { } shown and not ZoomPart.Leave ? shown : ZoomPart.Microphone;
+            on.Add(part);
+            moved[w.Id] = ZoomParts.IdOf(part);
+        }
+        var meetings = Meetings.ToList();
+        foreach (var a in Actions)
+        {
+            if (a.Does == ActionKind.ZoomJoin)
+                meetings.Add(new MeetingDefinition { Id = a.Id, Name = a.Name, Link = a.MeetingLink });
+            else if (a.Does == ActionKind.ZoomLeave)
+            {
+                on.Add(ZoomPart.Leave);
+                moved[a.Id] = ZoomParts.IdOf(ZoomPart.Leave);
+            }
+        }
+        var zoomActions = Actions.Where(a => a.Does is ActionKind.ZoomJoin or ActionKind.ZoomLeave).Select(a => a.Id).ToHashSet();
+
+        var catalog = this with
+        {
+            Version = CurrentVersion,
+            Widgets = Widgets.Where(w => w.Source != WidgetSource.Zoom)
+                .Select(w => (w.ActionId is { } runs && zoomActions.Contains(runs) ? w with { Tap = WidgetTap.Nothing, ActionId = null } : w) with { Source = null, Zoom = null })
+                .ToList(),
+            Actions = Actions.Where(a => !zoomActions.Contains(a.Id)).Select(a => a with { Does = null, MeetingLink = null }).ToList(),
+            Zoom = ZoomParts.All.Select(p => p.Part).Where(on.Contains).ToList(),
+            Meetings = meetings,
+        };
+        var upgraded = library with
+        {
+            Layouts = library.Layouts
+                .Select(l => l with
+                {
+                    Layout = l.Layout with
+                    {
+                        Pages = l.Layout.Pages
+                            .Select(p => p with { Tiles = p.Tiles.Select(t => t.Uses is { } uses && moved.TryGetValue(uses, out var to) ? t with { Uses = to } : t).ToList() })
+                            .ToList(),
+                    },
+                })
+                .ToList(),
+        };
+        return (catalog, upgraded);
+    }
 
     /// <summary>
     /// Tiles from before the catalog draw what they hold themselves. Each becomes a widget, or an

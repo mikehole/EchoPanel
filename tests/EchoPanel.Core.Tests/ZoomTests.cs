@@ -66,81 +66,163 @@ public class ZoomTests
 
     // ---- Readings
 
-    static TileCatalog Catalog(out string mic, out string meeting, out string join, out string leave)
+    static readonly string Mic = ZoomParts.IdOf(ZoomPart.Microphone), InMeeting = ZoomParts.IdOf(ZoomPart.Meeting), Leave = ZoomParts.IdOf(ZoomPart.Leave);
+
+    static TileCatalog Catalog(out string join)
     {
-        var c = new TileCatalog().AddWidget("Mic", out mic).AddWidget("Meeting", out meeting)
-            .AddAction("Stand-up", out join).AddAction("Leave", out leave).AddWidget("Lamp", out _);
-        c = c.Replace(c.FindWidget(mic)! with { Source = WidgetSource.Zoom, Zoom = ZoomPart.Microphone, Tap = WidgetTap.Toggle });
-        c = c.Replace(c.FindWidget(meeting)! with { Source = WidgetSource.Zoom, Zoom = ZoomPart.Meeting });
-        c = c.Replace(c.FindAction(join)! with { Does = ActionKind.ZoomJoin, MeetingLink = "https://zoom.us/j/123456789" });
-        c = c.Replace(c.FindAction(leave)! with { Does = ActionKind.ZoomLeave });
-        return c;
+        var c = new TileCatalog().SwitchZoom(ZoomPart.Microphone, true).SwitchZoom(ZoomPart.Meeting, true).SwitchZoom(ZoomPart.Leave, true)
+            .AddMeeting("Stand-up", out join).AddWidget("Lamp", out _);
+        return c.Replace(c.FindMeeting(join)! with { Link = "https://zoom.us/j/123456789" });
     }
 
     [Fact]
     public void Between_meetings_the_controls_read_no_meeting_and_do_nothing()
     {
-        var catalog = Catalog(out var mic, out var meeting, out var join, out var leave);
+        var catalog = Catalog(out var join);
         var r = ZoomReadings.For(catalog, new ZoomState { Running = true });
 
-        Assert.Equal(new PcReading { Available = false, Text = "No meeting" }, r[mic]);
-        Assert.Equal(new PcReading { Available = false, Text = "No meeting" }, r[leave]);
-        Assert.Equal(new PcReading { On = false, Text = "No meeting" }, r[meeting]);
+        Assert.Equal(new PcReading { Available = false, Text = "No meeting" }, r[Mic]);
+        Assert.Equal(new PcReading { Available = false, Text = "No meeting" }, r[Leave]);
+        Assert.Equal(new PcReading { On = false, Text = "No meeting" }, r[InMeeting]);
         Assert.Equal(new PcReading { Text = "Tap to join" }, r[join]);
-        Assert.Equal(4, r.Count); // the Home Assistant widget has no reading from the PC
+        Assert.Equal(4, r.Count); // parts switched off, and the Home Assistant widget, have no reading from the PC
     }
 
     [Fact]
     public void In_a_meeting_the_mic_lights_when_live_and_leaving_asks_by_name()
     {
-        var catalog = Catalog(out var mic, out var meeting, out var join, out var leave);
+        var catalog = Catalog(out var join);
         var zoom = new ZoomState { Running = true, InMeeting = true, Muted = false, Meeting = "Stand-up" };
         var r = ZoomReadings.For(catalog, zoom);
 
-        Assert.Equal(new PcReading { On = true, Text = "Live" }, r[mic]);
-        Assert.Equal(new PcReading { On = true, Text = "Stand-up" }, r[meeting]);
+        Assert.Equal(new PcReading { On = true, Text = "Live" }, r[Mic]);
+        Assert.Equal(new PcReading { On = true, Text = "Stand-up" }, r[InMeeting]);
         Assert.Equal(new PcReading { Available = false, Text = "In a meeting" }, r[join]);
-        Assert.Equal("Leave Stand-up?", r[leave].Confirm);
-        Assert.True(r[leave].Available);
+        Assert.Equal("Leave Stand-up?", r[Leave].Confirm);
+        Assert.True(r[Leave].Available);
 
-        Assert.Equal(new PcReading { On = false, Text = "Muted" }, ZoomReadings.For(catalog, zoom with { Muted = true })[mic]);
-        Assert.Equal(new PcReading { Text = "Can't tell" }, ZoomReadings.For(catalog, zoom with { Muted = null })[mic]);
-        Assert.Equal("Leave the meeting?", ZoomReadings.For(catalog, zoom with { Meeting = null })[leave].Confirm);
+        Assert.Equal(new PcReading { On = false, Text = "Muted" }, ZoomReadings.For(catalog, zoom with { Muted = true })[Mic]);
+        Assert.Equal(new PcReading { Text = "Can't tell" }, ZoomReadings.For(catalog, zoom with { Muted = null })[Mic]);
+        Assert.Equal("Leave the meeting?", ZoomReadings.For(catalog, zoom with { Meeting = null })[Leave].Confirm);
     }
 
     [Fact]
-    public void A_join_with_no_usable_link_says_so()
+    public void A_meeting_with_no_usable_link_says_so()
     {
-        var catalog = Catalog(out _, out _, out var join, out _);
-        catalog = catalog.Replace(catalog.FindAction(join)! with { MeetingLink = "https://zoom.us/my/someone" });
+        var catalog = Catalog(out var join);
+        catalog = catalog.Replace(catalog.FindMeeting(join)! with { Link = "https://zoom.us/my/someone" });
         Assert.Equal(new PcReading { Available = false, Text = "No link" }, ZoomReadings.For(catalog, new ZoomState { Running = true })[join]);
     }
 
+    static TileDefinition TileUsing(string uses) => new() { Id = "t", Label = "", Icon = "x", Uses = uses };
+
     [Fact]
-    public void Zoom_tiles_run_on_the_PC_and_leaving_asks_first()
+    public void Zoom_tiles_run_on_the_PC_look_fixed_and_leaving_asks_first()
     {
-        var catalog = Catalog(out var mic, out var meeting, out var join, out var leave)
-            .AddWidget("Leave button", out var leaveButton);
-        catalog = catalog.Replace(catalog.FindWidget(leaveButton)! with { Tap = WidgetTap.RunAction, ActionId = leave });
+        var catalog = Catalog(out var join);
+        static (bool, bool, string?, TileKind) Of(TileDefinition t) => (t.RunsOnPc, t.Confirm, t.TapService, t.Kind);
 
-        static TileDefinition Tile(string uses) => new() { Id = "t", Label = "", Icon = "x", Uses = uses };
-        static (bool, bool, string?, string?) Of(TileDefinition t) => (t.RunsOnPc, t.Confirm, t.TapService, t.EntityId);
+        Assert.Equal((true, false, null, TileKind.Toggle), Of(catalog.Resolve(TileUsing(Mic))!));
+        Assert.Equal((false, false, null, TileKind.Sensor), Of(catalog.Resolve(TileUsing(InMeeting))!));
+        Assert.Equal((true, false, null, TileKind.Action), Of(catalog.Resolve(TileUsing(join))!));
+        Assert.Equal((true, true, null, TileKind.Action), Of(catalog.Resolve(TileUsing(Leave))!));
 
-        Assert.Equal((true, false, null, null), Of(catalog.Resolve(Tile(mic))!));
-        Assert.Equal((false, false, null, null), Of(catalog.Resolve(Tile(meeting))!));
-        Assert.Equal((true, false, null, null), Of(catalog.Resolve(Tile(join))!));
-        Assert.Equal((true, true, null, null), Of(catalog.Resolve(Tile(leave))!));
-        Assert.Equal((true, true, null, null), Of(catalog.Resolve(Tile(leaveButton))!));
+        var mic = catalog.Resolve(TileUsing(Mic))!;
+        Assert.Equal(("Microphone", "microphone", Accents.Coral), (mic.Label, mic.Icon, mic.Accent));
+        var meeting = catalog.Resolve(TileUsing(join))!;
+        Assert.Equal(("Stand-up", "video-account", Accents.Blue), (meeting.Label, meeting.Icon, meeting.Accent));
     }
 
     [Fact]
-    public void A_zoom_widget_ignores_any_entity_left_over_from_home_assistant()
+    public void A_part_switched_off_draws_nothing_and_is_not_offered()
     {
-        var catalog = new TileCatalog().AddWidget("Mic", out var mic);
-        catalog = catalog.Replace(catalog.FindWidget(mic)! with { EntityId = "light.lamp", Tap = WidgetTap.Toggle, Source = WidgetSource.Zoom });
-        var tile = catalog.Resolve(new TileDefinition { Id = "t", Label = "", Icon = "x", Uses = mic })!;
-        Assert.Equal((null, null, true), (tile.EntityId, tile.TapService, tile.RunsOnPc));
+        var catalog = Catalog(out _).SwitchZoom(ZoomPart.Microphone, false);
+        Assert.Null(catalog.Resolve(TileUsing(Mic)));
+        Assert.False(catalog.Contains(Mic));
+        Assert.Equal("Microphone", catalog.NameOf(Mic)); // still has a name, for the tree
+        Assert.True(catalog.Contains(Leave));
     }
+
+    [Fact]
+    public void Switching_parts_on_keeps_them_in_the_tree_order_and_once_each()
+    {
+        var catalog = new TileCatalog().SwitchZoom(ZoomPart.Leave, true).SwitchZoom(ZoomPart.Camera, true).SwitchZoom(ZoomPart.Camera, true);
+        Assert.Equal([ZoomPart.Camera, ZoomPart.Leave], catalog.Zoom);
+        Assert.True(catalog.UsesZoom);
+        Assert.False(new TileCatalog().AddWidget("Lamp", out _).UsesZoom);
+    }
+
+    [Fact]
+    public void Meetings_have_their_own_unique_names_and_ids()
+    {
+        var catalog = new TileCatalog().AddWidget("Stand-up", out var widget).AddMeeting("Stand-up", out var meeting).AddMeeting("New meeting", out var other);
+        Assert.Equal("Stand-up 2", catalog.FindMeeting(meeting)!.Name);
+        Assert.NotEqual(meeting, other);
+        Assert.DoesNotContain(meeting, new[] { widget, Mic });
+        catalog = catalog.Delete(meeting);
+        Assert.Null(catalog.FindMeeting(meeting));
+        Assert.Equal("New meeting", catalog.Replace(catalog.FindMeeting(other)! with { Name = "  " }).FindMeeting(other)!.Name);
+    }
+
+    // ---- Upgrading a version 1 catalog, where Zoom was widgets and actions
+
+    const string Version1 = """
+        {"version":1,
+         "widgets":[
+          {"id":"widget-1","name":"Camera","source":"zoom","zoom":"camera","tap":"toggle","icon":"video","accent":"blue"},
+          {"id":"widget-2","name":"Lamp","source":"homeAssistant","entityId":"light.lamp","zoom":"microphone","tap":"toggle","icon":"lamp","accent":"amber"},
+          {"id":"widget-3","name":"Raise / Lower Hand","source":"zoom","zoom":"hand","tap":"toggle","icon":"hand-back-right","accent":"amber"},
+          {"id":"widget-4","name":"Meeting","source":"zoom","zoom":"meeting","tap":"runAction","actionId":"action-2","icon":"account-group","accent":"violet"},
+          {"id":"widget-5","name":"Hang up","source":"homeAssistant","tap":"runAction","actionId":"action-2","icon":"x","accent":"coral"}],
+         "actions":[
+          {"id":"action-1","name":"Stand-up","does":"zoomJoin","meetingLink":"https://zoom.us/j/123456789?pwd=abc","icon":"video-account","accent":"blue"},
+          {"id":"action-2","name":"Leave meeting","does":"zoomLeave","icon":"phone-hangup","accent":"coral"},
+          {"id":"action-3","name":"Movie night","does":"homeAssistant","service":"scene.turn_on","entityId":"scene.movie","icon":"movie","accent":"violet"}]}
+        """;
+
+    static LayoutLibrary LibraryUsing(params string[] uses) => LayoutLibrary.Of(new PanelLayout
+    {
+        Pages = [new PageDefinition { Id = "p", Title = "Home", Style = PageStyle.Grid, Tiles = uses.Select((u, i) => new TileDefinition { Id = $"t{i}", Label = "", Icon = "x", Uses = u }).ToList() }],
+    });
+
+    [Fact]
+    public void A_version_1_catalog_upgrades_to_built_in_parts_and_meetings_keeping_every_tile_in_place()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<TileCatalog>(Version1, LayoutJson.Options)!;
+        Assert.Equal(1, old.Version);
+        var (catalog, library) = old.Upgrade(LibraryUsing("widget-1", "widget-2", "widget-3", "widget-4", "action-1", "action-2", "action-3", "widget-5"));
+
+        Assert.Equal(TileCatalog.CurrentVersion, catalog.Version);
+        Assert.Equal([ZoomPart.Camera, ZoomPart.Hand, ZoomPart.Meeting, ZoomPart.Leave], catalog.Zoom);
+        Assert.Equal(["widget-2", "widget-5"], catalog.Widgets.Select(w => w.Id));
+        Assert.Equal(["action-3"], catalog.Actions.Select(a => a.Id));
+        Assert.Equal(new MeetingDefinition { Id = "action-1", Name = "Stand-up", Link = "https://zoom.us/j/123456789?pwd=abc" }, catalog.Meetings.Single());
+
+        // Tiles stay where they were, using the built-in now; the meeting keeps its id.
+        Assert.Equal(["zoom.camera", "widget-2", "zoom.hand", "zoom.meeting", "action-1", "zoom.leave", "action-3", "widget-5"],
+            library.Layouts[0].Layout.Pages[0].Tiles.Select(t => t.Uses));
+        Assert.All(library.Layouts[0].Layout.Pages[0].Tiles, t => Assert.NotNull(catalog.Resolve(t)));
+
+        // Home Assistant's own are untouched, but for a tap that ran a Zoom action, and nothing old is written back.
+        Assert.Equal((WidgetTap.Toggle, "light.lamp"), (catalog.FindWidget("widget-2")!.Tap, catalog.FindWidget("widget-2")!.EntityId));
+        Assert.Equal((WidgetTap.Nothing, (string?)null), (catalog.FindWidget("widget-5")!.Tap, catalog.FindWidget("widget-5")!.ActionId));
+        Assert.Equal("scene.turn_on", catalog.FindAction("action-3")!.Service);
+        var json = System.Text.Json.JsonSerializer.Serialize(catalog, LayoutJson.Options);
+        Assert.DoesNotContain("\"source\"", json);
+        Assert.DoesNotContain("\"does\"", json);
+        Assert.DoesNotContain("meetingLink", json);
+    }
+
+    [Fact]
+    public void Upgrading_is_done_once()
+    {
+        var catalog = new TileCatalog().SwitchZoom(ZoomPart.Camera, true);
+        var library = LibraryUsing("zoom.camera");
+        var (same, sameLibrary) = catalog.Upgrade(library);
+        Assert.Same(catalog, same);
+        Assert.Same(library, sameLibrary);
+    }
+
     // ---- Reading Zoom, from names recorded off Zoom Workplace 6.7 in a meeting (2026-12-08)
 
     const string Meeting = ZoomReader.MeetingWindow, Toolbar = ZoomReader.ToolbarWindow, Video = "ATL:00007FFDF35E0470";

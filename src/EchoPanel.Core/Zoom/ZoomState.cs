@@ -17,33 +17,31 @@ public sealed record ZoomState
     public bool? HandRaised { get; init; }
     public bool? Sharing { get; init; }
 
-    /// <summary>The name of the action that joined this meeting, when one did, so the Show can ask "Leave Stand-up?".</summary>
+    /// <summary>The name of the meeting that joined it, when one of the catalog's did, so the Show can ask "Leave Stand-up?".</summary>
     public string? Meeting { get; init; }
 }
 
-/// <summary>How each Zoom widget and action in the catalog should look on the Show, given what Zoom is doing.</summary>
+/// <summary>How each Zoom part that is switched on, and each meeting, should look on the Show, given what Zoom is doing.</summary>
 public static class ZoomReadings
 {
     public const string NoMeeting = "No meeting";
 
+    /// <summary>By id, as tiles name them in <see cref="TileDefinition.Uses"/>.</summary>
     public static Dictionary<string, PcReading> For(TileCatalog catalog, ZoomState zoom)
     {
         var readings = new Dictionary<string, PcReading>(StringComparer.Ordinal);
-        foreach (var widget in catalog.Widgets.Where(w => w.Source == WidgetSource.Zoom))
-            readings[widget.Id] = Widget(widget.Zoom, zoom);
-        foreach (var action in catalog.Actions)
-        {
-            if (action.Does == ActionKind.ZoomJoin) readings[action.Id] = Join(action, zoom);
-            else if (action.Does == ActionKind.ZoomLeave) readings[action.Id] = Leave(zoom);
-        }
+        foreach (var part in catalog.Zoom) readings[ZoomParts.IdOf(part)] = Of(part, zoom);
+        foreach (var meeting in catalog.Meetings) readings[meeting.Id] = Join(meeting, zoom);
         return readings;
     }
 
-    static PcReading Widget(ZoomPart part, ZoomState zoom)
+    public static PcReading Of(ZoomPart part, ZoomState zoom)
     {
         if (part == ZoomPart.Meeting)
             return new PcReading { On = zoom.InMeeting, Text = zoom.InMeeting ? zoom.Meeting ?? "In a meeting" : NoMeeting };
         if (!zoom.InMeeting) return new PcReading { Available = false, Text = NoMeeting };
+        if (part == ZoomPart.Leave)
+            return new PcReading { Text = "Tap to leave", Confirm = zoom.Meeting is { } name ? $"Leave {name}?" : "Leave the meeting?" };
 
         var (on, onText, offText) = part switch
         {
@@ -58,14 +56,10 @@ public static class ZoomReadings
             : new PcReading { Text = "Can't tell" };
     }
 
-    static PcReading Join(ActionDefinition action, ZoomState zoom)
+    public static PcReading Join(MeetingDefinition meeting, ZoomState zoom)
     {
-        if (ZoomMeeting.Parse(action.MeetingLink, out _) is null) return new PcReading { Available = false, Text = "No link" };
+        if (ZoomMeeting.Parse(meeting.Link, out _) is null) return new PcReading { Available = false, Text = "No link" };
         if (zoom.InMeeting) return new PcReading { Available = false, Text = "In a meeting" };
         return new PcReading { Text = "Tap to join" };
     }
-
-    static PcReading Leave(ZoomState zoom) => zoom.InMeeting
-        ? new PcReading { Text = "Tap to leave", Confirm = zoom.Meeting is { } name ? $"Leave {name}?" : "Leave the meeting?" }
-        : new PcReading { Available = false, Text = NoMeeting };
 }
