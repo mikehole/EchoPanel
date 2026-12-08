@@ -1,37 +1,28 @@
-﻿namespace EchoPanel;
+﻿using EchoPanel.Models;
+
+namespace EchoPanel;
 
 public partial class MainPage : ContentPage
 {
-    int taps;
-    readonly Color[] colours = { Color.FromArgb("#101418"), Color.FromArgb("#1B2A3A"), Color.FromArgb("#2A1B2E"), Color.FromArgb("#1E2B22") };
-    int colour;
+    /// <summary>How long the panel waits on another page before sliding back home.</summary>
+    static readonly TimeSpan ReturnHomeAfter = TimeSpan.FromMinutes(2);
+
+    readonly IDispatcherTimer returnHome;
 
     public MainPage()
     {
         InitializeComponent();
-        UpdateClock();
-        Dispatcher.StartTimer(TimeSpan.FromSeconds(1), () => { UpdateClock(); return true; });
+        Pages.ItemsSource = SampleData.Pages();
 
-        var d = DeviceDisplay.MainDisplayInfo;
-        InfoLabel.Text = $"EchoPanel test · {DeviceInfo.Model} · Android {DeviceInfo.VersionString} · {d.Width}×{d.Height} @ {d.Density:0.##}x";
+        returnHome = Dispatcher.CreateTimer();
+        returnHome.Interval = ReturnHomeAfter;
+        returnHome.IsRepeating = false;
+        returnHome.Tick += (_, _) => Pages.ScrollTo(0, animate: true);
     }
 
-    void UpdateClock()
+    void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
-        var now = DateTime.Now;
-        ClockLabel.Text = now.ToString("HH:mm");
-        DateLabel.Text = now.ToString("dddd d MMMM");
-    }
-
-    void OnTap(object? sender, EventArgs e)
-    {
-        taps++;
-        TapButton.Text = taps == 1 ? "1 tap" : $"{taps} taps";
-    }
-
-    void OnColour(object? sender, EventArgs e)
-    {
-        colour = (colour + 1) % colours.Length;
-        BackgroundColor = colours[colour];
+        returnHome.Stop();
+        if (e.CurrentPosition != 0) returnHome.Start();
     }
 }

@@ -1,28 +1,35 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel"
+             xmlns:v="clr-namespace:EchoPanel.Views"
              x:Class="EchoPanel.MainPage"
              Shell.NavBarIsVisible="False"
-             BackgroundColor="#101418">
+             BackgroundColor="{x:Static local:Theme.Background}">
 
-    <Grid ColumnDefinitions="*,*" RowDefinitions="*,Auto" Padding="24" ColumnSpacing="24" RowSpacing="16">
+    <ContentPage.Resources>
+        <v:PageTemplateSelector x:Key="PageSelector">
+            <v:PageTemplateSelector.Home>
+                <DataTemplate><v:HomeView /></DataTemplate>
+            </v:PageTemplateSelector.Home>
+            <v:PageTemplateSelector.Grid>
+                <DataTemplate><v:GridPageView /></DataTemplate>
+            </v:PageTemplateSelector.Grid>
+        </v:PageTemplateSelector>
+    </ContentPage.Resources>
 
-        <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="4">
-            <Label x:Name="ClockLabel" Text="--:--" FontSize="96" TextColor="White" FontAttributes="Bold" />
-            <Label x:Name="DateLabel" Text="" FontSize="24" TextColor="#9AA4AE" />
-        </VerticalStackLayout>
+    <Grid>
+        <CarouselView x:Name="Pages"
+                      ItemTemplate="{StaticResource PageSelector}"
+                      IndicatorView="Dots"
+                      Loop="False"
+                      HorizontalScrollBarVisibility="Never"
+                      PositionChanged="OnPositionChanged" />
 
-        <Grid Grid.Column="1" RowDefinitions="*,*" ColumnDefinitions="*,*" RowSpacing="16" ColumnSpacing="16">
-            <Button Grid.Row="0" Grid.Column="0" Text="Tap me" x:Name="TapButton" Clicked="OnTap"
-                    FontSize="22" CornerRadius="20" BackgroundColor="#2D6CDF" TextColor="White" />
-            <Button Grid.Row="0" Grid.Column="1" Text="Colour" Clicked="OnColour"
-                    FontSize="22" CornerRadius="20" BackgroundColor="#E0803A" TextColor="White" />
-            <Button Grid.Row="1" Grid.Column="0" Text="Button 3" Clicked="OnTap"
-                    FontSize="22" CornerRadius="20" BackgroundColor="#3AA76D" TextColor="White" />
-            <Button Grid.Row="1" Grid.Column="1" Text="Button 4" Clicked="OnTap"
-                    FontSize="22" CornerRadius="20" BackgroundColor="#8E5BD8" TextColor="White" />
-        </Grid>
-
-        <Label Grid.Row="1" Grid.ColumnSpan="2" x:Name="InfoLabel" FontSize="14" TextColor="#6B7680" />
+        <IndicatorView x:Name="Dots"
+                       VerticalOptions="End" HorizontalOptions="Center" Margin="0,0,0,10"
+                       IndicatorSize="7" IndicatorsShape="Circle"
+                       IndicatorColor="{x:Static local:Theme.DotOff}"
+                       SelectedIndicatorColor="{x:Static local:Theme.Text}" />
     </Grid>
 </ContentPage>

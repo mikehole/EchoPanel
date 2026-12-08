@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#512BD4</color>
-    <color name="colorPrimaryDark">#2B0B98</color>
-    <color name="colorAccent">#2B0B98</color>
+    <!-- The panel's background, so the bars Android shows during start-up match it. -->
+    <color name="colorPrimary">#0F1317</color>
+    <color name="colorPrimaryDark">#0F1317</color>
+    <color name="colorAccent">#F2C14E</color>
 </resources>

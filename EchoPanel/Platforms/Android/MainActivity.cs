@@ -34,9 +34,18 @@ public class MainActivity : MauiAppCompatActivity
         if (hasFocus) HideSystemBars();
     }
 
+    // MAUI swaps the splash theme for the app's and sets its content after OnCreate, which can bring
+    // the bars back; hide them again once the window is up, and again a moment later.
+    protected override void OnPostResume()
+    {
+        base.OnPostResume();
+        HideSystemBars();
+        Window?.DecorView.PostDelayed(HideSystemBars, 800);
+    }
+
     void HideSystemBars()
     {
-        if (Window is null) return;
+        if (Window is null || IsFinishing) return;
         WindowCompat.SetDecorFitsSystemWindows(Window, false);
         var controller = WindowCompat.GetInsetsController(Window, Window.DecorView);
         if (controller is null) return;

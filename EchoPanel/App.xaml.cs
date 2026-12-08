@@ -7,6 +7,7 @@ public partial class App : Application
 	public App()
 	{
 		InitializeComponent();
+		Clock.Instance.Start(Dispatcher);
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)

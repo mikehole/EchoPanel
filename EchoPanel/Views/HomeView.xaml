@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel"
+             xmlns:v="clr-namespace:EchoPanel.Views"
+             xmlns:m="clr-namespace:EchoPanel.Models"
+             x:Class="EchoPanel.Views.HomeView"
+             x:DataType="m:PanelPage">
+
+    <!-- Direction A: the clock on the left, six tiles on the right. -->
+    <Grid ColumnDefinitions="1*,1.3*" ColumnSpacing="22" Padding="26,20,24,30">
+
+        <Grid RowDefinitions="Auto,*,Auto">
+            <HorizontalStackLayout Spacing="8">
+                <Label Text="{local:Icon wifi}" FontFamily="MDI" FontSize="16"
+                       TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+                <Label Text="Living room" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+
+            <VerticalStackLayout Grid.Row="1" VerticalOptions="Center" Spacing="2"
+                                 BindingContext="{x:Static local:Clock.Instance}" x:DataType="local:Clock">
+                <Label Text="{Binding Time}" FontFamily="OpenSansSemibold" FontSize="84"
+                       TextColor="{x:Static local:Theme.Text}" />
+                <Label Text="{Binding Date}" FontSize="18" TextColor="{x:Static local:Theme.TextSecondary}" />
+            </VerticalStackLayout>
+
+            <!-- Placeholder until Home Assistant supplies the weather. -->
+            <HorizontalStackLayout Grid.Row="2" Spacing="8">
+                <Label Text="{local:Icon weather-rainy}" FontFamily="MDI" FontSize="22"
+                       TextColor="{x:Static local:Theme.TextSecondary}" VerticalOptions="Center" />
+                <Label Text="7° · Light rain later" FontSize="15" TextColor="{x:Static local:Theme.TextSecondary}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+        </Grid>
+
+        <v:TileGrid Grid.Column="1" Columns="3" Rows="2" Tiles="{Binding Tiles}" />
+    </Grid>
+</ContentView>

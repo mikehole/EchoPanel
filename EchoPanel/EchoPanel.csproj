@@ -49,17 +49,20 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F1317" />
 
-		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+		<!-- Splash Screen: the panel's own background, so start-up doesn't flash the template's purple -->
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F1317" BaseSize="96,96" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
-		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
-		
-		<!-- Custom Fonts -->
+
+		<!-- Custom Fonts (Open Sans: SIL OFL; Material Design Icons: Apache 2.0) -->
 		<MauiFont Include="Resources\Fonts\*" />
+
+		<!-- Icon name to codepoint table for the Material Design Icons font, read as mdi:<name> the way
+		     Home Assistant names icons. Generated from @mdi/font's CSS; see THIRD-PARTY-NOTICES.md. -->
+		<EmbeddedResource Include="Resources\Icons\mdi-codepoints.txt" LogicalName="EchoPanel.mdi-codepoints.txt" />
 
 		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />

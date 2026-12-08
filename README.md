@@ -4,8 +4,19 @@ A touch panel for an unlocked Amazon Echo Show, written in .NET MAUI. It runs as
 screen, draws its own layout on the device itself and will talk to Home Assistant directly. There is
 no dashboard server and no streamed UI: Home Assistant supplies the data, the Show does the drawing.
 
-Status: early. The app runs full screen as the launcher with a test layout; the Home Assistant
-connection and the real layout are next.
+Status: early. The app runs full screen as the launcher. Taps change only what is drawn, using
+sample tiles (`Models/SampleData.cs`); the Home Assistant connection is next.
+
+## What it looks like
+
+- **Home page:** the clock, date and weather on the left, six tiles on the right.
+- **More pages:** swipe left for pages of eight tiles each, with dots along the bottom showing which
+  page is up. After two minutes on another page the panel slides back home.
+- **Tiles:** a toggle (light, switch, lock) lights up in its own colour when on. An action (scene,
+  script) lights up for a moment when tapped. A sensor shows its reading. Every tap gives a quick
+  press-in.
+- **Icons:** Material Design Icons, named as Home Assistant names them (`mdi:lightbulb`), so an
+  entity's own icon can be used as it is.
 
 ## The device
 
@@ -64,5 +75,6 @@ for the system bars, then the quick settings gear. To go back to the normal laun
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The bundled Open Sans fonts come from the MAUI template and are under
-the SIL Open Font License.
+MIT, see [LICENSE](LICENSE). The bundled fonts keep their own licences: Material Design Icons under
+Apache 2.0 and Open Sans under the SIL Open Font License. See
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
