@@ -64,9 +64,9 @@ public partial class HomePage : ContentPage
             BackgroundColor = panel.Connected ? Theme.Tint(Theme.Teal, 0.22f) : Color.FromArgb("#262D35"),
             Content = new Label
             {
-                Text = panel.Connected ? "Connected" : "Not connected",
+                Text = panel.Connected ? "Connected" : panel.NeedsPairing ? "Needs pairing again" : "Not connected",
                 FontSize = 12,
-                TextColor = panel.Connected ? Theme.Teal : Theme.TextSecondary,
+                TextColor = panel.Connected ? Theme.Teal : panel.NeedsPairing ? Theme.Amber : Theme.TextSecondary,
             },
         };
 

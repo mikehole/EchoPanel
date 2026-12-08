@@ -8,6 +8,7 @@ public partial class MainPage : ContentPage
     // The last layout the companion sent, so the Show draws it at start-up even with the PC off.
     readonly LayoutStore cache = new(Path.Combine(FileSystem.AppDataDirectory, "layout.json"));
     readonly CompanionLink link = new();
+    readonly HomeAssistantConnection homeAssistant = new();
 
     public MainPage()
     {
@@ -24,8 +25,30 @@ public partial class MainPage : ContentPage
             catch (IOException) { /* drawn anyway; cached next time */ }
         };
         link.SettingsReceived += Apply;
+        link.HomeAssistantReceived += access => _ = homeAssistant.Use(access);
         link.Changed += RefreshPairing;
         link.Start();
+
+        homeAssistant.Reloaded += ShowStates;
+        homeAssistant.EntityChanged += entity =>
+        {
+            foreach (var tile in Tiles().Where(t => t.Definition.EntityId == entity.EntityId)) tile.Show(entity);
+        };
+        Panel.TileWorked += async (_, tile) =>
+        {
+            if (tile.Definition.TapService is { } service && !await homeAssistant.Run(service, tile.Definition.TapEntityId))
+                tile.Show(homeAssistant.State(tile.Definition.EntityId)); // put back what Home Assistant last said
+        };
+        _ = homeAssistant.Start();
+    }
+
+    IEnumerable<TileState> Tiles() => Panel.Pages?.SelectMany(p => p.Tiles) ?? [];
+
+    /// <summary>Every tile shows its entity's state as last heard; a tile with none keeps the companion's.</summary>
+    void ShowStates()
+    {
+        foreach (var tile in Tiles())
+            if (tile.Definition.EntityId is { } id) tile.Show(homeAssistant.State(id));
     }
 
     PanelSettings settings = new();
@@ -68,6 +91,7 @@ public partial class MainPage : ContentPage
         Panel.Pages = layout is null
             ? PageState.From(SampleLayout.Create(), SampleLayout.InitiallyOn) // the sample until a companion sends one
             : PageState.From(layout);
+        ShowStates();
         if (at > 0) Panel.ShowPage(at, animate: false);
     }
 

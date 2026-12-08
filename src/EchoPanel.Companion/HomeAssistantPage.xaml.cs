@@ -211,7 +211,8 @@ public partial class HomeAssistantPage : ContentPage
     {
         var where = Link.Config?.LocationName ?? "Home Assistant";
         if (!await DisplayAlertAsync("Disconnect from Home Assistant?",
-                $"The companion forgets its sign-in to {where}. You can sign in again at any time.", "Disconnect", "Cancel"))
+                $"The companion forgets its sign-in to {where}, and deletes the Shows' tokens, so they stop working their tiles. " +
+                "You can sign in again at any time.", "Disconnect", "Cancel"))
             return;
         await Link.Disconnect();
         if (found.Count == 0) _ = Look();
@@ -225,13 +226,17 @@ public partial class HomeAssistantPage : ContentPage
         ShowLines.Children.Clear();
         foreach (var panel in panels)
         {
+            var (text, colour) = panel.NeedsPairing ? ("Pair it again first: its link to this PC isn't encrypted yet", Theme.Amber)
+                : Link.HasShowToken(panel.Id) ? ("Has its own token, and talks to Home Assistant itself", Theme.Teal)
+                : Link.Status == HomeAssistantLink.State.Connected ? ("Getting its token…", Theme.TextSecondary)
+                : ("Gets its own token once the companion is connected", Theme.TextSecondary);
             ShowLines.Children.Add(new HorizontalStackLayout
             {
                 Spacing = 10,
                 Children =
                 {
                     new Label { Text = panel.Name, FontSize = 14, TextColor = Theme.Text, WidthRequest = 160, LineBreakMode = LineBreakMode.TailTruncation },
-                    new Label { Text = "Gets its token once the link to the Shows is secured", FontSize = 13, TextColor = Theme.TextSecondary },
+                    new Label { Text = text, FontSize = 13, TextColor = colour },
                 },
             });
         }

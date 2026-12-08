@@ -110,9 +110,11 @@ public partial class PanelsPage : ContentPage
 
     static Label ConnectionLabel(PanelInfo panel, double size) => new()
     {
-        Text = panel.Connected ? $"Connected · {panel.Address}" : "Not connected · it gets changes when it next connects",
+        Text = panel.Connected ? $"Connected · {panel.Address}"
+            : panel.NeedsPairing ? "Needs pairing again · the link is now encrypted; pair from the Show"
+            : "Not connected · it gets changes when it next connects",
         FontSize = size,
-        TextColor = panel.Connected ? Theme.Teal : Theme.TextMuted,
+        TextColor = panel.Connected ? Theme.Teal : panel.NeedsPairing ? Theme.Amber : Theme.TextMuted,
     };
 
     /// <summary>The layouts by name, the selected Show's chosen; kept current as layouts are added, renamed or deleted.</summary>
@@ -190,7 +192,7 @@ public partial class PanelsPage : ContentPage
     {
         if (Selected is not { } panel) return;
         if (await DisplayAlertAsync("Forget this Show",
-                $"Forget “{panel.Name}”? It stops getting the layout until it is paired again.", "Forget", "Cancel"))
+                $"Forget “{panel.Name}”? It stops getting the layout until it is paired again, and its Home Assistant token is deleted.", "Forget", "Cancel"))
         {
             selectedId = null;
             host.Server?.Forget(panel.Id);

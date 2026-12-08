@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using EchoPanel.Core;
+using EchoPanel.Core.HomeAssistant;
 
 namespace EchoPanel.UI;
 
@@ -45,6 +46,47 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
         }
     }
 
+    string? live;
+
+    /// <summary>
+    /// What Home Assistant says now, in place of the companion's snapshot: a sensor's reading, or
+    /// "Unavailable" for a toggle that can't be worked. Null until the Show hears from Home Assistant.
+    /// </summary>
+    public string? LiveText
+    {
+        get => live;
+        private set
+        {
+            if (live == value) return;
+            live = value;
+            Changed();
+            Changed(nameof(State));
+        }
+    }
+
+    /// <summary>States that mean off, idle or absent; anything else lights a toggle.</summary>
+    static readonly HashSet<string> OffStates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "", "off", "closed", "idle", "paused", "standby", "locked", "not_home", "docked", "unavailable", "unknown",
+    };
+
+    /// <summary>Shows the state Home Assistant reports for the tile's entity; null forgets it.</summary>
+    public void Show(HaEntity? entity)
+    {
+        if (entity is null)
+        {
+            LiveText = null;
+            return;
+        }
+        if (Kind == TileKind.Sensor)
+        {
+            LiveText = entity.StateText;
+            return;
+        }
+        IsOn = !OffStates.Contains(entity.State);
+        LiveText = entity.State is "unavailable" or "unknown" ? entity.StateText : null;
+    }
+
     bool isSelected;
 
     /// <summary>Picked in the designer: drawn with an outline. Never set on the panel itself.</summary>
@@ -63,7 +105,8 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
     public Color Outline => IsSelected ? Theme.Text : Colors.Transparent;
 
     /// <summary>A sensor with no reading yet shows a dash rather than claiming to be on.</summary>
-    public string State => Kind == TileKind.Sensor ? Definition.OnText ?? "—"
+    public string State => Kind == TileKind.Sensor ? LiveText ?? Definition.OnText ?? "—"
+        : LiveText is { } live ? live
         : IsOn ? Definition.OnText ?? (Kind == TileKind.Action ? "Running" : "On")
         : Definition.OffText ?? (Kind == TileKind.Action ? "Tap to run" : "Off");
     public Color Background => IsOn ? Theme.Tint(Accent) : Theme.TileOff;

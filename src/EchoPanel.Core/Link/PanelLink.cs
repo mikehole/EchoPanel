@@ -2,8 +2,10 @@ namespace EchoPanel.Core.Link;
 
 /// <summary>
 /// How the panel and the companion find and talk to each other. The companion announces itself
-/// on the LAN over mDNS and serves HTTP; the panel finds it, pairs with it once, and then follows
-/// its layout as a server-sent event stream, so a change in the designer reaches the Show at once.
+/// on the LAN over mDNS and serves HTTPS with a certificate of its own; the panel finds it, pairs
+/// with it once, learning which certificate is its PC's, and then follows its layout as a
+/// server-sent event stream, so a change in the designer reaches the Show at once. Nothing is
+/// served over plain HTTP.
 /// </summary>
 public static class PanelLink
 {
@@ -15,8 +17,15 @@ public static class PanelLink
     /// <summary>Fixed rather than chosen at random, so a firewall rule for it stays valid.</summary>
     public const int Port = 8790;
 
-    /// <summary>POST a <see cref="PairRequest"/> to start; GET /pair/{requestId} to learn the outcome.</summary>
+    /// <summary>
+    /// POST a <see cref="PairRequest"/> to start, which answers with the companion's commitment; POST a
+    /// <see cref="PairNonce"/> to /pair/{requestId}/<see cref="NonceSegment"/>, which answers with the
+    /// companion's number, so both sides can work out the <see cref="PairingCode"/>; then GET
+    /// /pair/{requestId} to learn the outcome.
+    /// </summary>
     public const string PairPath = "/pair";
+
+    public const string NonceSegment = "nonce";
 
     /// <summary>The layout stream; needs the token from pairing as a bearer token.</summary>
     public const string EventsPath = "/events";
@@ -27,11 +36,30 @@ public static class PanelLink
     /// A panel built before settings existed ignores it, as it ignores any event it doesn't know.</summary>
     public const string SettingsEvent = "settings";
 
+    /// <summary>
+    /// How the panel reaches Home Assistant itself (<see cref="HomeAssistantAccess"/>), or JSON null when
+    /// it shouldn't: sent after the settings on connect and again on each change. Only ever sent over
+    /// the TLS link to a panel paired over it.
+    /// </summary>
+    public const string HomeAssistantEvent = "homeassistant";
+
     /// <summary>How often an idle stream carries a comment, so either end can tell a dead link.</summary>
     public static readonly TimeSpan Ping = TimeSpan.FromSeconds(15);
 
     /// <summary>How long a pairing request waits to be approved on the PC.</summary>
     public static readonly TimeSpan PairingLifetime = TimeSpan.FromMinutes(3);
+}
+
+/// <summary>
+/// What a panel needs to talk to Home Assistant directly: its address as the companion uses it, the
+/// LAN address to dial when that name doesn't resolve to it on the LAN (a router that won't loop back
+/// to its own public name), and a long-lived token made for this panel alone, deleted when it is forgotten.
+/// </summary>
+public sealed record HomeAssistantAccess
+{
+    public required Uri Url { get; init; }
+    public string? LanAddress { get; init; }
+    public required string Token { get; init; }
 }
 
 /// <summary>The panel asking to pair. <see cref="PanelId"/> is the panel's own, kept across restarts.</summary>
@@ -41,17 +69,24 @@ public sealed record PairRequest
     public required string Name { get; init; }
 }
 
+/// <summary>The panel's random number for the pairing code, sent once the companion has committed to its own.</summary>
+public sealed record PairNonce
+{
+    public required string Nonce { get; init; }
+}
+
 public enum PairStatus { Pending, Approved, Refused, Expired }
 
 /// <summary>
-/// The companion's answer. While pending it carries the code both screens show; once approved it
-/// carries the token, handed over once only.
+/// The companion's answer. Starting, it carries its <see cref="Commitment"/>; given the panel's number,
+/// it carries its own <see cref="Nonce"/>; once approved it carries the token, handed over once only.
 /// </summary>
 public sealed record PairResponse
 {
     public required string RequestId { get; init; }
     public PairStatus Status { get; init; }
-    public string? Code { get; init; }
+    public string? Commitment { get; init; }
+    public string? Nonce { get; init; }
     public string? Token { get; init; }
     public string? CompanionId { get; init; }
     public string? CompanionName { get; init; }

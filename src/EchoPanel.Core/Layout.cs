@@ -65,6 +65,17 @@ public sealed record TileDefinition
 
     /// <summary>The state line when off; "Off" when absent.</summary>
     public string? OffText { get; init; }
+
+    /// <summary>
+    /// The Home Assistant entity whose state the tile shows, filled in by the companion from the
+    /// widget; a panel that can reach Home Assistant follows it.
+    /// </summary>
+    public string? EntityId { get; init; }
+
+    /// <summary>The service a tap runs ("homeassistant.toggle", "scene.turn_on"), on <see cref="TapEntityId"/>.</summary>
+    public string? TapService { get; init; }
+
+    public string? TapEntityId { get; init; }
 }
 
 /// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>

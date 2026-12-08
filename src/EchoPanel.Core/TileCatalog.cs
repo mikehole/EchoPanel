@@ -148,8 +148,22 @@ public sealed record TileCatalog
         if (FindWidget(tile.Uses) is { } widget)
         {
             var reading = widget.EntityId is { } entity ? stateText?.Invoke(entity) : null;
+            var runs = widget.Tap == WidgetTap.RunAction ? FindAction(widget.ActionId) : null;
             return tile with
             {
+                EntityId = widget.EntityId,
+                TapService = widget.Tap switch
+                {
+                    WidgetTap.Toggle when widget.EntityId is not null => "homeassistant.toggle",
+                    WidgetTap.RunAction => runs?.Service,
+                    _ => null,
+                },
+                TapEntityId = widget.Tap switch
+                {
+                    WidgetTap.Toggle => widget.EntityId,
+                    WidgetTap.RunAction => runs?.EntityId,
+                    _ => null,
+                },
                 Label = widget.Name,
                 Icon = widget.Icon,
                 Accent = widget.Accent,
@@ -163,7 +177,11 @@ public sealed record TileCatalog
             };
         }
         if (FindAction(tile.Uses) is { } action)
-            return tile with { Label = action.Name, Icon = action.Icon, Accent = action.Accent, Kind = TileKind.Action, OnText = null, OffText = null };
+            return tile with
+            {
+                Label = action.Name, Icon = action.Icon, Accent = action.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
+                EntityId = null, TapService = action.Service, TapEntityId = action.EntityId,
+            };
         return null;
     }
 

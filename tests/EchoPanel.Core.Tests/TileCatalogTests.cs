@@ -52,6 +52,28 @@ public sealed class TileCatalogTests : IDisposable
     }
 
     [Fact]
+    public void A_resolved_tile_says_what_it_follows_and_what_a_tap_runs()
+    {
+        var catalog = new TileCatalog().AddWidget("Lamp", out var lamp).AddWidget("Lounge", out var lounge)
+            .AddWidget("Outside", out var outside).AddAction("Movie night", out var movie);
+        catalog = catalog.Replace(catalog.FindWidget(lamp)! with { EntityId = "light.lamp", Tap = WidgetTap.Toggle });
+        catalog = catalog.Replace(catalog.FindAction(movie)! with { Service = "scene.turn_on", EntityId = "scene.movie" });
+        catalog = catalog.Replace(catalog.FindWidget(lounge)! with { EntityId = "light.lounge", Tap = WidgetTap.RunAction, ActionId = movie });
+        catalog = catalog.Replace(catalog.FindWidget(outside)! with { EntityId = "sensor.outside" });
+
+        static (string?, string?, string?) Binding(TileDefinition t) => (t.EntityId, t.TapService, t.TapEntityId);
+        Assert.Equal(("light.lamp", "homeassistant.toggle", "light.lamp"), Binding(catalog.Resolve(Using("t1", lamp))!));
+        Assert.Equal(("light.lounge", "scene.turn_on", "scene.movie"), Binding(catalog.Resolve(Using("t2", lounge))!));
+        Assert.Equal(("sensor.outside", null, null), Binding(catalog.Resolve(Using("t3", outside))!));
+        Assert.Equal((null, "scene.turn_on", "scene.movie"), Binding(catalog.Resolve(Using("t4", movie))!));
+
+        // A toggle linked to nothing has nothing to run.
+        var unlinked = new TileCatalog().AddWidget("Spare", out var spare);
+        unlinked = unlinked.Replace(unlinked.FindWidget(spare)! with { Tap = WidgetTap.Toggle });
+        Assert.Equal((null, null, null), Binding(unlinked.Resolve(Using("t5", spare))!));
+    }
+
+    [Fact]
     public void A_tile_using_nothing_that_exists_is_left_off_what_the_Show_draws()
     {
         var catalog = new TileCatalog().AddWidget("Lamp", out var lamp);

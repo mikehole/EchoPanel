@@ -145,16 +145,18 @@ public sealed class CompanionHost
     public void Start(IDispatcher dispatcher)
     {
         var states = CompanionStateStore.Default();
+        var certificate = LinkIdentity.Load(LinkIdentity.DefaultPath, out var certificateProblem);
+        LinkProblem = certificateProblem;
         try
         {
-            Server = new CompanionServer(states, Resolved);
+            Server = new CompanionServer(states, Resolved, certificate);
         }
         catch (LayoutException e)
         {
             // An unreadable state file is kept aside; panels paired with it will need pairing again.
             File.Move(states.Path, Path.ChangeExtension(states.Path, ".unreadable.json"), overwrite: true);
             LinkProblem = $"{e.Message} Panels will need pairing again.";
-            Server = new CompanionServer(states, Resolved);
+            Server = new CompanionServer(states, Resolved, certificate);
         }
 
         Server.PairingRequested += (_, request) => dispatcher.Dispatch(() => PairingRequested?.Invoke(this, request));
@@ -162,8 +164,15 @@ public sealed class CompanionHost
         {
             ShowFirstPanel();
             PanelsChanged?.Invoke(this, EventArgs.Empty);
+            _ = SyncShowAccess();
         });
         ShowFirstPanel();
+        SendShowAccess(); // the tokens kept from last time, so a Show connecting now has its access at once
+        HomeAssistant.Changed += (_, _) =>
+        {
+            if (HomeAssistant.Status == HomeAssistantLink.State.Connected) _ = SyncShowAccess();
+            else if (HomeAssistant.Status == HomeAssistantLink.State.NotSet) SendShowAccess();
+        };
         _ = HomeAssistant.Check();
         try
         {
@@ -181,6 +190,26 @@ public sealed class CompanionHost
         advertiser.Start();
         LinkProblem ??= advertiser.Problem;
 #endif
+    }
+
+    /// <summary>
+    /// Gives each Show paired over the secure link its own Home Assistant token, deletes the tokens of
+    /// Shows that were forgotten, and sends each Show what it now has.
+    /// </summary>
+    async Task SyncShowAccess()
+    {
+        if (Server is null) return;
+        var shows = Server.Panels.Where(p => !p.NeedsPairing).Select(p => (p.Id, p.Name)).ToList();
+        if (HomeAssistant.Status == HomeAssistantLink.State.Connected || shows.Count < HomeAssistant.ShowCount)
+            await HomeAssistant.SyncShows(shows);
+        SendShowAccess();
+    }
+
+    void SendShowAccess()
+    {
+        if (Server is null) return;
+        foreach (var panel in Server.Panels)
+            Server.SetHomeAssistant(panel.Id, panel.NeedsPairing ? null : HomeAssistant.AccessFor(panel.Id));
     }
 
     /// <summary>The previews draw the first paired Show's name and clock, as that Show would.</summary>

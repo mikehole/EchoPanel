@@ -62,6 +62,11 @@ public partial class PanelView : ContentView
 
     internal void OnTileTapped(TileState tile) => TileSelected?.Invoke(this, tile);
 
+    /// <summary>A tile with a service to run was tapped on the panel (not in the designer).</summary>
+    public event EventHandler<TileState>? TileWorked;
+
+    internal void OnTileWorked(TileState tile) => TileWorked?.Invoke(this, tile);
+
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
         PageShown?.Invoke(this, e.CurrentPosition);

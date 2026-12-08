@@ -1,0 +1,164 @@
+using System.Net.Sockets;
+using System.Text.Json;
+using EchoPanel.Core;
+using EchoPanel.Core.HomeAssistant;
+using EchoPanel.Core.Link;
+
+namespace EchoPanel.Panel;
+
+/// <summary>
+/// The Show's own connection to Home Assistant, with the token the companion gave it over the secure
+/// link: it follows every entity's state and runs the services its tiles' taps name. The token is
+/// kept in Android's secure storage, so the Show works its tiles with the PC switched off. Events are
+/// raised on the main thread.
+/// </summary>
+public sealed class HomeAssistantConnection
+{
+    const string AccessKey = "ha.access";
+
+    readonly Dictionary<string, HaEntity> states = new(StringComparer.Ordinal);
+    HomeAssistantAccess? access;
+    HaSocket? socket;
+    CancellationTokenSource? running;
+
+    /// <summary>One entity's state changed.</summary>
+    public event Action<HaEntity>? EntityChanged;
+
+    /// <summary>Every state was read again (on connecting).</summary>
+    public event Action? Reloaded;
+
+    public bool Connected => socket is not null;
+
+    public HaEntity? State(string? entityId) => entityId is not null && states.TryGetValue(entityId, out var e) ? e : null;
+
+    bool told;
+
+    public async Task Start()
+    {
+        HomeAssistantAccess? kept = null;
+        try
+        {
+            if (await SecureStorage.Default.GetAsync(AccessKey) is { } json)
+                kept = JsonSerializer.Deserialize<HomeAssistantAccess>(json, LayoutJson.Options);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { }
+        if (told) return; // the companion has spoken since: what it said stands
+        access = kept;
+        Restart();
+    }
+
+    /// <summary>Takes what the companion sent: new access, the same again, or none (stop, and forget the token).</summary>
+    public async Task Use(HomeAssistantAccess? next)
+    {
+        told = true;
+        if (next is null) SecureStorage.Default.Remove(AccessKey);
+        if (next == access) return;
+        access = next;
+        if (next is not null) await SecureStorage.Default.SetAsync(AccessKey, JsonSerializer.Serialize(next, LayoutJson.Options));
+        Restart();
+    }
+
+    /// <summary>Runs a tile's service. False if there is no connection to run it on, or Home Assistant refused.</summary>
+    public async Task<bool> Run(string service, string? entityId)
+    {
+        if (socket is not { } s) return false;
+        try { await s.CallService(service, entityId); return true; }
+        catch (Exception e) when (e is HaException or ArgumentException) { return false; }
+    }
+
+    void Restart()
+    {
+        running?.Cancel();
+        running = null;
+        if (access is null)
+        {
+            states.Clear();
+            Reloaded?.Invoke();
+            return;
+        }
+        var cts = running = new CancellationTokenSource();
+        _ = Follow(access, cts.Token);
+    }
+
+    async Task Follow(HomeAssistantAccess target, CancellationToken ct)
+    {
+        var failures = 0;
+        using var handler = Handler(target);
+        using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await using var connected = await HaSocket.Connect(target.Url, target.Token, invoker, ct);
+                // Subscribe first, then read everything, so no change falls between the two.
+                connected.Event += (_, e) => OnEvent(e);
+                await connected.Subscribe("state_changed", ct);
+                var all = await connected.GetStates(ct);
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (ct.IsCancellationRequested) return;
+                    states.Clear();
+                    foreach (var entity in all) states[entity.EntityId] = entity;
+                    socket = connected;
+                    Reloaded?.Invoke();
+                });
+                failures = 0;
+                await connected.Closed.WaitAsync(ct);
+            }
+            catch (HaException e) when (e.SignInAgain)
+            {
+                // The token was deleted in Home Assistant: wait for the companion to send another.
+                return;
+            }
+            catch (Exception e) when (e is HaException or OperationCanceledException or IOException or SocketException)
+            {
+            }
+            finally
+            {
+                MainThread.BeginInvokeOnMainThread(() => socket = null);
+            }
+            if (ct.IsCancellationRequested) return;
+            failures++;
+            try { await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, 2 * failures)), ct); }
+            catch (OperationCanceledException) { return; }
+        }
+
+        void OnEvent(JsonElement e)
+        {
+            if (!e.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return;
+            var entity = data.TryGetProperty("new_state", out var state) ? HaEntity.From(state) : null;
+            if (entity is null) return;
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (ct.IsCancellationRequested) return;
+                states[entity.EntityId] = entity;
+                EntityChanged?.Invoke(entity);
+            });
+        }
+    }
+
+    /// <summary>
+    /// Dials Home Assistant's LAN address when the companion sent one, while TLS still checks the
+    /// certificate against the name in the URL: a router that won't loop back to its own public name
+    /// leaves that name unreachable from inside, though it is the name the certificate is for.
+    /// </summary>
+    static SocketsHttpHandler Handler(HomeAssistantAccess target) => new()
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(10),
+        ConnectCallback = async (context, ct) =>
+        {
+            var host = target.LanAddress ?? context.DnsEndPoint.Host;
+            var s = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                await s.ConnectAsync(host, context.DnsEndPoint.Port, ct);
+                return new NetworkStream(s, ownsSocket: true);
+            }
+            catch
+            {
+                s.Dispose();
+                throw;
+            }
+        },
+    };
+}

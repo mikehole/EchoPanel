@@ -95,7 +95,7 @@ public sealed class CompanionFinder
         if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(host)) return;
         if (host.Contains(':')) host = $"[{host.Split('%')[0]}]";
 
-        var companion = new FoundCompanion(id, Text(PanelLink.NameKey) ?? info.ServiceName ?? "PC", new Uri($"http://{host}:{info.Port}/"));
+        var companion = new FoundCompanion(id, Text(PanelLink.NameKey) ?? info.ServiceName ?? "PC", new Uri($"https://{host}:{info.Port}/"));
         lock (gate)
         {
             byId[id] = companion;

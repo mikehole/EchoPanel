@@ -1,26 +1,34 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using EchoPanel.Core.Link;
 
 namespace EchoPanel.Core.Tests;
 
-/// <summary>Pairing and the layout stream, the real server and client over a loopback socket.</summary>
+/// <summary>Pairing and the layout stream, the real server and client over TLS on a loopback socket.</summary>
 public sealed class LinkTests : IAsyncDisposable
 {
+    static readonly byte[] Certificate = LinkCertificate.Create();
+    static readonly byte[] OtherCertificate = LinkCertificate.Create();
+
     readonly string dir = Directory.CreateTempSubdirectory("echopanel-link-").FullName;
     readonly CompanionServer server;
     readonly LayoutLibrary layouts = LayoutLibrary.Of(SampleLayout.Create());
-    readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    readonly HttpClient http;
+    readonly FingerprintSeen seen;
     readonly CompanionClient client;
     readonly Uri companion;
     static readonly PairRequest Me = new() { PanelId = "panel-1", Name = "Echo Show" };
 
     public LinkTests()
     {
-        server = new CompanionServer(new CompanionStateStore(Path.Combine(dir, "companion.json")), layouts, port: 0) { Name = "TEST-PC" };
+        server = new CompanionServer(new CompanionStateStore(Path.Combine(dir, "companion.json")), layouts,
+            LinkCertificate.Load(Certificate), port: 0) { Name = "TEST-PC" };
         server.Start();
-        companion = new Uri($"http://127.0.0.1:{server.Port}");
+        companion = new Uri($"https://127.0.0.1:{server.Port}");
+        http = new HttpClient(LinkTls.Pairing(out seen)) { Timeout = TimeSpan.FromSeconds(10) };
         client = new CompanionClient(http);
     }
 
@@ -36,9 +44,9 @@ public sealed class LinkTests : IAsyncDisposable
         var asked = new TaskCompletionSource<PairingRequest>();
         server.PairingRequested += (_, r) => asked.TrySetResult(r);
 
-        var started = await client.StartPairing(companion, Me);
-        Assert.Equal(PairStatus.Pending, started.Status);
+        var started = await client.StartPairing(companion, Me, () => seen.Fingerprint);
         Assert.Matches("^[0-9]{6}$", started.Code);
+        Assert.Equal(server.Fingerprint, started.Fingerprint);
 
         var request = await asked.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(started.Code, request.Code);          // both screens show the same code
@@ -71,9 +79,11 @@ public sealed class LinkTests : IAsyncDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
 
-        // On connect: the panel's settings, then the layout.
+        // On connect: the panel's settings, how to reach Home Assistant (nothing yet), then the layout.
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal("Echo Show", Assert.IsType<SettingsUpdate>(stream.Current).Settings.Name);
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Null(Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal(SampleLayout.Create().Pages.Count, Assert.IsType<LayoutUpdate>(stream.Current).Layout.Pages.Count);
         Assert.True(server.Panels.Single().Connected);
@@ -90,8 +100,7 @@ public sealed class LinkTests : IAsyncDisposable
         var token = await Pair();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
-        Assert.True(await stream.MoveNextAsync());
-        Assert.True(await stream.MoveNextAsync());
+        await PastConnect(stream);
 
         var stored = server.UpdateSettings(Me.PanelId, new PanelSettings { Name = "  Kitchen  ", Brightness = 0, Clock24Hour = false });
         Assert.Equal("Kitchen", stored.Name); // normalised before it is kept or sent
@@ -109,8 +118,7 @@ public sealed class LinkTests : IAsyncDisposable
         var token = await Pair();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
-        Assert.True(await stream.MoveNextAsync());
-        Assert.True(await stream.MoveNextAsync());
+        await PastConnect(stream);
 
         server.UpdateSettings(Me.PanelId, new PanelSettings { Name = "Hall" });
         for (var i = 0; i < 50; i++)
@@ -126,6 +134,13 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.Equal("Hall", name);
     }
 
+    /// <summary>Reads what a panel is sent on connect, up to and including the layout.</summary>
+    static async Task PastConnect(IAsyncEnumerator<LinkUpdate> stream)
+    {
+        do Assert.True(await stream.MoveNextAsync());
+        while (stream.Current is not LayoutUpdate);
+    }
+
     static PanelLayout Titled(string title) => new() { Pages = [new PageDefinition { Id = "p", Title = title }] };
 
     static async Task<string> NextLayoutTitle(IAsyncEnumerator<LinkUpdate> stream)
@@ -135,6 +150,35 @@ public sealed class LinkTests : IAsyncDisposable
             Assert.True(await stream.MoveNextAsync());
             if (stream.Current is LayoutUpdate l) return l.Layout.Pages[0].Title;
         }
+    }
+
+    [Fact]
+    public async Task Home_assistant_access_reaches_its_panel_only_and_can_be_taken_away()
+    {
+        var token = await Pair();
+        var access = new HomeAssistantAccess { Url = new Uri("https://ha.example:8123/"), LanAddress = "192.0.2.10", Token = "ha-token" };
+        server.SetHomeAssistant("someone-else", access with { Token = "not-yours" });
+        server.SetHomeAssistant(Me.PanelId, access);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.True(await stream.MoveNextAsync()); // settings
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Equal(access, Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
+        Assert.True(await stream.MoveNextAsync()); // layout
+
+        server.SetHomeAssistant(Me.PanelId, null);
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Null(Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
+
+        // Forgetting the panel drops its access too: paired again, it gets none until it is given some.
+        server.SetHomeAssistant(Me.PanelId, access);
+        server.Forget(Me.PanelId);
+        var again = await Pair();
+        await using var after = client.Follow(companion, again, ct: cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.True(await after.MoveNextAsync());
+        Assert.True(await after.MoveNextAsync());
+        Assert.Null(Assert.IsType<HomeAssistantUpdate>(after.Current).Access);
     }
 
     [Fact]
@@ -227,8 +271,7 @@ public sealed class LinkTests : IAsyncDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using (var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token))
         {
-            Assert.True(await stream.MoveNextAsync()); // settings
-            Assert.True(await stream.MoveNextAsync()); // layout
+            await PastConnect(stream);
             server.Forget(Me.PanelId);
             Assert.False(await stream.MoveNextAsync());
         }
@@ -247,8 +290,7 @@ public sealed class LinkTests : IAsyncDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using (var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token))
         {
-            Assert.True(await stream.MoveNextAsync());
-            Assert.True(await stream.MoveNextAsync());
+            await PastConnect(stream);
             Assert.Null(server.Panels.Single().LastSeen);
 
             await Pair(); // pairing again ends the stream opened with the old token
@@ -270,20 +312,150 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.DoesNotContain(token, File.ReadAllText(store.Path)); // only the hash is kept
     }
 
+    /// <summary>A raw TLS connection to the server, accepting its certificate, for requests HttpClient won't send.</summary>
+    async Task<(TcpClient, SslStream)> Raw()
+    {
+        var tcp = new TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, server.Port);
+        var ssl = new SslStream(tcp.GetStream(), false, (_, _, _, _) => true);
+        await ssl.AuthenticateAsClientAsync("echopanel-companion");
+        return (tcp, ssl);
+    }
+
     [Fact]
     public async Task Malformed_requests_are_refused_rather_than_crashing_the_server()
     {
         foreach (var raw in (string[])["GARBAGE\r\n\r\n", "POST /pair HTTP/1.1\r\nContent-Length: 99999\r\n\r\n",
-                                        "POST /pair HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}", "GET /nope HTTP/1.1\r\n\r\n"])
+                                        "POST /pair HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}", "GET /nope HTTP/1.1\r\n\r\n",
+                                        "POST /pair/nobody/nonce HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}"])
         {
-            using var tcp = new TcpClient();
-            await tcp.ConnectAsync(IPAddress.Loopback, server.Port);
-            var s = tcp.GetStream();
-            await s.WriteAsync(Encoding.ASCII.GetBytes(raw));
-            var reply = await new StreamReader(s).ReadLineAsync();
-            Assert.Matches("^HTTP/1.1 (400|404) ", reply);
+            var (tcp, s) = await Raw();
+            using (tcp)
+            await using (s)
+            {
+                await s.WriteAsync(Encoding.ASCII.GetBytes(raw));
+                var reply = await new StreamReader(s).ReadLineAsync();
+                Assert.Matches("^HTTP/1.1 (400|404) ", reply);
+            }
         }
         // Still serving.
-        Assert.Equal(PairStatus.Pending, (await client.StartPairing(companion, Me)).Status);
+        Assert.Matches("^[0-9]{6}$", (await client.StartPairing(companion, Me, () => seen.Fingerprint)).Code);
+    }
+
+    [Fact]
+    public async Task Plain_http_gets_no_answer()
+    {
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, server.Port);
+        var s = tcp.GetStream();
+        await s.WriteAsync(Encoding.ASCII.GetBytes("GET /events HTTP/1.1\r\nHost: x\r\n\r\n"));
+        var buffer = new byte[64];
+        int read;
+        try { read = await s.ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(10)); }
+        catch (IOException) { read = 0; } // reset rather than closed
+        Assert.DoesNotContain("HTTP/", Encoding.ASCII.GetString(buffer, 0, read));
+
+        using var plain = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() => plain.GetAsync($"http://127.0.0.1:{server.Port}{PanelLink.EventsPath}"));
+    }
+
+    [Fact]
+    public async Task A_panel_paired_before_the_link_was_secured_is_refused_but_keeps_its_settings()
+    {
+        var token = Tokens.New();
+        var path = Path.Combine(dir, "old", "companion.json");
+        var store = new CompanionStateStore(path);
+        store.Save(new CompanionState
+        {
+            Panels = [new PairedPanel { Id = Me.PanelId, Name = "Echo Show", TokenHash = Tokens.Hash(token), Settings = new PanelSettings { Name = "Kitchen" } }],
+        });
+        await using var old = new CompanionServer(store, layouts, LinkCertificate.Load(Certificate), port: 0);
+        old.Start();
+        var at = new Uri($"https://127.0.0.1:{old.Port}");
+
+        Assert.True(old.Panels.Single().NeedsPairing);
+        await Assert.ThrowsAsync<NotPairedException>(async () =>
+        {
+            await foreach (var _ in client.Follow(at, token)) { }
+        });
+
+        // Pairing again over TLS is accepted, and keeps what was set for it.
+        var asked = new TaskCompletionSource<PairingRequest>();
+        old.PairingRequested += (_, r) => asked.TrySetResult(r);
+        var started = await client.StartPairing(at, Me, () => seen.Fingerprint);
+        (await asked.Task.WaitAsync(TimeSpan.FromSeconds(5))).Approve();
+        var answer = await client.CheckPairing(at, started.RequestId);
+        Assert.False(old.Panels.Single().NeedsPairing);
+        Assert.Equal("Kitchen", old.Panels.Single().Name);
+        Assert.True(store.Load().Panels.Single().Secure);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = client.Follow(at, answer.Token!, ct: cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Equal("Kitchen", Assert.IsType<SettingsUpdate>(stream.Current).Settings.Name);
+    }
+
+    [Fact]
+    public async Task A_pinned_panel_refuses_any_other_certificate()
+    {
+        var token = await Pair();
+        await using var impostor = new CompanionServer(new CompanionStateStore(Path.Combine(dir, "impostor", "companion.json")), layouts,
+            LinkCertificate.Load(OtherCertificate), port: 0);
+        impostor.Start();
+
+        using var pinned = new HttpClient(LinkTls.Pinned(() => server.Fingerprint)) { Timeout = TimeSpan.FromSeconds(10) };
+        var pinnedClient = new CompanionClient(pinned);
+        await Assert.ThrowsAnyAsync<HttpRequestException>(async () =>
+        {
+            await foreach (var _ in pinnedClient.Follow(new Uri($"https://127.0.0.1:{impostor.Port}"), token)) { }
+        });
+
+        // The real one is accepted.
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = pinnedClient.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.True(await stream.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task A_pairing_handler_refuses_a_certificate_that_changes_partway()
+    {
+        await using var impostor = new CompanionServer(new CompanionStateStore(Path.Combine(dir, "impostor", "companion.json")), layouts,
+            LinkCertificate.Load(OtherCertificate), port: 0);
+        impostor.Start();
+        await client.StartPairing(companion, Me, () => seen.Fingerprint);
+        await Assert.ThrowsAnyAsync<HttpRequestException>(() =>
+            client.CheckPairing(new Uri($"https://127.0.0.1:{impostor.Port}"), "anything"));
+    }
+
+    [Fact]
+    public async Task Pairing_is_refused_when_the_certificate_seen_is_not_the_one_committed_to()
+    {
+        // As a panel would see it with something in between: the certificate it was shown isn't the companion's.
+        var other = LinkCertificate.Fingerprint(LinkCertificate.Load(OtherCertificate));
+        await Assert.ThrowsAsync<PairingException>(() => client.StartPairing(companion, Me, () => other));
+    }
+
+    [Fact]
+    public async Task A_pairing_takes_one_number_from_the_panel_only()
+    {
+        PairingRequest? asked = null;
+        server.PairingRequested += (_, r) => asked = r;
+        using var body = new StringContent("""{"panelId":"panel-1","name":"Echo Show"}""", Encoding.UTF8, "application/json");
+        using var started = await http.PostAsync(new Uri(companion, PanelLink.PairPath), body);
+        var id = System.Text.Json.JsonDocument.Parse(await started.Content.ReadAsStringAsync()).RootElement.GetProperty("requestId").GetString();
+
+        // Not yet decidable: no code has been shown to anyone.
+        Assert.Null(asked);
+
+        async Task<HttpStatusCode> Send(string nonce)
+        {
+            using var n = new StringContent($$"""{"nonce":"{{nonce}}"}""", Encoding.UTF8, "application/json");
+            using var r = await http.PostAsync(new Uri(companion, $"{PanelLink.PairPath}/{id}/{PanelLink.NonceSegment}"), n);
+            return r.StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, await Send("short"));
+        Assert.Equal(HttpStatusCode.OK, await Send(PairingCode.NewNonce()));
+        Assert.Equal(HttpStatusCode.Conflict, await Send(PairingCode.NewNonce()));
+        Assert.NotNull(asked);
     }
 }

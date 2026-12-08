@@ -13,6 +13,8 @@ namespace EchoPanel.Companion;
 /// homeassistant.json with its secret protected for this Windows user. Signing in opens Home
 /// Assistant's login page in the browser, which sends the person back to a loopback address the
 /// companion listens on for that one request; a long-lived access token pasted in is the other way.
+/// It also keeps a long-lived token for each paired Show, made in Home Assistant over its websocket and
+/// named after the Show, so each can be seen and revoked there, and deleted when the Show is forgotten.
 /// Called on the main thread; <see cref="Changed"/> is raised there.
 /// </summary>
 public sealed class HomeAssistantLink
@@ -26,7 +28,28 @@ public sealed class HomeAssistantLink
         public string? ClientId { get; init; }
         public string? RefreshToken { get; init; }
         public string? LongLivedToken { get; init; }
+
+        /// <summary>Home Assistant's address on the LAN, when its name resolves here to a private address.</summary>
+        public string? LanAddress { get; init; }
+
+        public IReadOnlyList<ShowToken> Shows { get; init; } = [];
+
+        /// <summary>Tokens of forgotten Shows that couldn't be deleted yet; tried again when connected.</summary>
+        public IReadOnlyList<ShowToken> Deleting { get; init; } = [];
     }
+
+    /// <summary>A Show's own token: which Home Assistant it is for, its id and name there, and the token, protected.</summary>
+    public sealed record ShowToken
+    {
+        public required string PanelId { get; init; }
+        public required Uri Address { get; init; }
+        public required string ClientName { get; init; }
+        public string? TokenId { get; init; }
+        public required string Token { get; init; }
+    }
+
+    /// <summary>How long a Show's token lasts; it is replaced long before, whenever the Show pairs again.</summary>
+    const int ShowTokenDays = 3650;
 
     static readonly TimeSpan SignInWindow = TimeSpan.FromMinutes(5);
 
@@ -65,6 +88,123 @@ public sealed class HomeAssistantLink
     public IReadOnlyList<string> ServicesFor(string? entityId) =>
         entityId is not null && Services.TryGetValue(entityId.Split('.')[0], out var names) ? names : [];
     public Uri? Address => saved.Address;
+
+    /// <summary>How many Shows have a token kept here.</summary>
+    public int ShowCount => saved.Shows.Count;
+
+    /// <summary>Whether a paired Show has its own token for the Home Assistant signed in to.</summary>
+    public bool HasShowToken(string panelId) => CurrentShow(panelId) is not null;
+
+    ShowToken? CurrentShow(string panelId) =>
+        saved.Shows.FirstOrDefault(t => t.PanelId == panelId && t.Address == saved.Address && HasSignIn);
+
+    /// <summary>What to send a Show so it can reach Home Assistant itself; null when it has no token here.</summary>
+    public HomeAssistantAccess? AccessFor(string panelId) =>
+        CurrentShow(panelId) is { } show && Address is { } address && Unprotected(show.Token) is { } token
+            ? new HomeAssistantAccess { Url = address, LanAddress = saved.LanAddress, Token = token }
+            : null;
+
+    bool syncing, syncAgain;
+
+    /// <summary>
+    /// Makes a token for each Show in <paramref name="shows"/> that has none, and deletes the tokens of
+    /// Shows no longer there. Needs a working sign-in; anything it can't do now is done next time.
+    /// Returns whether any Show's access changed.
+    /// </summary>
+    public async Task<bool> SyncShows(IReadOnlyList<(string Id, string Name)> shows)
+    {
+        if (syncing) { syncAgain = true; return false; }
+        syncing = true;
+        var changed = false;
+        try
+        {
+            do
+            {
+                syncAgain = false;
+                changed |= await SyncShowsOnce(shows);
+            } while (syncAgain);
+        }
+        finally { syncing = false; }
+        if (changed) Raise();
+        return changed;
+    }
+
+    async Task<bool> SyncShowsOnce(IReadOnlyList<(string Id, string Name)> shows)
+    {
+        // Forgotten Shows, and tokens made for another Home Assistant, are to be deleted.
+        var wanted = shows.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+        var stale = saved.Shows.Where(t => !wanted.Contains(t.PanelId) || t.Address != saved.Address).ToList();
+        var changed = stale.Count > 0;
+        if (changed)
+        {
+            saved = saved with { Shows = saved.Shows.Except(stale).ToList(), Deleting = [.. saved.Deleting, .. stale] };
+            Save();
+        }
+
+        var missing = shows.Where(s => CurrentShow(s.Id) is null).ToList();
+        // A token for a Home Assistant no longer signed in to can't be reached to delete.
+        if (saved.Deleting.Any(t => t.Address != saved.Address))
+        {
+            saved = saved with { Deleting = saved.Deleting.Where(t => t.Address == saved.Address).ToList() };
+            Save();
+        }
+        var deletable = saved.Deleting.ToList();
+        if (Status != State.Connected || Address is not { } address || (missing.Count == 0 && deletable.Count == 0))
+            return changed;
+
+        try
+        {
+            await using var socket = await HaSocket.Connect(address, await Access(new HaApi(http, address)));
+            foreach (var token in deletable)
+            {
+                if (token.TokenId is { } id)
+                {
+                    try { await socket.DeleteToken(id); }
+                    catch (HaException) { } // deleted in Home Assistant already
+                }
+                saved = saved with { Deleting = saved.Deleting.Where(t => t != token).ToList() };
+                Save();
+            }
+            foreach (var (id, name) in missing)
+            {
+                var clientName = $"EchoPanel – {name} ({id[..Math.Min(8, id.Length)]})";
+                // A token by this name left from an earlier install would make Home Assistant refuse the name.
+                if ((await socket.LongLivedTokens()).TryGetValue(clientName, out var leftover)) await socket.DeleteToken(leftover);
+                var token = await socket.CreateLongLivedToken(clientName, ShowTokenDays);
+                (await socket.LongLivedTokens()).TryGetValue(clientName, out var tokenId);
+                saved = saved with
+                {
+                    Shows = [.. saved.Shows.Where(t => t.PanelId != id), new ShowToken { PanelId = id, Address = address, ClientName = clientName, TokenId = tokenId, Token = Protect(token) }],
+                };
+                Save();
+                changed = true;
+            }
+        }
+        catch (HaException e)
+        {
+            Problem = $"Couldn't give the Shows their tokens: {e.Message}";
+            Raise();
+        }
+        return changed;
+    }
+
+    /// <summary>Where Home Assistant's name points here, if that is a private LAN address a Show can dial.</summary>
+    static async Task<string?> FindLanAddress(Uri address)
+    {
+        if (IPAddress.TryParse(address.Host, out _)) return null; // a Show dials it as it is
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(address.Host);
+            return addresses.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && IsPrivate(a))?.ToString();
+        }
+        catch (SocketException) { return null; }
+    }
+
+    static bool IsPrivate(IPAddress a)
+    {
+        var b = a.GetAddressBytes();
+        return b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168);
+    }
     public bool HasSignIn => saved.RefreshToken is not null || saved.LongLivedToken is not null;
     public bool SigningIn => signIn is not null;
 
@@ -168,6 +308,11 @@ public sealed class HomeAssistantLink
             Config = await api.GetConfig(token);
             States = (await api.GetStates(token)).OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             Services = await api.GetServices(token);
+            if (await FindLanAddress(address) is var lan && lan != saved.LanAddress)
+            {
+                saved = saved with { LanAddress = lan };
+                Save();
+            }
             Status = State.Connected;
             Problem = null;
         }
@@ -179,9 +324,13 @@ public sealed class HomeAssistantLink
         Raise();
     }
 
-    /// <summary>Forgets the sign-in, revoking it in Home Assistant first if it was one the companion made.</summary>
+    /// <summary>
+    /// Forgets the sign-in, revoking it in Home Assistant first if it was one the companion made, and
+    /// deletes the Shows' tokens while it still can.
+    /// </summary>
     public async Task Disconnect()
     {
+        await SyncShows([]);
         await Replace(new Saved { Address = saved.Address });
         Status = State.NotSet;
         Problem = null;
@@ -207,7 +356,8 @@ public sealed class HomeAssistantLink
     async Task Replace(Saved next)
     {
         var old = saved;
-        saved = next;
+        // The Shows' tokens outlive a change of sign-in: those for another Home Assistant are deleted on the next sync.
+        saved = next with { Shows = old.Shows, Deleting = old.Deleting, LanAddress = next.Address == old.Address ? old.LanAddress : null };
         accessToken = null;
         Save();
         if (old.RefreshToken is { } refresh && old.Address is { } address && Unprotected(refresh) is { } token)

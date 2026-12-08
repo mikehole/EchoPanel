@@ -31,6 +31,21 @@ public sealed record HaEntity(string EntityId, string State, string? FriendlyNam
     public string StateText => Unit is { Length: > 0 } unit && State is not ("unavailable" or "unknown")
         ? $"{State} {unit}"
         : State.Length == 0 ? State : char.ToUpperInvariant(State[0]) + State[1..].Replace('_', ' ');
+
+    /// <summary>A state object as Home Assistant sends it, from REST or the websocket; null if it isn't one.</summary>
+    public static HaEntity? From(JsonElement item)
+    {
+        if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("entity_id", out var id) || id.ValueKind != JsonValueKind.String)
+            return null;
+        var state = item.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()! : "";
+        string? name = null, unit = null;
+        if (item.TryGetProperty("attributes", out var attributes) && attributes.ValueKind == JsonValueKind.Object)
+        {
+            if (attributes.TryGetProperty("friendly_name", out var n) && n.ValueKind == JsonValueKind.String) name = n.GetString();
+            if (attributes.TryGetProperty("unit_of_measurement", out var u) && u.ValueKind == JsonValueKind.String) unit = u.GetString();
+        }
+        return new HaEntity(id.GetString()!, state, name, unit);
+    }
 }
 
 /// <summary>Something went wrong talking to Home Assistant; <see cref="Exception.Message"/> says what, in plain words.</summary>
@@ -125,18 +140,7 @@ public sealed class HaApi(HttpClient http, Uri address)
         var entities = new List<HaEntity>();
         if (json.RootElement.ValueKind != JsonValueKind.Array) return entities;
         foreach (var item in json.RootElement.EnumerateArray())
-        {
-            if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("entity_id", out var id) || id.ValueKind != JsonValueKind.String)
-                continue;
-            var state = item.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()! : "";
-            string? name = null, unit = null;
-            if (item.TryGetProperty("attributes", out var attributes) && attributes.ValueKind == JsonValueKind.Object)
-            {
-                if (attributes.TryGetProperty("friendly_name", out var n) && n.ValueKind == JsonValueKind.String) name = n.GetString();
-                if (attributes.TryGetProperty("unit_of_measurement", out var u) && u.ValueKind == JsonValueKind.String) unit = u.GetString();
-            }
-            entities.Add(new HaEntity(id.GetString()!, state, name, unit));
-        }
+            if (HaEntity.From(item) is { } entity) entities.Add(entity);
         return entities;
     }
 

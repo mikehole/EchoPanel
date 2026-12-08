@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Security.Authentication;
 using EchoPanel.Core;
 using EchoPanel.Core.Link;
 
@@ -9,7 +10,8 @@ public enum LinkState { Unpaired, Pairing, Paired }
 /// <summary>
 /// The panel's side of the link. Unpaired, it lists the companions it can see; pairing, it shows
 /// the code the PC asks about; paired, it follows that companion's layout, wherever on the LAN the
-/// companion turns up, until the companion forgets it. Runs on the main thread.
+/// companion turns up, until the companion forgets it. Everything goes over TLS: pairing learns the
+/// companion's certificate, and after that the Show talks to nothing else. Runs on the main thread.
 /// </summary>
 public sealed class CompanionLink
 {
@@ -18,14 +20,23 @@ public sealed class CompanionLink
     const string CompanionNameKey = "link.companionName";
     const string TokenKey = "link.token";
     const string SettingsKey = "link.settings";
+    const string FingerprintKey = "link.fingerprint";
 
     readonly CompanionFinder finder = new();
-    readonly CompanionClient client = new(new HttpClient(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) })
-    {
-        Timeout = Timeout.InfiniteTimeSpan, // the layout stream stays open; each call sets its own limit
-    });
+    readonly CompanionClient client;
     CancellationTokenSource? pairing;
     bool following;
+
+    /// <summary>The paired companion's certificate fingerprint; read by the TLS check off the main thread.</summary>
+    volatile string? pinned = Preferences.Get(FingerprintKey, null);
+
+    public CompanionLink()
+    {
+        client = new(new HttpClient(LinkTls.Pinned(() => pinned))
+        {
+            Timeout = Timeout.InfiniteTimeSpan, // the layout stream stays open; each call sets its own limit
+        });
+    }
 
     public LinkState State { get; private set; }
     public IReadOnlyList<FoundCompanion> Companions => finder.Companions;
@@ -40,6 +51,9 @@ public sealed class CompanionLink
 
     public event Action<PanelLayout>? LayoutReceived;
     public event Action<PanelSettings>? SettingsReceived;
+
+    /// <summary>How to reach Home Assistant, or null: stop and forget the token (also raised when unpaired).</summary>
+    public event Action<HomeAssistantAccess?>? HomeAssistantReceived;
 
     /// <summary>The settings the companion last sent, kept so the Show starts with them when the PC is off.</summary>
     public static PanelSettings Settings
@@ -67,12 +81,27 @@ public sealed class CompanionLink
         }
     }
 
-    static bool IsPaired => Preferences.ContainsKey(TokenKey) && Preferences.ContainsKey(CompanionIdKey);
+    static bool IsPaired => Preferences.ContainsKey(TokenKey) && Preferences.ContainsKey(CompanionIdKey) && Preferences.ContainsKey(FingerprintKey);
+
+    void Unpair(string message)
+    {
+        Preferences.Remove(TokenKey);
+        Preferences.Remove(CompanionIdKey);
+        Preferences.Remove(CompanionNameKey);
+        Preferences.Remove(FingerprintKey);
+        pinned = null;
+        State = LinkState.Unpaired;
+        Message = message;
+        HomeAssistantReceived?.Invoke(null);
+    }
 
     public void Start()
     {
         finder.Changed += () => MainThread.BeginInvokeOnMainThread(() => Changed?.Invoke());
         finder.Start();
+        // Paired over plain HTTP by an older build: the token may have been seen, and the PC's certificate isn't known.
+        if (Preferences.ContainsKey(TokenKey) && !Preferences.ContainsKey(FingerprintKey))
+            Unpair($"The link to {CompanionName ?? "your PC"} is now encrypted. Pair again to keep getting its layout.");
         State = IsPaired ? LinkState.Paired : LinkState.Unpaired;
         if (State == LinkState.Paired) _ = Follow();
         Changed?.Invoke();
@@ -88,21 +117,27 @@ public sealed class CompanionLink
         Message = null;
         Changed?.Invoke();
 
+        // Its own client: it takes whichever certificate the PC shows first, and only that one, until it is done.
+        using var http = new HttpClient(LinkTls.Pairing(out var seen)) { Timeout = TimeSpan.FromSeconds(15) };
+        var pairer = new CompanionClient(http);
         try
         {
-            var started = await client.StartPairing(companion.Address, new PairRequest { PanelId = PanelId, Name = Settings.Name }, cts.Token);
+            var started = await pairer.StartPairing(companion.Address, new PairRequest { PanelId = PanelId, Name = Settings.Name },
+                () => seen.Fingerprint, cts.Token);
             Code = started.Code;
             Changed?.Invoke();
 
             while (true)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2), cts.Token);
-                var answer = await client.CheckPairing(companion.Address, started.RequestId, cts.Token);
+                var answer = await pairer.CheckPairing(companion.Address, started.RequestId, cts.Token);
                 if (answer.Status == PairStatus.Pending) continue;
                 if (answer is { Status: PairStatus.Approved, Token: { } token })
                 {
                     Preferences.Set(CompanionIdKey, answer.CompanionId ?? companion.Id);
                     Preferences.Set(CompanionNameKey, answer.CompanionName ?? companion.Name);
+                    Preferences.Set(FingerprintKey, started.Fingerprint);
+                    pinned = started.Fingerprint;
                     Preferences.Set(TokenKey, token);
                     State = LinkState.Paired;
                     Code = null;
@@ -120,9 +155,14 @@ public sealed class CompanionLink
         {
             // Cancelled on the Show, or it ran past the companion's own limit.
         }
-        catch (Exception e) when (e is HttpRequestException or IOException or SocketException or System.Text.Json.JsonException)
+        catch (PairingException e)
         {
-            Message = $"Couldn't reach {companion.Name}. Is EchoPanel Companion running?";
+            Message = e.Message;
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or SocketException or System.Text.Json.JsonException
+                                      or OperationCanceledException)
+        {
+            Message = $"Couldn't reach {companion.Name}. Is EchoPanel Companion running, and up to date?";
         }
 
         if (cts != pairing) return; // a newer attempt has taken over
@@ -173,16 +213,22 @@ public sealed class CompanionLink
                                 Settings = settings;
                                 SettingsReceived?.Invoke(settings);
                                 break;
+                            case HomeAssistantUpdate { Access: var access }:
+                                HomeAssistantReceived?.Invoke(access);
+                                break;
                         }
                     }
                 }
                 catch (NotPairedException)
                 {
-                    Preferences.Remove(TokenKey);
-                    Preferences.Remove(CompanionIdKey);
-                    Preferences.Remove(CompanionNameKey);
-                    State = LinkState.Unpaired;
-                    Message = $"{companion.Name} forgot this panel. Pair again to get its layout.";
+                    Unpair($"{companion.Name} forgot this panel. Pair again to get its layout.");
+                }
+                catch (HttpRequestException e) when (e.InnerException is AuthenticationException)
+                {
+                    // Not the certificate it paired with: the PC's was replaced, or something else is answering.
+                    // Pairing again needs a person at the PC to approve it, so there is nothing to lose by asking.
+                    Unpair($"{companion.Name} answered with a different certificate, so this Show stopped trusting it. " +
+                           "If EchoPanel Companion was reinstalled, pair again.");
                 }
                 catch (Exception e) when (e is HttpRequestException or IOException or SocketException or TimeoutException)
                 {

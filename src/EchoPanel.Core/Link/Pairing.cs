@@ -16,6 +16,12 @@ public sealed record PairedPanel
     public DateTimeOffset PairedAt { get; init; }
 
     /// <summary>
+    /// Paired over TLS, so the panel knows the companion's certificate. One paired before the link
+    /// was secured is refused until it pairs again; its settings are kept for when it does.
+    /// </summary>
+    public bool Secure { get; init; }
+
+    /// <summary>
     /// Null until first changed in the companion (and for panels paired before settings existed), or
     /// until the layouts are next saved, which records the layout the panel is on.
     /// </summary>
@@ -76,8 +82,5 @@ public static class Tokens
     public static bool HashesEqual(string a, string b) =>
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(a), Encoding.ASCII.GetBytes(b));
 
-    /// <summary>Six digits, for a person to compare on two screens.</summary>
-    public static string Code() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
-
-    static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    internal static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

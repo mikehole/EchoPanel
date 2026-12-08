@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -26,7 +29,7 @@ public sealed class PairingRequest
     public string Name { get; }
     public string Address { get; }
 
-    /// <summary>The six digits the panel is showing.</summary>
+    /// <summary>The six digits the panel is showing, from <see cref="PairingCode"/>.</summary>
     public string Code { get; }
 
     public void Approve() => server.Decide(RequestId, approve: true);
@@ -36,8 +39,9 @@ public sealed class PairingRequest
 /// <summary>
 /// A paired panel, its settings, and whether it is following the layout now. <paramref name="LastSeen"/>
 /// is when it last went away, if it has been connected since the server started.
+/// <paramref name="NeedsPairing"/>: it was paired before the link was secured, and is refused until it pairs again.
 /// </summary>
-public sealed record PanelInfo(string Id, PanelSettings Settings, bool Connected, string? Address, DateTimeOffset? LastSeen = null)
+public sealed record PanelInfo(string Id, PanelSettings Settings, bool Connected, string? Address, DateTimeOffset? LastSeen = null, bool NeedsPairing = false)
 {
     public string Name => Settings.Name;
 }
@@ -45,7 +49,8 @@ public sealed record PanelInfo(string Id, PanelSettings Settings, bool Connected
 /// <summary>
 /// The companion's side of the link: pairing, and each paired panel's settings and layout as a
 /// server-sent event stream. A small HTTP/1.1 server of its own on a TcpListener, so it needs nothing beyond
-/// .NET and no URL reservation on Windows. Events are raised on the thread pool.
+/// .NET and no URL reservation on Windows. Every connection is TLS with the companion's own certificate;
+/// one that doesn't start a TLS handshake is closed. Events are raised on the thread pool.
 /// </summary>
 public sealed class CompanionServer : IAsyncDisposable
 {
@@ -56,18 +61,23 @@ public sealed class CompanionServer : IAsyncDisposable
     readonly CompanionStateStore store;
     readonly TimeProvider time;
     readonly TcpListener listener;
+    readonly SslStreamCertificateContext certificate;
     readonly CancellationTokenSource stop = new();
     readonly Lock gate = new();
     readonly Dictionary<string, Pending> pending = new(StringComparer.Ordinal);
     readonly List<Follower> followers = [];
     readonly Dictionary<string, DateTimeOffset> lastSeen = new(StringComparer.Ordinal);
+    readonly Dictionary<string, HomeAssistantAccess> homeAssistant = new(StringComparer.Ordinal);
 
     CompanionState state;
     LayoutLibrary library;
     Dictionary<string, string> layoutJson;   // by layout id
 
-    public CompanionServer(CompanionStateStore store, LayoutLibrary layouts, int port = PanelLink.Port, TimeProvider? time = null)
+    public CompanionServer(CompanionStateStore store, LayoutLibrary layouts, X509Certificate2 certificate, int port = PanelLink.Port, TimeProvider? time = null)
     {
+        if (!certificate.HasPrivateKey) throw new ArgumentException("The link's certificate needs its private key.", nameof(certificate));
+        this.certificate = SslStreamCertificateContext.Create(certificate, null, offline: true);
+        Fingerprint = LinkCertificate.Fingerprint(certificate);
         this.store = store;
         this.time = time ?? TimeProvider.System;
         state = store.Load();
@@ -83,6 +93,9 @@ public sealed class CompanionServer : IAsyncDisposable
     public string Name { get; init; } = Environment.MachineName;
     public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
 
+    /// <summary>The certificate's fingerprint, which each Show pins when it pairs.</summary>
+    public string Fingerprint { get; }
+
     /// <summary>A panel asked to pair. Call <see cref="PairingRequest.Approve"/> or <see cref="PairingRequest.Refuse"/>.</summary>
     public event EventHandler<PairingRequest>? PairingRequested;
 
@@ -97,7 +110,7 @@ public sealed class CompanionServer : IAsyncDisposable
                 return state.Panels
                     .Select(p => followers.FirstOrDefault(f => f.PanelId == p.Id) is { } f
                         ? new PanelInfo(p.Id, p.EffectiveSettings, true, f.Address)
-                        : new PanelInfo(p.Id, p.EffectiveSettings, false, null, lastSeen.TryGetValue(p.Id, out var seen) ? seen : null))
+                        : new PanelInfo(p.Id, p.EffectiveSettings, false, null, lastSeen.TryGetValue(p.Id, out var seen) ? seen : null, !p.Secure))
                     .ToList();
         }
     }
@@ -180,6 +193,25 @@ public sealed class CompanionServer : IAsyncDisposable
         return settings;
     }
 
+    /// <summary>
+    /// Sets how one panel reaches Home Assistant, or that it shouldn't (null), and sends it if the
+    /// panel is connected. Held in memory only: the companion keeps the tokens itself.
+    /// </summary>
+    public void SetHomeAssistant(string panelId, HomeAssistantAccess? access)
+    {
+        lock (gate)
+        {
+            var had = homeAssistant.GetValueOrDefault(panelId);
+            if (had == access) return;
+            if (access is null) homeAssistant.Remove(panelId); else homeAssistant[panelId] = access;
+            var frame = HomeAssistantFrame(access);
+            foreach (var f in followers.Where(f => f.PanelId == panelId)) f.PostHomeAssistant(frame);
+        }
+    }
+
+    static string HomeAssistantFrame(HomeAssistantAccess? access) =>
+        SseParser.Frame(PanelLink.HomeAssistantEvent, access is null ? "null" : JsonSerializer.Serialize(access, LayoutJson.Options));
+
     static string SettingsFrame(PanelSettings settings) =>
         SseParser.Frame(PanelLink.SettingsEvent, JsonSerializer.Serialize(settings, LayoutJson.Options));
 
@@ -190,6 +222,7 @@ public sealed class CompanionServer : IAsyncDisposable
         {
             state = state with { Panels = state.Panels.Where(p => p.Id != panelId).ToList() };
             store.Save(state);
+            homeAssistant.Remove(panelId);
             foreach (var f in followers.Where(f => f.PanelId == panelId)) f.Cancel.Cancel();
         }
         PanelsChanged?.Invoke(this, EventArgs.Empty);
@@ -199,13 +232,14 @@ public sealed class CompanionServer : IAsyncDisposable
     {
         lock (gate)
         {
-            if (!pending.TryGetValue(requestId, out var p) || p.Status != PairStatus.Pending) return;
+            // Only a request whose code has been worked out has been shown to anyone.
+            if (!pending.TryGetValue(requestId, out var p) || p.Status != PairStatus.Pending || p.Code is null) return;
             if (!approve) { p.Status = PairStatus.Refused; return; }
 
             p.Token = Tokens.New();
             // Pairing again keeps the panel's settings.
             var settings = state.Panels.FirstOrDefault(x => x.Id == p.PanelId)?.Settings;
-            var panel = new PairedPanel { Id = p.PanelId, Name = p.Name, TokenHash = Tokens.Hash(p.Token), PairedAt = time.GetUtcNow(), Settings = settings };
+            var panel = new PairedPanel { Id = p.PanelId, Name = p.Name, TokenHash = Tokens.Hash(p.Token), PairedAt = time.GetUtcNow(), Settings = settings, Secure = true };
             state = state with { Panels = state.Panels.Where(x => x.Id != p.PanelId).Append(panel).ToList() };
             store.Save(state);
             p.Status = PairStatus.Approved;
@@ -243,13 +277,19 @@ public sealed class CompanionServer : IAsyncDisposable
         {
             client.NoDelay = true;
             var address = (client.Client.RemoteEndPoint as IPEndPoint)?.Address.MapToIPv4().ToString() ?? "unknown";
-            var stream = client.GetStream();
+            await using var stream = new SslStream(client.GetStream(), leaveInnerStreamOpen: false);
             try
             {
                 HttpRequest? request;
                 using (var headerTime = CancellationTokenSource.CreateLinkedTokenSource(stop.Token))
                 {
+                    // The handshake and the request together get ten seconds.
                     headerTime.CancelAfter(TimeSpan.FromSeconds(10));
+                    await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    {
+                        ServerCertificateContext = certificate,
+                        ClientCertificateRequired = false,
+                    }, headerTime.Token);
                     request = await ReadRequest(stream, headerTime.Token);
                 }
                 if (request is null) { await Respond(stream, 400); return; }
@@ -260,6 +300,11 @@ public sealed class CompanionServer : IAsyncDisposable
                 {
                     case ("POST", PanelLink.PairPath):
                         await StartPairing(stream, request, address);
+                        break;
+                    case ("POST", _) when path.StartsWith(PanelLink.PairPath + "/", StringComparison.Ordinal) &&
+                                          path.EndsWith("/" + PanelLink.NonceSegment, StringComparison.Ordinal):
+                        await TakeNonce(stream, request,
+                            Uri.UnescapeDataString(path[(PanelLink.PairPath.Length + 1)..^(PanelLink.NonceSegment.Length + 1)]), address);
                         break;
                     case ("GET", _) when path.StartsWith(PanelLink.PairPath + "/", StringComparison.Ordinal):
                         await CheckPairing(stream, Uri.UnescapeDataString(path[(PanelLink.PairPath.Length + 1)..]));
@@ -272,9 +317,10 @@ public sealed class CompanionServer : IAsyncDisposable
                         break;
                 }
             }
-            catch (Exception e) when (e is IOException or OperationCanceledException or SocketException or ObjectDisposedException)
+            catch (Exception e) when (e is IOException or OperationCanceledException or SocketException or ObjectDisposedException
+                                           or AuthenticationException)
             {
-                // The other end went away, or we are stopping.
+                // The other end went away, didn't speak TLS, or we are stopping.
             }
         }
     }
@@ -298,14 +344,42 @@ public sealed class CompanionServer : IAsyncDisposable
             if (pending.Count >= MaxPending) p = null!;
             else
             {
-                p = new Pending(Tokens.New(), panelId, name, Tokens.Code(), time.GetUtcNow());
+                p = new Pending(Tokens.New(), panelId, name, PairingCode.NewNonce(), time.GetUtcNow());
                 pending[p.RequestId] = p;
             }
         }
         if (p is null) { await Respond(stream, 429); return; }
 
-        PairingRequested?.Invoke(this, new PairingRequest(this, p.RequestId, panelId, name, address, p.Code));
-        await Respond(stream, 200, new PairResponse { RequestId = p.RequestId, Status = PairStatus.Pending, Code = p.Code });
+        await Respond(stream, 200, new PairResponse
+        {
+            RequestId = p.RequestId, Status = PairStatus.Pending, Commitment = PairingCode.Commit(Fingerprint, p.Nonce),
+        });
+    }
+
+    /// <summary>
+    /// Takes the panel's number, once only, and reveals the companion's. Both are then known, so the
+    /// code is too, and a person at the PC is asked.
+    /// </summary>
+    async Task TakeNonce(Stream stream, HttpRequest request, string requestId, string address)
+    {
+        PairNonce? body;
+        try { body = JsonSerializer.Deserialize<PairNonce>(request.Body, LayoutJson.Options); }
+        catch (JsonException) { body = null; }
+        var nonce = Clean(body?.Nonce, 64);
+        if (nonce.Length < 16) { await Respond(stream, 400); return; }
+
+        Pending? p;
+        lock (gate)
+        {
+            Expire();
+            if (pending.TryGetValue(requestId, out p) && p.Code is null) p.Code = PairingCode.Code(Fingerprint, p.Nonce, nonce);
+            else p = null;
+        }
+        // Unknown, expired, or already given a number: taking a second would give whoever sent it another try.
+        if (p is null) { await Respond(stream, 409); return; }
+
+        PairingRequested?.Invoke(this, new PairingRequest(this, p.RequestId, p.PanelId, p.Name, address, p.Code!));
+        await Respond(stream, 200, new PairResponse { RequestId = p.RequestId, Status = PairStatus.Pending, Nonce = p.Nonce });
     }
 
     async Task CheckPairing(Stream stream, string requestId)
@@ -325,7 +399,7 @@ public sealed class CompanionServer : IAsyncDisposable
                         RequestId = requestId, Status = PairStatus.Approved, Token = p.Token,
                         CompanionId = state.CompanionId, CompanionName = Name,
                     },
-                    _ => new PairResponse { RequestId = requestId, Status = p.Status, Code = p.Code },
+                    _ => new PairResponse { RequestId = requestId, Status = p.Status },
                 };
                 // The token is handed over once; a decided request is finished with.
                 if (p.Status != PairStatus.Pending) pending.Remove(requestId);
@@ -359,7 +433,8 @@ public sealed class CompanionServer : IAsyncDisposable
             var hash = Tokens.Hash(auth["Bearer ".Length..].Trim());
             lock (gate) panel = state.Panels.FirstOrDefault(p => Tokens.HashesEqual(p.TokenHash, hash));
         }
-        if (panel is null) { await Respond(stream, 401); return; }
+        // A token issued over plain HTTP may have been seen by anyone on the network.
+        if (panel is not { Secure: true }) { await Respond(stream, 401); return; }
 
         using var follower = new Follower(panel.Id, address, CancellationTokenSource.CreateLinkedTokenSource(stop.Token));
         await stream.WriteAsync(Encoding.ASCII.GetBytes(
@@ -369,6 +444,7 @@ public sealed class CompanionServer : IAsyncDisposable
             followers.Add(follower);
             // Settings first, so the panel draws the layout with its own name, clock and brightness.
             follower.PostSettings(SettingsFrame(SettingsOf(panel.Id)));
+            follower.PostHomeAssistant(HomeAssistantFrame(homeAssistant.GetValueOrDefault(panel.Id)));
             SendLayout(follower, always: true);
         }
         PanelsChanged?.Invoke(this, EventArgs.Empty);
@@ -446,33 +522,38 @@ public sealed class CompanionServer : IAsyncDisposable
     static async Task Respond(Stream stream, int status, PairResponse? json = null)
     {
         var body = json is null ? [] : JsonSerializer.SerializeToUtf8Bytes(json, LayoutJson.Options);
-        var reason = status switch { 200 => "OK", 400 => "Bad Request", 401 => "Unauthorized", 404 => "Not Found", 411 => "Length Required", 429 => "Too Many Requests", _ => "Error" };
+        var reason = status switch { 200 => "OK", 400 => "Bad Request", 401 => "Unauthorized", 404 => "Not Found", 409 => "Conflict", 411 => "Length Required", 429 => "Too Many Requests", _ => "Error" };
         var head = $"HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(head));
         await stream.WriteAsync(body);
         await stream.FlushAsync();
     }
 
-    sealed class Pending(string requestId, string panelId, string name, string code, DateTimeOffset created)
+    sealed class Pending(string requestId, string panelId, string name, string nonce, DateTimeOffset created)
     {
         public string RequestId { get; } = requestId;
         public string PanelId { get; } = panelId;
         public string Name { get; } = name;
-        public string Code { get; } = code;
+
+        /// <summary>The companion's number, revealed only once the panel has sent its own.</summary>
+        public string Nonce { get; } = nonce;
+
+        /// <summary>Null until the panel's number arrives; set once.</summary>
+        public string? Code { get; set; }
         public DateTimeOffset Created { get; } = created;
         public PairStatus Status { get; set; } = PairStatus.Pending;
         public string? Token { get; set; }
     }
 
     /// <summary>
-    /// A panel following the stream. It holds the newest settings and the newest layout not yet
-    /// sent, one of each: a panel that has fallen behind needs only the latest of either, and a
+    /// A panel following the stream. It holds the newest settings, Home Assistant access and layout
+    /// not yet sent, one of each: a panel that has fallen behind needs only the latest of any, and a
     /// burst of layout changes can never push out a change of settings.
     /// </summary>
     sealed class Follower(string panelId, string address, CancellationTokenSource cancel) : IDisposable
     {
         readonly Lock gate = new();
-        string? settings, layout;
+        string? settings, homeAssistant, layout;
 
         public string PanelId { get; } = panelId;
         public string Address { get; } = address;
@@ -485,14 +566,15 @@ public sealed class CompanionServer : IAsyncDisposable
 
         public void PostSettings(string frame) { lock (gate) settings = frame; Wake.Writer.TryWrite(true); }
         public void PostLayout(string frame) { lock (gate) layout = frame; Wake.Writer.TryWrite(true); }
+        public void PostHomeAssistant(string frame) { lock (gate) homeAssistant = frame; Wake.Writer.TryWrite(true); }
 
-        /// <summary>What is waiting, settings first.</summary>
+        /// <summary>What is waiting: settings, then Home Assistant access, then the layout.</summary>
         public string Take()
         {
             lock (gate)
             {
-                var frames = (settings ?? "") + (layout ?? "");
-                settings = layout = null;
+                var frames = (settings ?? "") + (homeAssistant ?? "") + (layout ?? "");
+                settings = homeAssistant = layout = null;
                 return frames;
             }
         }

@@ -9,20 +9,55 @@ namespace EchoPanel.Core.Link;
 /// <summary>The companion refused the panel's token: it was forgotten, or paired again elsewhere.</summary>
 public sealed class NotPairedException() : Exception("The companion doesn't know this panel any more.");
 
+/// <summary>
+/// Pairing couldn't be trusted: the companion's number isn't the one it committed to for the
+/// certificate the panel saw, so something on the network may be in between.
+/// </summary>
+public sealed class PairingException(string message) : Exception(message);
+
+/// <summary>A pairing under way: the code to show, and the certificate it was worked out from.</summary>
+public sealed record PairingStarted(string RequestId, string Code, string Fingerprint);
+
 /// <summary>Something the companion sent down the stream.</summary>
 public abstract record LinkUpdate;
 public sealed record LayoutUpdate(PanelLayout Layout) : LinkUpdate;
 public sealed record SettingsUpdate(PanelSettings Settings) : LinkUpdate;
 
-/// <summary>The panel's side of the link.</summary>
+/// <summary>How to reach Home Assistant, or null: stop, and forget the token.</summary>
+public sealed record HomeAssistantUpdate(HomeAssistantAccess? Access) : LinkUpdate;
+
+/// <summary>
+/// The panel's side of the link. Its <see cref="HttpClient"/> decides which certificate to accept:
+/// <see cref="LinkTls.Pairing"/> while pairing, <see cref="LinkTls.Pinned"/> after.
+/// </summary>
 public sealed class CompanionClient(HttpClient http)
 {
-    public async Task<PairResponse> StartPairing(Uri companion, PairRequest request, CancellationToken ct = default)
+    /// <summary>
+    /// Asks to pair and works out the code with the companion: it commits to its number, hears the
+    /// panel's, then reveals its own, which must match the commitment for the certificate
+    /// <paramref name="fingerprint"/> says this connection is using.
+    /// </summary>
+    /// <exception cref="PairingException">The companion's answer doesn't match what it committed to.</exception>
+    public async Task<PairingStarted> StartPairing(Uri companion, PairRequest request, Func<string?> fingerprint, CancellationToken ct = default)
+    {
+        var started = await Post(new Uri(companion, PanelLink.PairPath), request, ct);
+        var mine = PairingCode.NewNonce();
+        var revealed = await Post(
+            new Uri(companion, $"{PanelLink.PairPath}/{Uri.EscapeDataString(started.RequestId)}/{PanelLink.NonceSegment}"),
+            new PairNonce { Nonce = mine }, ct);
+
+        if (fingerprint() is not { } seen || revealed.Nonce is not { } theirs || !PairingCode.Matches(started.Commitment, seen, theirs))
+            throw new PairingException("The PC's answer didn't match the certificate it showed, so this Show didn't pair. " +
+                                       "Something on the network may be in the way.");
+        return new PairingStarted(started.RequestId, PairingCode.Code(seen, theirs, mine), seen);
+    }
+
+    async Task<PairResponse> Post<T>(Uri uri, T json, CancellationToken ct)
     {
         // A sized body: the companion's small server reads Content-Length and doesn't take chunked bodies,
         // which is what PostAsJsonAsync sends.
-        using var body = new StringContent(JsonSerializer.Serialize(request, LayoutJson.Options), Encoding.UTF8, "application/json");
-        using var response = await http.PostAsync(new Uri(companion, PanelLink.PairPath), body, ct);
+        using var body = new StringContent(JsonSerializer.Serialize(json, LayoutJson.Options), Encoding.UTF8, "application/json");
+        using var response = await http.PostAsync(uri, body, ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<PairResponse>(LayoutJson.Options, ct)
                ?? throw new InvalidDataException("The companion sent an empty pairing answer.");
@@ -75,6 +110,8 @@ public sealed class CompanionClient(HttpClient http)
                     PanelLink.LayoutEvent => new LayoutUpdate(LayoutJson.Deserialize(e.Data)),
                     PanelLink.SettingsEvent => new SettingsUpdate(
                         (JsonSerializer.Deserialize<PanelSettings>(e.Data, LayoutJson.Options) ?? new PanelSettings()).Normalised()),
+                    PanelLink.HomeAssistantEvent => new HomeAssistantUpdate(
+                        JsonSerializer.Deserialize<HomeAssistantAccess>(e.Data, LayoutJson.Options)),
                     _ => null, // from a newer companion: not for this build
                 };
             }

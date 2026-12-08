@@ -15,11 +15,15 @@ public partial class TileView : ContentView
         _ = Card.ScaleToAsync(1, 160, Easing.SpringOut);
 
         // In the designer a tap picks the tile to edit rather than working it.
-        if (FindPanel() is { EditMode: true } panel)
+        var panel = FindPanel();
+        if (panel is { EditMode: true })
         {
             panel.OnTileTapped(tile);
             return;
         }
+        // The Show runs the service; Home Assistant's answer then sets the state. The change below
+        // shows the tap landed in the meantime, and stands alone for a tile linked to nothing.
+        if (tile.Definition.TapService is not null) panel?.OnTileWorked(tile);
 
         switch (tile.Kind)
         {
