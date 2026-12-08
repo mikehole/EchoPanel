@@ -90,9 +90,19 @@ public partial class LayoutPage : ContentPage
         RefreshPalette();
     }
 
-    /// <summary>A tile as the Show draws it: filled in from its widget or action, with the entity's state where known.</summary>
+    /// <summary>
+    /// A tile as the Show draws it: filled in from its widget or action, with the entity's state where
+    /// known, or from the page it goes to.
+    /// </summary>
     TileDefinition Drawn(TileDefinition tile) =>
-        host.Catalog.Resolve(tile, StateText) ?? tile with { Label = "Missing", Icon = "help-circle-outline", Kind = TileKind.Sensor, OnText = null };
+        (PageJumps.IsJump(tile.Uses) ? PageJumps.Resolve(tile, layout) : host.Catalog.Resolve(tile, StateText))
+        ?? tile with { Label = "Missing", Icon = "help-circle-outline", Kind = TileKind.Sensor, OnText = null };
+
+    /// <summary>The label a new tile using <paramref name="uses"/> starts with.</summary>
+    string NameFor(string uses) => PageJumps.Target(uses, layout)?.Title ?? host.Catalog.NameOf(uses) ?? "Tile";
+
+    /// <summary>The pages a tile on the current page can go to: every other page of the layout.</summary>
+    IEnumerable<PageDefinition> OtherPages() => layout.Pages.Where((_, i) => i != pageIndex);
 
     string? StateText(string entityId) => host.HomeAssistant.Entity(entityId)?.StateText;
 
@@ -337,6 +347,7 @@ public partial class LayoutPage : ContentPage
         PageUpButton.IsEnabled = layout.MovePage(pageIndex, -1) is not null;
         PageDownButton.IsEnabled = layout.MovePage(pageIndex, 1) is not null;
         AddTileButton.IsEnabled = PageGrid.HasRoom(Page, TileSize.Button);
+        RefreshPalette(); // its pages to go to are every page but this one
     }
 
     /// <summary>
@@ -432,6 +443,8 @@ public partial class LayoutPage : ContentPage
         if (PreviewPage is { } page) page.Definition = Page;
         if (PageList.Children.ElementAtOrDefault(pageIndex) is Border { Content: VerticalStackLayout { Children: [Label name, ..] } })
             name.Text = title;
+        RefreshPreviewTiles(); // tiles that go to this page are labelled with its title
+        RefreshPalette();
     }
 
     void OnPageStyleChanged(object? sender, EventArgs e)
@@ -464,7 +477,7 @@ public partial class LayoutPage : ContentPage
         RefreshTileEditor();
     }
 
-    /// <summary>What a tile can show, in the order the picker lists them: Home Assistant's, then Zoom's.</summary>
+    /// <summary>What a tile can show, in the order the picker lists them: Home Assistant's, Zoom's, the PC's, then the other pages.</summary>
     List<(string Id, string Text)> Choices() =>
         host.Catalog.Widgets.Select(w => (w.Id, $"{w.Name} · widget"))
             .Concat(host.Catalog.Actions.Select(a => (a.Id, $"{a.Name} · action")))
@@ -472,6 +485,7 @@ public partial class LayoutPage : ContentPage
             .Concat(host.Catalog.Meetings.Select(m => (m.Id, $"{m.Name} · Zoom meeting")))
             .Concat(host.Catalog.Pc.Select(p => PcParts.Of(p)).Select(p => (p.Id, $"{p.Name} · PC")))
             .Concat(host.Catalog.Shortcuts.Select(x => (x.Id, $"{x.Name} · PC shortcut")))
+            .Concat(OtherPages().Select(p => (PageJumps.UsesFor(p.Id), $"Go to {p.Title} · page")))
             .ToList();
 
     void RefreshTileEditor()
@@ -489,12 +503,15 @@ public partial class LayoutPage : ContentPage
         TileUsesPicker.SelectedIndex = choices.FindIndex(c => c.Id == tile.Uses);
         populating = false;
         TileUsesDetail.Text = Describe(tile.Uses);
+        EditUsesButton.IsVisible = !PageJumps.IsJump(tile.Uses);
     }
 
     /// <summary>What a widget or action is linked to, in a line.</summary>
     string Describe(string? id)
     {
         var catalog = host.Catalog;
+        if (PageJumps.IsJump(id))
+            return PageJumps.Target(id, layout) is { } page ? $"Page · tap goes to {page.Title}" : "Goes to a page that has been deleted: choose something else, or delete the tile.";
         if (catalog.FindWidget(id) is { } widget)
         {
             var shows = widget.EntityId is { } entity ? $"shows {host.HomeAssistant.Entity(entity)?.Name ?? entity}" : "not linked to Home Assistant yet";
@@ -530,10 +547,11 @@ public partial class LayoutPage : ContentPage
     {
         if (populating || tileId is null || TileUsesPicker.SelectedIndex < 0) return;
         var (id, _) = Choices()[TileUsesPicker.SelectedIndex];
-        var name = host.Catalog.NameOf(id) ?? "Tile";
+        var name = NameFor(id);
         if (!Apply(layout.UpdateTile(pageIndex, tileId, t => t with { Uses = id, Label = name }))) return;
         if (PreviewTile is { } preview) preview.Definition = Drawn(Tile!);
         TileUsesDetail.Text = Describe(id);
+        EditUsesButton.IsVisible = !PageJumps.IsJump(id);
     }
 
     async void OnEditUses(object? sender, EventArgs e)
@@ -558,7 +576,7 @@ public partial class LayoutPage : ContentPage
         var choice = choices.FirstOrDefault(c => c.Text == picked);
         if (choice.Id is null) return;
 
-        if (!Apply(layout.AddTile(pageIndex, out var id, uses: choice.Id, label: host.Catalog.NameOf(choice.Id) ?? "Tile"), "This page is full.")) return;
+        if (!Apply(layout.AddTile(pageIndex, out var id, uses: choice.Id, label: NameFor(choice.Id)), "This page is full.")) return;
         tileId = id;
         RebuildPreview();
         RefreshPages();
@@ -594,6 +612,7 @@ public partial class LayoutPage : ContentPage
             .Concat(catalog.Meetings.Select(m => (m.Id, m.Name, MeetingDefinition.Icon, MeetingDefinition.Accent))));
         Group("PC", catalog.Pc.Select(PcParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
             .Concat(catalog.Shortcuts.Select(x => (x.Id, x.Name, x.Icon, x.Accent))));
+        Group("Go to a page", OtherPages().Select(p => (PageJumps.UsesFor(p.Id), p.Title, PageJumps.Icon, PageJumps.Accent)));
         if (Palette.Children.Count == 0)
             Palette.Children.Add(new Label
             {
@@ -645,7 +664,7 @@ public partial class LayoutPage : ContentPage
     /// <summary>A tile made from <paramref name="uses"/>, on cell <paramref name="at"/> if it is free, or the first free one.</summary>
     void AddFromPalette(string uses, GridCell? at)
     {
-        if (!Apply(layout.AddTile(pageIndex, out var id, uses: uses, label: host.Catalog.NameOf(uses) ?? "Tile", at: at), "This page is full.")) return;
+        if (!Apply(layout.AddTile(pageIndex, out var id, uses: uses, label: NameFor(uses), at: at), "This page is full.")) return;
         tileId = id;
         RebuildPreview();
         RefreshPages();

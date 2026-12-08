@@ -18,9 +18,21 @@ public static class LayoutEdits
         return layout with { Pages = layout.Pages.Insert(at, page) };
     }
 
-    /// <summary>Null when it is the last page: a panel always has one.</summary>
-    public static PanelLayout? DeletePage(this PanelLayout layout, int index) =>
-        layout.Pages.Count <= 1 ? null : layout with { Pages = layout.Pages.RemoveAt(index) };
+    /// <summary>
+    /// Null when it is the last page: a panel always has one. Tiles elsewhere that went to the page
+    /// go with it; the tiles left keep their places.
+    /// </summary>
+    public static PanelLayout? DeletePage(this PanelLayout layout, int index)
+    {
+        if (layout.Pages.Count <= 1) return null;
+        var gone = layout.Pages[index].Id;
+        return layout with
+        {
+            Pages = layout.Pages.RemoveAt(index)
+                .Select(p => p.Tiles.Any(t => PageJumps.PageOf(t.Uses) == gone) ? p with { Tiles = p.Tiles.Where(t => PageJumps.PageOf(t.Uses) != gone).ToList() } : p)
+                .ToList(),
+        };
+    }
 
     /// <summary>Moves a page by <paramref name="by"/> places. Null if that moves it off the end or
     /// moves the home page from first place.</summary>

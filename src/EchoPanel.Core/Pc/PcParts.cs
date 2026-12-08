@@ -9,15 +9,19 @@ public enum PcPart
     PlayPause, Next, Previous, Volume, VolumeUp, VolumeDown,
     Lock, Sleep, Restart, ShutDown,
     Cpu, Memory, Activity, FocusedApp,
+    Cut, Copy, Paste, Undo, Redo, SelectAll,
+    Screenshot, ShowDesktop, SwitchApp,
 }
 
 /// <summary>The branch of the tree a PC part is under.</summary>
-public enum PcGroup { Media, Power, Status }
+public enum PcGroup { Media, Editing, Desktop, Power, Status }
 
 /// <summary>How one of the PC's built-in parts looks and behaves; the same on every Show.</summary>
 /// <param name="Confirm">What the Show asks before doing it, or null when it just does it.</param>
+/// <param name="Keys">The keys a tap presses on the PC (<see cref="KeyCombo"/>), for a part that is a key press; null otherwise.</param>
 public sealed record PcPartInfo(
-    PcPart Part, string Id, string Name, string Icon, string Accent, PcGroup Group, TileKind Kind, string Description, string? Confirm = null)
+    PcPart Part, string Id, string Name, string Icon, string Accent, PcGroup Group, TileKind Kind, string Description,
+    string? Confirm = null, string? Keys = null)
 {
     /// <summary>Tapping it does something on the PC: everything but the status readings.</summary>
     public bool Taps => Kind != TileKind.Sensor;
@@ -40,6 +44,26 @@ public static class PcParts
             "Turns the PC up a step, and shows the volume."),
         new(PcPart.VolumeDown, "pc.volumedown", "Volume down", "volume-minus", Accents.Blue, PcGroup.Media, TileKind.Action,
             "Turns the PC down a step, and shows the volume."),
+
+        new(PcPart.Cut, "pc.cut", "Cut", "content-cut", Accents.Pink, PcGroup.Editing, TileKind.Action,
+            "Cuts what is selected in the app in front on the PC, as Ctrl+X does.", Keys: "Ctrl+X"),
+        new(PcPart.Copy, "pc.copy", "Copy", "content-copy", Accents.Pink, PcGroup.Editing, TileKind.Action,
+            "Copies what is selected in the app in front on the PC, as Ctrl+C does.", Keys: "Ctrl+C"),
+        new(PcPart.Paste, "pc.paste", "Paste", "content-paste", Accents.Pink, PcGroup.Editing, TileKind.Action,
+            "Pastes into the app in front on the PC, as Ctrl+V does.", Keys: "Ctrl+V"),
+        new(PcPart.Undo, "pc.undo", "Undo", "undo", Accents.Pink, PcGroup.Editing, TileKind.Action,
+            "Undoes the last change in the app in front on the PC, as Ctrl+Z does.", Keys: "Ctrl+Z"),
+        new(PcPart.Redo, "pc.redo", "Redo", "redo", Accents.Pink, PcGroup.Editing, TileKind.Action,
+            "Redoes what was undone in the app in front on the PC, as Ctrl+Y does.", Keys: "Ctrl+Y"),
+        new(PcPart.SelectAll, "pc.selectall", "Select all", "select-all", Accents.Pink, PcGroup.Editing, TileKind.Action,
+            "Selects everything in the app in front on the PC, as Ctrl+A does.", Keys: "Ctrl+A"),
+
+        new(PcPart.Screenshot, "pc.screenshot", "Screenshot", "monitor-screenshot", Accents.Blue, PcGroup.Desktop, TileKind.Action,
+            "Opens Windows' snipping bar on the PC, as Win+Shift+S does: drag out the part of the screen you want, and it is copied.", Keys: "Win+Shift+S"),
+        new(PcPart.ShowDesktop, "pc.desktop", "Show desktop", "monitor", Accents.Blue, PcGroup.Desktop, TileKind.Action,
+            "Shows the desktop on the PC, as Win+D does; tap again to bring the windows back.", Keys: "Win+D"),
+        new(PcPart.SwitchApp, "pc.switchapp", "Switch app", "swap-horizontal", Accents.Blue, PcGroup.Desktop, TileKind.Action,
+            "Switches the PC to the app used before the one in front, as Alt+Tab does.", Keys: "Alt+Tab"),
 
         new(PcPart.Lock, "pc.lock", "Lock PC", "lock", Accents.Violet, PcGroup.Power, TileKind.Action,
             "Locks the PC, as Win+L does."),
@@ -67,6 +91,8 @@ public static class PcParts
     public static string GroupName(PcGroup group) => group switch
     {
         PcGroup.Media => "Media",
+        PcGroup.Editing => "Editing",
+        PcGroup.Desktop => "Desktop",
         PcGroup.Power => "Power",
         _ => "Status",
     };

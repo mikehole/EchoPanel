@@ -56,6 +56,7 @@ public sealed class PcControl : IDisposable
                 case PcPart.Sleep: Native.SetSuspendState(false, false, false); break;
                 case PcPart.Restart: Shutdown("/r"); break;
                 case PcPart.ShutDown: Shutdown("/s"); break;
+                case var keyed when PcParts.Of(keyed).Keys is { } keys: Native.Press(KeyCombo.Parse(keys, out _)!); break;
             }
             await Task.Delay(250);
             await Tick();

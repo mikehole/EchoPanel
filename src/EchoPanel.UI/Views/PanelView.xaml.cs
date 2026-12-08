@@ -21,7 +21,7 @@ public partial class PanelView : ContentView
     /// <summary>A tile was tapped while <see cref="EditMode"/> is on.</summary>
     public event EventHandler<TileState>? TileSelected;
 
-    /// <summary>The carousel moved to another page, by a swipe or by <see cref="ShowPage"/>.</summary>
+    /// <summary>The carousel moved to another page, by a swipe or by <see cref="ShowPage(int, bool)"/>.</summary>
     public event EventHandler<int>? PageShown;
 
     readonly IDispatcherTimer returnHome;
@@ -72,6 +72,18 @@ public partial class PanelView : ContentView
             Carousel.ScrollTo(index, position: ScrollToPosition.Center, animate: false);
             Carousel.Position = index;
         }
+    }
+
+    /// <summary>Slides to the page with this id (a page tile was tapped); nothing if it isn't there.</summary>
+    public void ShowPage(string pageId)
+    {
+        if (Pages is not { } pages) return;
+        for (var i = 0; i < pages.Count; i++)
+            if (pages[i].Definition.Id == pageId)
+            {
+                ShowPage(i, animate: true);
+                return;
+            }
     }
 
     internal void OnTileTapped(TileState tile) => TileSelected?.Invoke(this, tile);

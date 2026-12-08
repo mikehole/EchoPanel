@@ -96,7 +96,7 @@
                 <Label Text="Shows" Style="{StaticResource Caption}" />
                 <Picker x:Name="TileUsesPicker" SelectedIndexChanged="OnTileUsesChanged" WidthRequest="420" />
                 <Label x:Name="TileUsesDetail" Style="{StaticResource Caption}" FontSize="13" />
-                <Button Text="Edit in Actions and widgets" Clicked="OnEditUses" HorizontalOptions="Start" Margin="0,6,0,0" />
+                <Button x:Name="EditUsesButton" Text="Edit in Actions and widgets" Clicked="OnEditUses" HorizontalOptions="Start" Margin="0,6,0,0" />
             </VerticalStackLayout>
 
             <Label x:Name="NoTile" Grid.Row="3" Style="{StaticResource Caption}"

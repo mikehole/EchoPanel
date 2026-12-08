@@ -157,4 +157,35 @@ public class PcTests
 
         Assert.Empty(catalog.Delete(id).Shortcuts);
     }
+
+    [Theory]
+    [InlineData(PcPart.Cut, new ushort[] { KeyCombo.Ctrl }, 0x58)]
+    [InlineData(PcPart.Copy, new ushort[] { KeyCombo.Ctrl }, 0x43)]
+    [InlineData(PcPart.Paste, new ushort[] { KeyCombo.Ctrl }, 0x56)]
+    [InlineData(PcPart.Undo, new ushort[] { KeyCombo.Ctrl }, 0x5A)]
+    [InlineData(PcPart.Redo, new ushort[] { KeyCombo.Ctrl }, 0x59)]
+    [InlineData(PcPart.SelectAll, new ushort[] { KeyCombo.Ctrl }, 0x41)]
+    [InlineData(PcPart.Screenshot, new ushort[] { KeyCombo.Win, KeyCombo.Shift }, 0x53)]
+    [InlineData(PcPart.ShowDesktop, new ushort[] { KeyCombo.Win }, 0x44)]
+    [InlineData(PcPart.SwitchApp, new ushort[] { KeyCombo.Alt }, 0x09)]
+    public void Key_press_parts_press_the_windows_keys_for_them(PcPart part, ushort[] modifiers, ushort key)
+    {
+        var info = PcParts.Of(part);
+        var combo = KeyCombo.Parse(info.Keys, out var problem);
+        Assert.Null(problem);
+        Assert.Equal(modifiers, combo!.Modifiers);
+        Assert.Equal(key, combo.Key);
+        Assert.True(info.Taps);
+        Assert.Null(info.Confirm);   // none asks first: each is undone as easily as it is done
+    }
+
+    [Fact]
+    public void Only_key_press_parts_have_keys_and_every_part_has_a_group_name()
+    {
+        var keyed = new[] { PcPart.Cut, PcPart.Copy, PcPart.Paste, PcPart.Undo, PcPart.Redo, PcPart.SelectAll, PcPart.Screenshot, PcPart.ShowDesktop, PcPart.SwitchApp };
+        Assert.All(PcParts.All, p => Assert.Equal(keyed.Contains(p.Part), p.Keys is not null));
+        Assert.Equal(Enum.GetValues<PcPart>().Length, PcParts.All.Select(p => p.Id).Distinct().Count());
+        Assert.All(Enum.GetValues<PcGroup>(), g => Assert.False(string.IsNullOrEmpty(PcParts.GroupName(g))));
+        Assert.Equal(["Media", "Editing", "Desktop", "Power", "Status"], Enum.GetValues<PcGroup>().Select(PcParts.GroupName));
+    }
 }

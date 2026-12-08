@@ -105,6 +105,12 @@ public sealed record TileDefinition
 
     /// <summary>The panel asks yes or no before running it (leaving a meeting).</summary>
     public bool Confirm { get; init; }
+
+    /// <summary>
+    /// A tap takes the panel to the page with this id instead of running anything (<see cref="PageJumps"/>).
+    /// An older panel, which doesn't read it, draws the tile and does nothing when it is tapped.
+    /// </summary>
+    public string? GoToPage { get; init; }
 }
 
 /// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>

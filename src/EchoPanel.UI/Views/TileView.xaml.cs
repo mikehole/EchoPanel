@@ -205,6 +205,13 @@ public partial class TileView : ContentView
             panel.OnTileTapped(tile);
             return;
         }
+        // A page tile goes to its page, on the panel itself; there is nothing to run.
+        if (tile.Definition.GoToPage is { } page)
+        {
+            panel?.ShowPage(page);
+            return;
+        }
+
         // Nothing to do now (no meeting to mute): the press shows it was felt, and that's all.
         if (tile.Unavailable) return;
 

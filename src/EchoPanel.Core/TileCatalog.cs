@@ -389,11 +389,17 @@ public sealed record TileCatalog
         return null;
     }
 
-    /// <summary>A layout as the Show draws it: every tile filled in from what it uses, and tiles using nothing that exists left out.</summary>
+    /// <summary>
+    /// A layout as the Show draws it: every tile filled in from what it uses, page tiles from the
+    /// layout's own pages (<see cref="PageJumps"/>), and tiles using nothing that exists left out.
+    /// </summary>
     public PanelLayout Resolve(PanelLayout layout, Func<string, string?>? stateText = null) => layout with
     {
         Pages = layout.Pages
-            .Select(p => p with { Tiles = p.Tiles.Select(t => Resolve(t, stateText)).OfType<TileDefinition>().ToList() })
+            .Select(p => p with
+            {
+                Tiles = p.Tiles.Select(t => PageJumps.IsJump(t.Uses) ? PageJumps.Resolve(t, layout) : Resolve(t, stateText)).OfType<TileDefinition>().ToList(),
+            })
             .ToList(),
     };
 
