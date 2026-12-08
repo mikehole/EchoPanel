@@ -25,6 +25,9 @@ public sealed class CompanionHost
 
     public LayoutLibrary Layouts { get; private set; }
 
+    /// <summary>The companion's own sign-in to Home Assistant.</summary>
+    public HomeAssistantLink HomeAssistant { get; } = new(HomeAssistantLink.DefaultPath);
+
     /// <summary>What happened when the layouts were loaded, for the designer's status line.</summary>
     public string LoadMessage { get; private set; } = "";
 
@@ -91,6 +94,7 @@ public sealed class CompanionHost
             PanelsChanged?.Invoke(this, EventArgs.Empty);
         });
         ShowFirstPanel();
+        _ = HomeAssistant.Check();
         try
         {
             Server.Start();

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
+             x:Class="EchoPanel.Companion.HomeAssistantPage"
+             Title="Home Assistant"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#16191D">
+
+    <ContentPage.Resources>
+        <Style x:Key="Heading" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+        </Style>
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.TextSecondary}" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="14,4" />
+            <Setter Property="MinimumHeightRequest" Value="32" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BackgroundColor" Value="#262D35" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+            <Setter Property="HorizontalOptions" Value="Start" />
+        </Style>
+        <Style TargetType="Entry">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+            <Setter Property="PlaceholderColor" Value="{x:Static ui:Theme.TextMuted}" />
+            <Setter Property="BackgroundColor" Value="#1E242B" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- The companion's own connection to Home Assistant. The Shows talk to Home Assistant directly,
+         each with its own token, once the link to them is secured. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="28,24" Spacing="32" MaximumWidthRequest="760" HorizontalOptions="Start">
+
+            <VerticalStackLayout Spacing="6">
+                <Label Text="Home Assistant" FontFamily="OpenSansSemibold" FontSize="22" TextColor="{x:Static ui:Theme.Text}" />
+                <Label Style="{StaticResource Caption}"
+                       Text="The companion's own connection to your Home Assistant." />
+            </VerticalStackLayout>
+
+            <!-- Where things stand: shown once there is something to say. -->
+            <Border x:Name="StatusCard" StrokeThickness="0" BackgroundColor="#1E242B" Padding="18,16" IsVisible="False">
+                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="8">
+                    <Border x:Name="StatusPill" StrokeThickness="0" Padding="8,2" HorizontalOptions="Start">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="4" /></Border.StrokeShape>
+                        <Label x:Name="StatusText" FontSize="12" />
+                    </Border>
+                    <Label x:Name="Summary" FontSize="14" TextColor="{x:Static ui:Theme.Text}" />
+                    <Label x:Name="AddressLine" Style="{StaticResource Caption}" />
+                    <Label x:Name="StatusProblem" FontSize="13" TextColor="{x:Static ui:Theme.Coral}" IsVisible="False" />
+                    <HorizontalStackLayout Spacing="8" Margin="0,4,0,0">
+                        <Button x:Name="CheckAgain" Text="Check again" Clicked="OnCheckAgain" />
+                        <Button x:Name="DisconnectButton" Text="Disconnect from Home Assistant" Clicked="OnDisconnect" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout x:Name="Steps" Spacing="32">
+
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="1. Find it" Style="{StaticResource Heading}" />
+                    <Label x:Name="Searching" Style="{StaticResource Caption}" Text="Looking on this network…" />
+                    <VerticalStackLayout x:Name="Found" Spacing="8" />
+                    <Button x:Name="LookAgain" Text="Look again" Clicked="OnLookAgain" IsVisible="False" />
+                    <Label Text="Or type its address" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                    <Entry x:Name="AddressEntry" Placeholder="homeassistant.local:8123" WidthRequest="380" HorizontalOptions="Start"
+                           TextChanged="OnAddressChanged" />
+                    <Label x:Name="AddressProblem" FontSize="13" TextColor="{x:Static ui:Theme.Coral}" IsVisible="False" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="2. Sign in" Style="{StaticResource Heading}" />
+                    <Button x:Name="SignInButton" Text="Sign in with Home Assistant" Clicked="OnSignIn"
+                            BackgroundColor="#1F4F5C" />
+                    <Label x:Name="SignInCaption" Style="{StaticResource Caption}"
+                           Text="Opens Home Assistant's own login page in your browser." />
+                    <Button x:Name="CancelSignInButton" Text="Cancel" Clicked="OnCancelSignIn" IsVisible="False" />
+                    <Label x:Name="SignInProblem" FontSize="13" TextColor="{x:Static ui:Theme.Coral}" IsVisible="False" />
+
+                    <Label Text="Or paste a long-lived access token" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                    <Label Style="{StaticResource Caption}" FontSize="12"
+                           Text="Make one in Home Assistant under your profile, Security, Long-lived access tokens." />
+                    <HorizontalStackLayout Spacing="8">
+                        <Entry x:Name="TokenEntry" IsPassword="True" Placeholder="Token" WidthRequest="380" />
+                        <Button x:Name="UseTokenButton" Text="Use" Clicked="OnUseToken" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="10">
+                <Label Text="Your Shows" Style="{StaticResource Heading}" />
+                <Label Style="{StaticResource Caption}"
+                       Text="Each Show talks to Home Assistant itself, with a token of its own the companion gives it." />
+                <VerticalStackLayout x:Name="ShowLines" Spacing="6" />
+                <Label x:Name="NoShows" Style="{StaticResource Caption}" Text="No Show is paired yet." IsVisible="False" />
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
