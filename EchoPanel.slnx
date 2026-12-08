@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EchoPanel.Companion/EchoPanel.Companion.csproj" />
+    <Project Path="src/EchoPanel.Core/EchoPanel.Core.csproj" />
+    <Project Path="src/EchoPanel.Panel/EchoPanel.Panel.csproj" />
+    <Project Path="src/EchoPanel.UI/EchoPanel.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EchoPanel.Core.Tests/EchoPanel.Core.Tests.csproj" />
+  </Folder>
+</Solution>

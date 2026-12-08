@@ -4,8 +4,29 @@ A touch panel for an unlocked Amazon Echo Show, written in .NET MAUI. It runs as
 screen, draws its own layout on the device itself and will talk to Home Assistant directly. There is
 no dashboard server and no streamed UI: Home Assistant supplies the data, the Show does the drawing.
 
-Status: early. The app runs full screen as the launcher. Taps change only what is drawn, using
-sample tiles (`Models/SampleData.cs`); the Home Assistant connection is next.
+A **companion tray app** on the PC designs the layout and pushes it to the panel, and runs the
+panel's PC commands, so the Show doubles as a control panel for the computer. Tiles for Home
+Assistant still talk to Home Assistant directly, so they work with the PC off.
+
+```
+ PC: companion (tray)  ── layout over SSE ──▶  Show: panel
+          ▲            ◀── PC commands, HTTP ──     │
+          └──────────── Home Assistant ◀────────────┘
+```
+
+Status: early. The panel runs full screen as the Show's launcher, drawing a sample layout
+(`src/EchoPanel.Core/SampleLayout.cs`); taps change only what is drawn. The companion so far is a
+tray icon and a preview window.
+
+## The code
+
+| Project | What it is |
+|---|---|
+| `src/EchoPanel.Core` | The layout (pages and tiles) and its JSON form. Plain .NET, no UI. |
+| `src/EchoPanel.UI` | The panel's look: tiles, pages, the swiping panel, theme, fonts and icons. A MAUI library both apps draw with, so the companion's preview matches the Show. |
+| `src/EchoPanel.Panel` | The Android app on the Show. |
+| `src/EchoPanel.Companion` | The tray app on the PC. Windows now; Mac (as a menu bar item) later. |
+| `tests/EchoPanel.Core.Tests` | Tests for the layout and its JSON. |
 
 ## What it looks like
 
@@ -40,14 +61,26 @@ Things about this hardware the project depends on:
 Needs Windows with the .NET 10 SDK, then once, from an admin prompt:
 
 ```powershell
-dotnet workload install maui-android
+dotnet workload install maui-android maui-windows
 winget install Microsoft.OpenJDK.17
 ```
 
 and once, from this folder, to fetch the Android SDK into your profile:
 
 ```powershell
-dotnet build EchoPanel -t:InstallAndroidDependencies -f net10.0-android "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" -p:AcceptAndroidSDKLicenses=True
+dotnet build src/EchoPanel.Panel -t:InstallAndroidDependencies "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" -p:AcceptAndroidSDKLicenses=True
+```
+
+The tests:
+
+```powershell
+dotnet test tests/EchoPanel.Core.Tests
+```
+
+The companion:
+
+```powershell
+dotnet run --project src/EchoPanel.Companion
 ```
 
 ## Deploying over Wi-Fi

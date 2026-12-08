@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The panel's look: tiles, pages, theme, icons. The panel draws with it on the Show, and the
+       companion draws its preview with the same views, so the two match. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+    <!-- Mac Catalyst joins with the companion's Mac build. -->
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <RootNamespace>EchoPanel.UI</RootNamespace>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Material Design Icons (Apache 2.0); see THIRD-PARTY-NOTICES.md. -->
+    <MauiFont Include="Resources\Fonts\*" />
+    <!-- Icon name to codepoint table, generated from @mdi/font's CSS, read as mdi:<name>. -->
+    <EmbeddedResource Include="Resources\Icons\mdi-codepoints.txt" LogicalName="EchoPanel.mdi-codepoints.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EchoPanel.Core\EchoPanel.Core.csproj" />
+  </ItemGroup>
+
+</Project>

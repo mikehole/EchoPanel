@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- EchoPanel's mark, kept inside the adaptive icon's safe zone: four tiles, one lit. -->
+<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
+    <rect x="148" y="148" width="74" height="74" rx="18" fill="#F2C14E" />
+    <rect x="234" y="148" width="74" height="74" rx="18" fill="#2A333D" />
+    <rect x="148" y="234" width="74" height="74" rx="18" fill="#2A333D" />
+    <rect x="234" y="234" width="74" height="74" rx="18" fill="#2A333D" />
+</svg>

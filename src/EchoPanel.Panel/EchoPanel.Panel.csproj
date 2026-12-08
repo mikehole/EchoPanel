@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The app on the Echo Show: draws the layout full screen as the Show's home screen. -->
+	<PropertyGroup>
+		<TargetFramework>net10.0-android</TargetFramework>
+		<!-- The Echo Show 5's LineageOS userspace is 32-bit (armeabi-v7a), which .NET 10 no longer builds by default. -->
+		<RuntimeIdentifiers>android-arm</RuntimeIdentifiers>
+
+		<OutputType>Exe</OutputType>
+		<RootNamespace>EchoPanel.Panel</RootNamespace>
+		<UseMaui>true</UseMaui>
+		<SingleProject>true</SingleProject>
+		<MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+		<ApplicationTitle>EchoPanel</ApplicationTitle>
+		<!-- Kept as it was before the move: the Show's home activity is registered under this id. -->
+		<ApplicationId>com.mikehole.echopanel</ApplicationId>
+		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+		<ApplicationVersion>1</ApplicationVersion>
+
+		<SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F1317" />
+		<!-- The panel's own background, so start-up doesn't flash the template's purple. -->
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F1317" BaseSize="96,96" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\EchoPanel.UI\EchoPanel.UI.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -19,5 +19,5 @@ if (-not $env:JAVA_HOME) {
 }
 
 adb connect $Device | Out-Host
-dotnet build "$PSScriptRoot\EchoPanel\EchoPanel.csproj" -t:Run -f net10.0-android -c $Configuration `
+dotnet build "$PSScriptRoot\src\EchoPanel.Panel\EchoPanel.Panel.csproj" -t:Run -f net10.0-android -c $Configuration `
     "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" "-p:JavaSdkDirectory=$env:JAVA_HOME" "-p:AdbTarget=-s $Device"

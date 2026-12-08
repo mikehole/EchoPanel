@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- EchoPanel's mark: four tiles, one lit. -->
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="20" width="40" height="40" rx="10" fill="#F2C14E" />
+    <rect x="68" y="20" width="40" height="40" rx="10" fill="#1A2027" />
+    <rect x="20" y="68" width="40" height="40" rx="10" fill="#1A2027" />
+    <rect x="68" y="68" width="40" height="40" rx="10" fill="#1A2027" />
+</svg>

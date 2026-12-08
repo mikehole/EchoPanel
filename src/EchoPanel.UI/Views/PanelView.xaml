@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel.UI"
+             xmlns:v="clr-namespace:EchoPanel.UI.Views"
+             x:Class="EchoPanel.UI.Views.PanelView"
+             BackgroundColor="{x:Static local:Theme.Background}">
+
+    <!-- The whole panel: pages swiped left and right, dots for the page in view. The Show draws
+         this full screen; the companion draws the same view as its preview. -->
+    <ContentView.Resources>
+        <v:PageTemplateSelector x:Key="PageSelector">
+            <v:PageTemplateSelector.Home>
+                <DataTemplate><v:HomeView /></DataTemplate>
+            </v:PageTemplateSelector.Home>
+            <v:PageTemplateSelector.Grid>
+                <DataTemplate><v:GridPageView /></DataTemplate>
+            </v:PageTemplateSelector.Grid>
+        </v:PageTemplateSelector>
+    </ContentView.Resources>
+
+    <Grid>
+        <CarouselView x:Name="Carousel"
+                      ItemTemplate="{StaticResource PageSelector}"
+                      IndicatorView="Dots"
+                      Loop="False"
+                      HorizontalScrollBarVisibility="Never"
+                      PositionChanged="OnPositionChanged" />
+
+        <IndicatorView x:Name="Dots"
+                       VerticalOptions="End" HorizontalOptions="Center" Margin="0,0,0,10"
+                       IndicatorSize="7" IndicatorsShape="Circle"
+                       IndicatorColor="{x:Static local:Theme.DotOff}"
+                       SelectedIndicatorColor="{x:Static local:Theme.Text}" />
+    </Grid>
+</ContentView>

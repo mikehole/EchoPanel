@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The layout the companion designs and the panel draws, and how it travels between them.
+       Plain .NET with no UI dependency, so both apps and the tests share one definition. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>EchoPanel.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>

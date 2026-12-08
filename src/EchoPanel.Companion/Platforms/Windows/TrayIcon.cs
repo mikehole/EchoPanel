@@ -1,0 +1,43 @@
+using H.NotifyIcon;
+
+namespace EchoPanel.Companion.Platforms.Windows;
+
+/// <summary>
+/// The tray icon: a left click shows or hides the designer, the right-click menu has the same and
+/// Quit. H.NotifyIcon's TaskbarIcon has to sit in the page's visual tree, so the page adds it.
+/// </summary>
+public static class TrayIcon
+{
+    static bool windowVisible = true;
+
+    public static TaskbarIcon Create()
+    {
+        var showHide = new Command(ShowHide);
+        var quit = new Command(() => Application.Current?.Quit());
+
+        var menu = new MenuFlyout
+        {
+            new MenuFlyoutItem { Text = "Show or hide designer", Command = showHide },
+            new MenuFlyoutSeparator(),
+            new MenuFlyoutItem { Text = "Quit EchoPanel Companion", Command = quit },
+        };
+
+        var icon = new TaskbarIcon
+        {
+            IconSource = "tray.ico",
+            ToolTipText = "EchoPanel Companion",
+            LeftClickCommand = showHide,
+            NoLeftClickDelay = true,
+        };
+        FlyoutBase.SetContextFlyout(icon, menu);
+        return icon;
+    }
+
+    static void ShowHide()
+    {
+        var window = Application.Current?.Windows.FirstOrDefault();
+        if (window is null) return;
+        if (windowVisible) window.Hide(); else window.Show();
+        windowVisible = !windowVisible;
+    }
+}

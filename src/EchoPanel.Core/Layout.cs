@@ -1,0 +1,74 @@
+namespace EchoPanel.Core;
+
+/// <summary>
+/// Everything the panel shows: its pages in order, the first being the home page. The companion
+/// designs this and pushes it to the panel; the panel draws it. It holds what is shown, never the
+/// live state of what a tile controls.
+/// </summary>
+public sealed record PanelLayout
+{
+    /// <summary>The layout format. A panel refuses a layout whose version it does not know.</summary>
+    public int Version { get; init; } = CurrentVersion;
+    public const int CurrentVersion = 1;
+
+    public IReadOnlyList<PageDefinition> Pages { get; init; } = [];
+}
+
+public enum PageStyle
+{
+    /// <summary>The clock on the left, six tiles on the right.</summary>
+    Home,
+    /// <summary>A title along the top and eight tiles below.</summary>
+    Grid,
+}
+
+public sealed record PageDefinition
+{
+    public required string Id { get; init; }
+    public required string Title { get; init; }
+    public PageStyle Style { get; init; } = PageStyle.Grid;
+    public IReadOnlyList<TileDefinition> Tiles { get; init; } = [];
+}
+
+public enum TileKind
+{
+    /// <summary>Something that is on or off: a light, a switch, a lock.</summary>
+    Toggle,
+    /// <summary>Something that is run, not held: a scene, a script, a command on the PC.</summary>
+    Action,
+    /// <summary>A reading: a temperature, a door contact.</summary>
+    Sensor,
+}
+
+public sealed record TileDefinition
+{
+    public required string Id { get; init; }
+    public required string Label { get; init; }
+
+    /// <summary>A Material Design Icons name as Home Assistant writes it: "mdi:lightbulb" or "lightbulb".</summary>
+    public required string Icon { get; init; }
+
+    /// <summary>One of the theme's accent names (<see cref="Accents"/>); an unknown name draws as amber.</summary>
+    public string Accent { get; init; } = Accents.Amber;
+
+    public TileKind Kind { get; init; } = TileKind.Toggle;
+
+    /// <summary>The state line when on (a sensor's reading); "On" when absent.</summary>
+    public string? OnText { get; init; }
+
+    /// <summary>The state line when off; "Off" when absent.</summary>
+    public string? OffText { get; init; }
+}
+
+/// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>
+public static class Accents
+{
+    public const string Amber = "amber";
+    public const string Coral = "coral";
+    public const string Blue = "blue";
+    public const string Teal = "teal";
+    public const string Violet = "violet";
+    public const string Pink = "pink";
+
+    public static readonly IReadOnlyList<string> All = [Amber, Coral, Blue, Teal, Violet, Pink];
+}

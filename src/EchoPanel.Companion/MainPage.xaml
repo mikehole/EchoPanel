@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
+             xmlns:v="clr-namespace:EchoPanel.UI.Views;assembly=EchoPanel.UI"
+             x:Class="EchoPanel.Companion.MainPage"
+             Title="EchoPanel"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#16191D">
+
+    <!-- The designer's window. For now it shows the preview only: the layout, drawn by the same
+         views as the Show, at the Show's size. The editing tools come next. -->
+    <Grid x:Name="Root" RowDefinitions="Auto,*" Padding="24" RowSpacing="16">
+        <Label Text="Preview" FontFamily="OpenSansSemibold" FontSize="18" TextColor="{x:Static ui:Theme.Text}" />
+
+        <!-- The Show 5 is 960×480 pixels at a density of about 1.22: 787×393 device-independent
+             units, which is what the panel lays out in. -->
+        <Border Grid.Row="1" WidthRequest="787" HeightRequest="393" StrokeThickness="0"
+                HorizontalOptions="Center" VerticalOptions="Start">
+            <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+            <v:PanelView x:Name="Preview" />
+        </Border>
+    </Grid>
+</ContentPage>

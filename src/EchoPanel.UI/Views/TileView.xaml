@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel.UI"
+             xmlns:m="clr-namespace:EchoPanel.UI"
+             x:Class="EchoPanel.UI.Views.TileView"
+             x:DataType="m:TileState">
+
+    <Border x:Name="Card" StrokeThickness="0" Padding="14,12" BackgroundColor="{Binding Background}">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="16" />
+        </Border.StrokeShape>
+        <Border.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnTapped" />
+        </Border.GestureRecognizers>
+
+        <Grid RowDefinitions="*,Auto,Auto">
+            <Label Text="{Binding Icon, Converter={x:Static local:MdiGlyphConverter.Instance}}"
+                   FontFamily="MDI" FontSize="30" TextColor="{Binding IconColor}"
+                   VerticalOptions="Start" />
+            <Label Grid.Row="1" Text="{Binding Label}" FontSize="15"
+                   TextColor="{x:Static local:Theme.Text}" LineBreakMode="TailTruncation" />
+            <Label Grid.Row="2" Text="{Binding State}" FontSize="13"
+                   TextColor="{Binding StateColor}" LineBreakMode="TailTruncation" />
+        </Grid>
+    </Border>
+</ContentView>
