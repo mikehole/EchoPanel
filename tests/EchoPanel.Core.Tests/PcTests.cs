@@ -158,6 +158,33 @@ public class PcTests
         Assert.Empty(catalog.Delete(id).Shortcuts);
     }
 
+    // ---- Apps, by AppUserModelID: a Store app's is Package!App; a desktop app's is its own or one Windows
+    // derives from a known folder and path, which may hold spaces and backslashes (learn.microsoft.com,
+    // "Application User Model IDs"; Get-StartApps lists both kinds)
+
+    [Theory]
+    [InlineData("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")]
+    [InlineData(@"{6D809377-6AF0-444B-8957-A3773F02200E}\Mozilla Firefox\firefox.exe")]
+    [InlineData("Chrome")]
+    [InlineData("MSEdge")]
+    public void An_app_opens_through_the_applications_folder_and_its_id_comes_back(string appId)
+    {
+        var target = PcApps.TargetOf(appId);
+        Assert.StartsWith(@"shell:AppsFolder\", target);
+        Assert.Equal(appId, PcApps.IdOf(target));
+        Assert.Equal(appId, PcApps.IdOf(@"SHELL:appsfolder\" + appId));   // the shell reads the folder's name in any case
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(@"shell:AppsFolder\")]
+    [InlineData("notepad")]
+    [InlineData(@"C:\Windows\notepad.exe")]
+    [InlineData("https://example.com")]
+    [InlineData(@"shell:Downloads")]
+    public void Anything_else_is_not_an_app(string? target) => Assert.Null(PcApps.IdOf(target));
+
     [Theory]
     [InlineData(PcPart.Cut, new ushort[] { KeyCombo.Ctrl }, 0x58)]
     [InlineData(PcPart.Copy, new ushort[] { KeyCombo.Ctrl }, 0x43)]

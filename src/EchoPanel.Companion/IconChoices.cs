@@ -1,11 +1,15 @@
 using System.Collections.ObjectModel;
 using EchoPanel.Core;
+using EchoPanel.Core.Pc;
 using EchoPanel.UI;
 
 namespace EchoPanel.Companion;
 
 /// <summary>An icon in the chooser: what is stored when it is picked, and its name for the tooltip.</summary>
 public sealed record IconChoice(string Icon, string Name);
+
+/// <summary>An app on the PC: its icon (drawn, kept once picked), its name, and what a shortcut opens for it.</summary>
+public sealed record PcAppChoice(string Icon, string Name, string Target);
 
 /// <summary>
 /// What the icon chooser offers: a common few, every Material Design icon by Pictogrammers'
@@ -47,7 +51,7 @@ public static class IconChoices
     static IReadOnlyList<IconChoice> StoredPictures() =>
         CompanionHost.Instance.PictureStore.All().Select(p => new IconChoice(Icons.Picture(p.Id), p.Name)).ToList();
 
-    /// <summary>The icons of a category; not <see cref="Apps"/>, which is found as it is shown (<see cref="StartMenuApps"/>).</summary>
+    /// <summary>The icons of a category; not <see cref="Apps"/>, which is found as it is shown (<see cref="AppIcons"/>).</summary>
     public static IReadOnlyList<IconChoice> In(string category) => category switch
     {
         Suggested => Common.Select(i => new IconChoice(i, i)).ToList(),
@@ -78,36 +82,62 @@ public static class IconChoices
         };
     }
 
-    // ---- Apps in the Start menu: their icons are drawn once, the first time they are shown, and kept
+    // ---- The apps Start lists: their icons are drawn once, the first time they are asked for, and kept
+    // only when one is picked
 
     /// <summary>An app's icon drawn but not yet kept: kept when it is picked.</summary>
-    sealed record Drawn(byte[] Png, string Name, string Path);
+    sealed record Drawn(byte[] Png, string Name, string Target);
 
     static readonly Dictionary<string, Drawn> drawn = new(StringComparer.Ordinal);   // by picture id
-    static readonly ObservableCollection<IconChoice> apps = [];
+    static readonly ObservableCollection<IconChoice> appIcons = [];
+    static readonly ObservableCollection<PcAppChoice> apps = [];
     static Task? finding;
 
-    /// <summary>The Start menu's apps, filling in as their icons are drawn.</summary>
-    public static ObservableCollection<IconChoice> StartMenuApps(IDispatcher dispatcher)
+    /// <summary>The apps' icons, filling in as they are drawn.</summary>
+    public static ObservableCollection<IconChoice> AppIcons(IDispatcher dispatcher)
+    {
+        Find(dispatcher);
+        return appIcons;
+    }
+
+    /// <summary>The apps, with their icons, filling in as the icons are drawn.</summary>
+    public static ObservableCollection<PcAppChoice> AppsOnPc(IDispatcher dispatcher)
+    {
+        Find(dispatcher);
+        return apps;
+    }
+
+    /// <summary>The name of the app a shortcut opens, once the apps have been found; null before, or for anything else.</summary>
+    public static string? AppName(string? target) =>
+        target is null ? null : apps.FirstOrDefault(a => string.Equals(a.Target, target, StringComparison.OrdinalIgnoreCase))?.Name;
+
+    /// <summary>What a shortcut opens, for reading: an app by its name, anything else as it was written.</summary>
+    public static string? Describe(string? target) =>
+        PcApps.IdOf(target) is null ? target : AppName(target) ?? "an app on this PC";
+
+    static void Find(IDispatcher dispatcher)
     {
 #if WINDOWS
         finding ??= Task.Run(async () =>
         {
-            foreach (var app in Platforms.Windows.AppIcons.StartMenu())
+            foreach (var app in Platforms.Windows.AppIcons.Apps())
             {
-                if (await Platforms.Windows.AppIcons.PictureOf(app.Path) is not { } png) continue;
+                if (await Platforms.Windows.AppIcons.PictureOf(app.Target) is not { } png) continue;
                 var id = PictureStore.IdOf(png);
                 EchoPanel.UI.Pictures.Add(id, png);
-                lock (drawn) drawn[id] = new Drawn(png, app.Name, app.Path);
-                dispatcher.Dispatch(() => apps.Add(new IconChoice(Icons.Picture(id), app.Name)));
+                lock (drawn) drawn[id] = new Drawn(png, app.Name, app.Target);
+                dispatcher.Dispatch(() =>
+                {
+                    appIcons.Add(new IconChoice(Icons.Picture(id), app.Name));
+                    apps.Add(new PcAppChoice(Icons.Picture(id), app.Name, app.Target));
+                });
             }
         });
 #endif
-        return apps;
     }
 
     /// <summary>
-    /// The icon to store for what was picked: an app's icon picked from the Start menu is kept on the
+    /// The icon to store for what was picked: an app's icon picked from the apps on the PC is kept on the
     /// PC first, so it lasts and can be sent to the Shows.
     /// </summary>
     public static string Keep(string icon)
@@ -116,7 +146,7 @@ public static class IconChoices
         Drawn? app;
         lock (drawn) app = name.Kind == IconKind.Picture ? drawn.GetValueOrDefault(name.Name) : null;
         if (app is not null && CompanionHost.Instance.PictureStore.Find(name.Name) is null)
-            CompanionHost.Instance.AddPicture(app.Png, app.Name, app.Path);
+            CompanionHost.Instance.AddPicture(app.Png, app.Name, app.Target);
         return icon;
     }
 

@@ -85,7 +85,7 @@ public sealed class IconPicker : ContentView
         var query = search.Text ?? "";
         var chosen = category.SelectedItem as string ?? IconChoices.Suggested;
         IEnumerable items = query.Trim().Length > 0 ? IconChoices.Find(query)
-            : chosen == IconChoices.Apps ? IconChoices.StartMenuApps(Dispatcher)
+            : chosen == IconChoices.Apps ? IconChoices.AppIcons(Dispatcher)
             : IconChoices.In(chosen);
         populating = true;
         grid.SelectedItem = null;

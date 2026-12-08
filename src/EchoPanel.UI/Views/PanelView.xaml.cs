@@ -42,14 +42,17 @@ public partial class PanelView : ContentView
     {
         if (Pages is not { Count: > 0 } pages) return;
         index = Math.Clamp(index, 0, pages.Count - 1);
+        var from = Carousel.Position;
         Go();
         // On Windows, straight after its items are replaced the carousel ignores the request or
         // stops a few pixels short, and setting Position alone moves the dots but not the view; so
         // an unanimated move is made again once it has laid the items out.
         // How long it takes depends on what else is happening (a dialog closing delays it), so
         // the move is repeated a few times rather than once.
-        // An animated move can stop part-way too, leaving two pages half in view; once the slide has had
-        // time to finish it is snapped into place, unless a swipe or another move has gone elsewhere since.
+        // An animated move can stop part-way too, leaving two pages half in view, and the carousel then
+        // reports the page it set off from, or one on the way; once the slide has had time to finish
+        // it is snapped into place. Only a page outside the way it went is a swipe elsewhere, left
+        // alone, as is another move asked for since.
         // An unanimated move is a rebuild, not a swipe, and is made again wherever the carousel says it
         // is: replaced in the middle of a drag and drop, it drifts toward the first page and reports the
         // page it drifted to.
@@ -57,9 +60,11 @@ public partial class PanelView : ContentView
         foreach (var ms in again)
             Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ms), () =>
             {
-                if (ReferenceEquals(Pages, pages) && latest == index && (!animate || Carousel.Position == index)) Snap();
+                if (ReferenceEquals(Pages, pages) && latest == index && (!animate || OnTheWay(Carousel.Position))) Snap();
             });
         latest = index;
+
+        bool OnTheWay(int at) => at >= Math.Min(from, index) && at <= Math.Max(from, index);
 
         void Go()
         {

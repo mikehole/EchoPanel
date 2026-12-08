@@ -137,6 +137,11 @@ public sealed class TileCatalogTests : IDisposable
         var catalog = new TileCatalog().AddWidget("Lamp", out var lamp).AddAction("Movie night", out var movie);
         catalog = catalog.Replace(catalog.FindWidget(lamp)! with { EntityId = "light.lamp", Tap = WidgetTap.RunAction, ActionId = movie });
         catalog = catalog.Replace(catalog.FindAction(movie)! with { Service = "scene.turn_on", EntityId = "scene.movie_night" });
+        catalog = catalog.AddShortcut("Spotify", out var spotify);
+        catalog = catalog.Replace(catalog.FindShortcut(spotify)! with
+        {
+            Target = Pc.PcApps.TargetOf("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), SwitchTo = true, Icon = "app:0123456789abcdef",
+        });
 
         var store = new TileCatalogStore(Path.Combine(dir, "tiles.json"));
         Assert.Null(store.Load());
@@ -144,6 +149,7 @@ public sealed class TileCatalogTests : IDisposable
         var loaded = store.Load()!;
         Assert.Equal(catalog.Widgets, loaded.Widgets);
         Assert.Equal(catalog.Actions, loaded.Actions);
+        Assert.Equal(catalog.Shortcuts, loaded.Shortcuts);
     }
 
     [Fact]

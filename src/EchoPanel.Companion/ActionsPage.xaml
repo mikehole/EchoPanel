@@ -84,11 +84,16 @@
                             <Button x:Name="DoesScript" Text="Run a script" Clicked="OnDoesScript" />
                             <Button x:Name="DoesKeys" Text="Press keys" Clicked="OnDoesKeys" />
                         </HorizontalStackLayout>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MaximumWidthRequest="620" HorizontalOptions="Fill" Margin="0,4,0,0">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaximumWidthRequest="720" HorizontalOptions="Fill" Margin="0,4,0,0">
                             <Entry x:Name="TargetEntry" TextChanged="OnTargetChanged" />
-                            <Button x:Name="BrowseButton" Grid.Column="1" Text="Browse…" Clicked="OnBrowse" />
+                            <Button x:Name="AppButton" Grid.Column="1" Text="Choose an app…" Clicked="OnChooseApp" />
+                            <Button x:Name="BrowseButton" Grid.Column="2" Text="Browse…" Clicked="OnBrowse" />
                         </Grid>
                         <Label x:Name="TargetNote" Style="{StaticResource Caption}" MaximumWidthRequest="620" HorizontalOptions="Start" />
+                        <HorizontalStackLayout x:Name="SwitchRow" Spacing="4">
+                            <CheckBox x:Name="SwitchBox" CheckedChanged="OnSwitchChanged" Color="{x:Static ui:Theme.Teal}" />
+                            <Label Text="Switch to it if it's already open" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
                         <HorizontalStackLayout Spacing="4">
                             <CheckBox x:Name="AskBox" CheckedChanged="OnAskChanged" Color="{x:Static ui:Theme.Teal}" />
                             <Label Text="Ask on the Show first" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />

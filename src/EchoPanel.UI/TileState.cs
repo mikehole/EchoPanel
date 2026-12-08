@@ -178,7 +178,7 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
 {
     PageDefinition definition = definition;
 
-    /// <summary>Replaced in place by the designer when only the title changes.</summary>
+    /// <summary>Replaced in place by the designer when the page's style is the same.</summary>
     public PageDefinition Definition
     {
         get => definition;
@@ -202,7 +202,20 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
 
     /// <summary>The first page, which the others' home button goes back to.</summary>
     public bool IsFirst { get; init; }
-    public IReadOnlyList<TileState> Tiles { get; } = tiles;
+
+    IReadOnlyList<TileState> tiles = tiles;
+
+    /// <summary>Replaced in place by the designer when only the tiles change, so the carousel stays where it is.</summary>
+    public IReadOnlyList<TileState> Tiles
+    {
+        get => tiles;
+        set
+        {
+            if (ReferenceEquals(tiles, value)) return;
+            tiles = value;
+            PropertyChanged?.Invoke(this, new(nameof(Tiles)));
+        }
+    }
 
     /// <summary>The pages of a layout, ready to draw; <paramref name="initiallyOn"/> names tiles to show lit.</summary>
     public static IReadOnlyList<PageState> From(PanelLayout layout, IReadOnlySet<string>? initiallyOn = null) =>

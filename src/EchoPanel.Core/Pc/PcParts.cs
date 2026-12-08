@@ -122,6 +122,12 @@ public sealed record ShortcutDefinition
     /// <summary>The Show asks before doing it, as it does before leaving a meeting.</summary>
     public bool Ask { get; init; }
 
+    /// <summary>
+    /// For <see cref="ShortcutKind.Open"/>: when the app is already open, its window is brought to the
+    /// front instead of the app being started again.
+    /// </summary>
+    public bool SwitchTo { get; init; }
+
     public string Icon { get; init; } = "rocket-launch";
     public string Accent { get; init; } = Accents.Pink;
 
@@ -138,4 +144,22 @@ public sealed record ShortcutDefinition
         if (Does == ShortcutKind.Keys && KeyCombo.Parse(Target, out var problem) is null) return problem;
         return null;
     }
+}
+
+/// <summary>
+/// The apps Windows lists in Start, Store apps among them, as a shortcut opens them: through the shell's
+/// Applications folder by the app's id (its AppUserModelID), exactly as Start does, arguments and all.
+/// </summary>
+public static class PcApps
+{
+    public const string Prefix = @"shell:AppsFolder\";
+
+    /// <summary>What a shortcut opens for the app with <paramref name="appId"/>.</summary>
+    public static string TargetOf(string appId) => Prefix + appId;
+
+    /// <summary>The app id a shortcut's target opens, or null when it opens something else.</summary>
+    public static string? IdOf(string? target) =>
+        target is not null && target.Length > Prefix.Length && target.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)
+            ? target[Prefix.Length..]
+            : null;
 }

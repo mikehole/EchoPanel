@@ -120,6 +120,7 @@ public partial class LayoutPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        IconChoices.AppsOnPc(Dispatcher);   // so a shortcut that opens an app can say which
         ShowPcReadings();
         pcTimer.Start();
         if (Requested is not { } id) return;
@@ -273,13 +274,39 @@ public partial class LayoutPage : ContentPage
 
     IReadOnlySet<string> LitTiles() => ShowOn.IsChecked ? layout.Ids().ToHashSet() : new HashSet<string>();
 
+    /// <summary>
+    /// Draws the layout in the preview. When the pages are the same ones, in the same order and
+    /// styles, as an edit to a tile or a title leaves them, they are updated where they are: replacing
+    /// the carousel's pages sends it back to the first page and then slides it on to this one again,
+    /// on every change.
+    /// </summary>
     void RebuildPreview()
     {
-        rebuilding = true;
-        Preview.Pages = PageState.From(layout with
+        var pages = PageState.From(layout with
         {
             Pages = layout.Pages.Select(p => p with { Tiles = p.Tiles.Select(Drawn).ToList() }).ToList(),
         }, LitTiles());
+        if (Preview.Pages is { } shown && shown.Count == pages.Count
+            && shown.Zip(pages).All(x => x.First.Definition.Id == x.Second.Definition.Id && x.First.Definition.Style == x.Second.Definition.Style))
+        {
+            for (var i = 0; i < pages.Count; i++)
+            {
+                shown[i].Definition = pages[i].Definition;
+                shown[i].Tiles = pages[i].Tiles;
+            }
+            if (Preview.CurrentPage != pageIndex)
+            {
+                rebuilding = true;
+                Preview.ShowPage(pageIndex, animate: false);
+                Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(900), () => rebuilding = false);
+            }
+            ShowPcReadings();
+            if (PreviewTile is { } kept) kept.IsSelected = true;
+            return;
+        }
+
+        rebuilding = true;
+        Preview.Pages = pages;
         Preview.ShowPage(pageIndex, animate: false);
         ShowPcReadings();
         if (PreviewTile is { } tile) tile.IsSelected = true;
@@ -565,7 +592,7 @@ public partial class LayoutPage : ContentPage
     {
         ShortcutKind.Keys => $"presses {s.Target}",
         ShortcutKind.Script => $"runs {Path.GetFileName(s.Target)}",
-        _ => $"opens {s.Target}",
+        _ => $"opens {IconChoices.Describe(s.Target)}",
     };
 
     void OnTileUsesChanged(object? sender, EventArgs e)

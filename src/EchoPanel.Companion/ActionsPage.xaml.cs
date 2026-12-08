@@ -65,6 +65,7 @@ public partial class ActionsPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        IconChoices.AppsOnPc(Dispatcher);   // so a shortcut that opens an app can say which
         if (Requested is { } id && Catalog.Contains(id)) Reveal(id);
         Requested = null;
         RefreshTree();
@@ -185,7 +186,7 @@ public partial class ActionsPage : ContentPage
     {
         ShortcutKind.Keys => $"Presses {KeyCombo.Parse(x.Target, out _)?.Text ?? x.Target}",
         ShortcutKind.Script => $"Runs {Path.GetFileName(x.Target)}",
-        _ => $"Opens {x.Target}",
+        _ => $"Opens {IconChoices.Describe(x.Target)}",
     };
 
     static IconView Glyph(string icon, Color colour, double size = 18) => new()
@@ -524,9 +525,11 @@ public partial class ActionsPage : ContentPage
             _ => "An app, file, folder or web address: notepad, C:\\Notes\\todo.txt, https://…",
         };
         BrowseButton.IsVisible = shortcut.Does != ShortcutKind.Keys;
+        AppButton.IsVisible = SwitchRow.IsVisible = shortcut.Does == ShortcutKind.Open;
         populating = true;
         if (!TargetEntry.IsFocused && TargetEntry.Text != (shortcut.Target ?? "")) TargetEntry.Text = shortcut.Target ?? "";
         AskBox.IsChecked = shortcut.Ask;
+        SwitchBox.IsChecked = shortcut.SwitchTo;
         populating = false;
         ShowTargetNote(shortcut);
         TestButton.IsVisible = true;
@@ -542,6 +545,8 @@ public partial class ActionsPage : ContentPage
                 $"Presses {combo.Text} in whatever app is in front on the PC. Windows keeps a few to itself, such as Win+L and Ctrl+Alt+Del: use Lock PC for that.",
             ShortcutKind.Keys => "Modifiers are Ctrl, Alt, Shift and Win; write + as Plus.",
             ShortcutKind.Script => "PowerShell runs a .ps1, hidden; anything else opens as Windows would open it. Anyone with a paired Show can start it, so it asks first unless you untick that.",
+            _ when PcApps.IdOf(shortcut.Target) is not null && IconChoices.AppName(shortcut.Target) is { } app =>
+                $"Opens {app} as Start does. It stays on this PC: the Show only asks the PC to do it.",
             _ => "Opens as Windows would on a double-click. It stays on this PC: the Show only asks the PC to do it.",
         };
         TargetNote.TextColor = problem is null ? Theme.TextSecondary : Theme.Coral;
@@ -582,6 +587,29 @@ public partial class ActionsPage : ContentPage
         TargetEntry.Text = path;
         populating = false;
         RefreshEditor();
+    }
+
+    /// <summary>
+    /// One of the apps Start lists becomes what the shortcut opens: named after it while the shortcut
+    /// still has its first name, given its icon while it still has a default one, and switching to it
+    /// when it is already open.
+    /// </summary>
+    async void OnChooseApp(object? sender, EventArgs e)
+    {
+        if (Shortcut is not { } x || await AppPopup.Choose(this, $"An app for “{x.Name}” to open") is not { } app || Shortcut is not { } now) return;
+        var named = now.Name.StartsWith("New ", StringComparison.Ordinal) ? app.Name : now.Name;
+        var icon = now.Icon is "rocket-launch" or "open-in-new" ? IconChoices.Keep(app.Icon) : now.Icon;
+        Change(Catalog.Replace(now with { Target = app.Target, Name = named, Icon = icon, SwitchTo = true }));
+        populating = true;
+        TargetEntry.Text = app.Target;
+        populating = false;
+        RefreshEditor();
+    }
+
+    void OnSwitchChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (populating || Shortcut is not { } x || x.SwitchTo == e.Value) return;
+        Change(Catalog.Replace(x with { SwitchTo = e.Value }));
     }
 
     void OnAskChanged(object? sender, CheckedChangedEventArgs e)

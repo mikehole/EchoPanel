@@ -98,6 +98,7 @@ public sealed class PcControl : IDisposable
                     else Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(target)! })?.Dispose();
                     return null;
                 default:
+                    if (shortcut.SwitchTo && AppWindows.SwitchTo(target)) return null;
                     Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
                     return null;
             }
