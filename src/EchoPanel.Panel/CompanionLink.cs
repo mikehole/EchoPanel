@@ -17,7 +17,7 @@ public sealed class CompanionLink
     const string CompanionIdKey = "link.companionId";
     const string CompanionNameKey = "link.companionName";
     const string TokenKey = "link.token";
-    const string PanelName = "Echo Show";
+    const string SettingsKey = "link.settings";
 
     readonly CompanionFinder finder = new();
     readonly CompanionClient client = new(new HttpClient(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(5) })
@@ -39,6 +39,23 @@ public sealed class CompanionLink
     public event Action? Changed;
 
     public event Action<PanelLayout>? LayoutReceived;
+    public event Action<PanelSettings>? SettingsReceived;
+
+    /// <summary>The settings the companion last sent, kept so the Show starts with them when the PC is off.</summary>
+    public static PanelSettings Settings
+    {
+        get
+        {
+            try
+            {
+                return Preferences.Get(SettingsKey, null) is { } json
+                    ? (System.Text.Json.JsonSerializer.Deserialize<PanelSettings>(json, LayoutJson.Options) ?? new()).Normalised()
+                    : new PanelSettings();
+            }
+            catch (System.Text.Json.JsonException) { return new PanelSettings(); }
+        }
+        private set => Preferences.Set(SettingsKey, System.Text.Json.JsonSerializer.Serialize(value, LayoutJson.Options));
+    }
 
     static string PanelId
     {
@@ -73,7 +90,7 @@ public sealed class CompanionLink
 
         try
         {
-            var started = await client.StartPairing(companion.Address, new PairRequest { PanelId = PanelId, Name = PanelName }, cts.Token);
+            var started = await client.StartPairing(companion.Address, new PairRequest { PanelId = PanelId, Name = Settings.Name }, cts.Token);
             Code = started.Code;
             Changed?.Invoke();
 
@@ -143,11 +160,20 @@ public sealed class CompanionLink
 
                 try
                 {
-                    await foreach (var layout in client.Follow(companion.Address, Preferences.Get(TokenKey, "")!))
+                    await foreach (var update in client.Follow(companion.Address, Preferences.Get(TokenKey, "")!))
                     {
                         failures = 0;
                         SetConnected(true);
-                        LayoutReceived?.Invoke(layout);
+                        switch (update)
+                        {
+                            case LayoutUpdate { Layout: var layout }:
+                                LayoutReceived?.Invoke(layout);
+                                break;
+                            case SettingsUpdate { Settings: var settings }:
+                                Settings = settings;
+                                SettingsReceived?.Invoke(settings);
+                                break;
+                        }
                     }
                 }
                 catch (NotPairedException)

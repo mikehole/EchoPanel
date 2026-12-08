@@ -33,12 +33,18 @@ public sealed class PairingRequest
     public void Refuse() => server.Decide(RequestId, approve: false);
 }
 
-/// <summary>A paired panel and whether it is following the layout now.</summary>
-public sealed record PanelInfo(string Id, string Name, bool Connected, string? Address);
+/// <summary>
+/// A paired panel, its settings, and whether it is following the layout now. <paramref name="LastSeen"/>
+/// is when it last went away, if it has been connected since the server started.
+/// </summary>
+public sealed record PanelInfo(string Id, PanelSettings Settings, bool Connected, string? Address, DateTimeOffset? LastSeen = null)
+{
+    public string Name => Settings.Name;
+}
 
 /// <summary>
-/// The companion's side of the link: pairing, and the layout as a server-sent event stream to each
-/// paired panel. A small HTTP/1.1 server of its own on a TcpListener, so it needs nothing beyond
+/// The companion's side of the link: pairing, and each paired panel's settings and layout as a
+/// server-sent event stream. A small HTTP/1.1 server of its own on a TcpListener, so it needs nothing beyond
 /// .NET and no URL reservation on Windows. Events are raised on the thread pool.
 /// </summary>
 public sealed class CompanionServer : IAsyncDisposable
@@ -54,18 +60,24 @@ public sealed class CompanionServer : IAsyncDisposable
     readonly Lock gate = new();
     readonly Dictionary<string, Pending> pending = new(StringComparer.Ordinal);
     readonly List<Follower> followers = [];
+    readonly Dictionary<string, DateTimeOffset> lastSeen = new(StringComparer.Ordinal);
 
     CompanionState state;
-    string layoutJson;
+    LayoutLibrary library;
+    Dictionary<string, string> layoutJson;   // by layout id
 
-    public CompanionServer(CompanionStateStore store, PanelLayout layout, int port = PanelLink.Port, TimeProvider? time = null)
+    public CompanionServer(CompanionStateStore store, LayoutLibrary layouts, int port = PanelLink.Port, TimeProvider? time = null)
     {
         this.store = store;
         this.time = time ?? TimeProvider.System;
         state = store.Load();
-        layoutJson = LayoutJson.Serialize(layout);
+        library = layouts.Normalised();
+        layoutJson = Serialize(library);
         listener = new TcpListener(IPAddress.Any, port);
     }
+
+    static Dictionary<string, string> Serialize(LayoutLibrary library) =>
+        library.Layouts.ToDictionary(l => l.Id, l => LayoutJson.Serialize(l.Layout), StringComparer.Ordinal);
 
     public string CompanionId => state.CompanionId;
     public string Name { get; init; } = Environment.MachineName;
@@ -84,8 +96,8 @@ public sealed class CompanionServer : IAsyncDisposable
             lock (gate)
                 return state.Panels
                     .Select(p => followers.FirstOrDefault(f => f.PanelId == p.Id) is { } f
-                        ? new PanelInfo(p.Id, p.Name, true, f.Address)
-                        : new PanelInfo(p.Id, p.Name, false, null))
+                        ? new PanelInfo(p.Id, p.EffectiveSettings, true, f.Address)
+                        : new PanelInfo(p.Id, p.EffectiveSettings, false, null, lastSeen.TryGetValue(p.Id, out var seen) ? seen : null))
                     .ToList();
         }
     }
@@ -96,17 +108,80 @@ public sealed class CompanionServer : IAsyncDisposable
         _ = AcceptLoop();
     }
 
-    /// <summary>Sends a layout to every panel following, and to each that connects later.</summary>
-    public void Publish(PanelLayout layout)
+    /// <summary>
+    /// Takes the companion's layouts as they are now. Each panel following is sent its own layout if
+    /// that changed, and each that connects later gets it. A panel stays on its layout until it is
+    /// moved: one that never chose is kept on the default it had, so making another layout the
+    /// default changes only new panels, and one whose layout was deleted moves to the default.
+    /// </summary>
+    public void Publish(LayoutLibrary layouts)
     {
-        var json = LayoutJson.Serialize(layout);
-        var frame = SseParser.Frame(PanelLink.LayoutEvent, json);
+        bool moved;
         lock (gate)
         {
-            layoutJson = json;
-            foreach (var f in followers) f.Out.Writer.TryWrite(frame);
+            var before = library;
+            library = layouts.Normalised();
+            layoutJson = Serialize(library);
+
+            string Kept(PairedPanel p) => p.Settings?.LayoutId switch
+            {
+                { } id when library.Find(id) is not null => id,
+                null when library.Find(before.DefaultId) is not null => before.DefaultId,
+                _ => library.DefaultId,
+            };
+            moved = state.Panels.Any(p => Kept(p) != p.Settings?.LayoutId);
+            if (moved)
+            {
+                state = state with
+                {
+                    Panels = state.Panels
+                        .Select(p => Kept(p) is var id && id != p.Settings?.LayoutId ? p with { Settings = p.EffectiveSettings with { LayoutId = id } } : p)
+                        .ToList(),
+                };
+                store.Save(state);
+            }
+            // Only the layout is sent: which one a panel is on is the companion's business, not the panel's.
+            foreach (var f in followers) SendLayout(f);
         }
+        if (moved) PanelsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    PanelSettings SettingsOf(string panelId) =>
+        state.Panels.FirstOrDefault(p => p.Id == panelId)?.EffectiveSettings ?? new PanelSettings();
+
+    /// <summary>Queues a panel's layout unless it already has it. Called holding the gate.</summary>
+    void SendLayout(Follower follower, bool always = false)
+    {
+        var json = layoutJson[library.For(SettingsOf(follower.PanelId).LayoutId).Id];
+        if (!always && follower.SentLayout == json) return;
+        follower.SentLayout = json;
+        follower.PostLayout(SseParser.Frame(PanelLink.LayoutEvent, json));
+    }
+
+    /// <summary>Changes one panel's settings, saves them, and sends them to it if it is connected.</summary>
+    /// <returns>The settings as stored: in range, whatever was asked for.</returns>
+    public PanelSettings UpdateSettings(string panelId, PanelSettings settings)
+    {
+        settings = settings.Normalised();
+        lock (gate)
+        {
+            if (state.Panels.FirstOrDefault(p => p.Id == panelId) is not { } panel) return settings;
+            if (panel.Settings == settings) return settings;
+            state = state with { Panels = state.Panels.Select(p => p.Id == panelId ? p with { Settings = settings } : p).ToList() };
+            store.Save(state);
+            var frame = SettingsFrame(settings);
+            foreach (var f in followers.Where(f => f.PanelId == panelId))
+            {
+                f.PostSettings(frame);
+                SendLayout(f); // it may have been moved to another layout
+            }
+        }
+        PanelsChanged?.Invoke(this, EventArgs.Empty);
+        return settings;
+    }
+
+    static string SettingsFrame(PanelSettings settings) =>
+        SseParser.Frame(PanelLink.SettingsEvent, JsonSerializer.Serialize(settings, LayoutJson.Options));
 
     /// <summary>Unpairs a panel: its token stops working and its stream is closed, so it asks to pair again.</summary>
     public void Forget(string panelId)
@@ -128,7 +203,9 @@ public sealed class CompanionServer : IAsyncDisposable
             if (!approve) { p.Status = PairStatus.Refused; return; }
 
             p.Token = Tokens.New();
-            var panel = new PairedPanel { Id = p.PanelId, Name = p.Name, TokenHash = Tokens.Hash(p.Token), PairedAt = time.GetUtcNow() };
+            // Pairing again keeps the panel's settings.
+            var settings = state.Panels.FirstOrDefault(x => x.Id == p.PanelId)?.Settings;
+            var panel = new PairedPanel { Id = p.PanelId, Name = p.Name, TokenHash = Tokens.Hash(p.Token), PairedAt = time.GetUtcNow(), Settings = settings };
             state = state with { Panels = state.Panels.Where(x => x.Id != p.PanelId).Append(panel).ToList() };
             store.Save(state);
             p.Status = PairStatus.Approved;
@@ -290,7 +367,9 @@ public sealed class CompanionServer : IAsyncDisposable
         lock (gate)
         {
             followers.Add(follower);
-            follower.Out.Writer.TryWrite(SseParser.Frame(PanelLink.LayoutEvent, layoutJson));
+            // Settings first, so the panel draws the layout with its own name, clock and brightness.
+            follower.PostSettings(SettingsFrame(SettingsOf(panel.Id)));
+            SendLayout(follower, always: true);
         }
         PanelsChanged?.Invoke(this, EventArgs.Empty);
 
@@ -299,20 +378,25 @@ public sealed class CompanionServer : IAsyncDisposable
             var token = follower.Cancel.Token;
             while (true)
             {
-                string frame;
+                string frames;
                 using (var wait = CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
                     wait.CancelAfter(PanelLink.Ping);
-                    try { frame = await follower.Out.Reader.ReadAsync(wait.Token); }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { frame = SseParser.PingFrame; }
+                    try { await follower.Wake.Reader.ReadAsync(wait.Token); frames = follower.Take(); }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { frames = SseParser.PingFrame; }
                 }
-                await stream.WriteAsync(Encoding.UTF8.GetBytes(frame), token);
+                if (frames.Length == 0) continue;
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(frames), token);
                 await stream.FlushAsync(token);
             }
         }
         finally
         {
-            lock (gate) followers.Remove(follower);
+            lock (gate)
+            {
+                followers.Remove(follower);
+                lastSeen[follower.PanelId] = time.GetUtcNow();
+            }
             PanelsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -380,15 +464,38 @@ public sealed class CompanionServer : IAsyncDisposable
         public string? Token { get; set; }
     }
 
+    /// <summary>
+    /// A panel following the stream. It holds the newest settings and the newest layout not yet
+    /// sent, one of each: a panel that has fallen behind needs only the latest of either, and a
+    /// burst of layout changes can never push out a change of settings.
+    /// </summary>
     sealed class Follower(string panelId, string address, CancellationTokenSource cancel) : IDisposable
     {
+        readonly Lock gate = new();
+        string? settings, layout;
+
         public string PanelId { get; } = panelId;
         public string Address { get; } = address;
         public CancellationTokenSource Cancel { get; } = cancel;
 
-        // Only the newest layout matters to a panel that has fallen behind.
-        public Channel<string> Out { get; } = Channel.CreateBounded<string>(
-            new BoundedChannelOptions(4) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true });
+        /// <summary>The layout JSON last queued for it; read and written holding the server's gate.</summary>
+        public string? SentLayout { get; set; }
+        public Channel<bool> Wake { get; } = Channel.CreateBounded<bool>(
+            new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+
+        public void PostSettings(string frame) { lock (gate) settings = frame; Wake.Writer.TryWrite(true); }
+        public void PostLayout(string frame) { lock (gate) layout = frame; Wake.Writer.TryWrite(true); }
+
+        /// <summary>What is waiting, settings first.</summary>
+        public string Take()
+        {
+            lock (gate)
+            {
+                var frames = (settings ?? "") + (layout ?? "");
+                settings = layout = null;
+                return frames;
+            }
+        }
 
         public void Dispose() => Cancel.Dispose();
     }

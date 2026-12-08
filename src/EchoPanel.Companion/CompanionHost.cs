@@ -1,0 +1,158 @@
+using System.Net.Sockets;
+using EchoPanel.Core;
+using EchoPanel.Core.Link;
+
+namespace EchoPanel.Companion;
+
+/// <summary>
+/// What the companion's screens share: the layouts and their file, and the link to the panels (the
+/// server, and the mDNS announcement on Windows). One for the life of the app.
+/// </summary>
+public sealed class CompanionHost
+{
+    public static CompanionHost Instance { get; } = new();
+
+    readonly LayoutLibraryStore layoutStore = LayoutLibraryStore.Default();
+#if WINDOWS
+    Platforms.Windows.MdnsAdvertiser? advertiser;
+#endif
+
+    CompanionHost()
+    {
+        Layouts = LoadLayouts();
+        if (layoutStore.ExistingPath is { } file) LastSaved = File.GetLastWriteTime(file);
+    }
+
+    public LayoutLibrary Layouts { get; private set; }
+
+    /// <summary>What happened when the layouts were loaded, for the designer's status line.</summary>
+    public string LoadMessage { get; private set; } = "";
+
+    /// <summary>Null when the link couldn't start; <see cref="LinkProblem"/> says why.</summary>
+    public CompanionServer? Server { get; private set; }
+
+    public string? LinkProblem { get; private set; }
+
+    /// <summary>When the layouts were last saved, by this run or an earlier one.</summary>
+    public DateTime? LastSaved { get; private set; }
+
+    /// <summary>The layouts were saved: one was edited, added, renamed or deleted. Raised on the main thread.</summary>
+    public event EventHandler? LayoutSaved;
+
+    /// <summary>A panel asked to pair. Raised on the main thread.</summary>
+    public event EventHandler<PairingRequest>? PairingRequested;
+
+    /// <summary>A panel was paired, forgotten or changed, or connected or went away. Raised on the main thread.</summary>
+    public event EventHandler? PanelsChanged;
+
+    LayoutLibrary LoadLayouts()
+    {
+        var file = layoutStore.ExistingPath;
+        try
+        {
+            if (layoutStore.Load() is { } saved)
+            {
+                LoadMessage = file == layoutStore.LegacyPath
+                    ? $"The layout from {file} is now “{saved.Default.Name}”."
+                    : $"Layouts from {file}";
+                return saved;
+            }
+            LoadMessage = "No layout saved yet: starting from the sample.";
+        }
+        catch (LayoutException e) when (file is not null)
+        {
+            // Keep the file that couldn't be read rather than saving over it.
+            var aside = Path.ChangeExtension(file, ".unreadable.json");
+            File.Move(file, aside, overwrite: true);
+            LoadMessage = $"{e.Message} It was kept as {aside}; starting from the sample.";
+        }
+        return LayoutLibrary.Of(SampleLayout.Create());
+    }
+
+    public void Start(IDispatcher dispatcher)
+    {
+        var states = CompanionStateStore.Default();
+        try
+        {
+            Server = new CompanionServer(states, Layouts);
+        }
+        catch (LayoutException e)
+        {
+            // An unreadable state file is kept aside; panels paired with it will need pairing again.
+            File.Move(states.Path, Path.ChangeExtension(states.Path, ".unreadable.json"), overwrite: true);
+            LinkProblem = $"{e.Message} Panels will need pairing again.";
+            Server = new CompanionServer(states, Layouts);
+        }
+
+        Server.PairingRequested += (_, request) => dispatcher.Dispatch(() => PairingRequested?.Invoke(this, request));
+        Server.PanelsChanged += (_, _) => dispatcher.Dispatch(() =>
+        {
+            ShowFirstPanel();
+            PanelsChanged?.Invoke(this, EventArgs.Empty);
+        });
+        ShowFirstPanel();
+        try
+        {
+            Server.Start();
+        }
+        catch (SocketException e)
+        {
+            LinkProblem = $"Can't take port {PanelLink.Port} for the panels: {e.Message}";
+            Server = null;
+            return;
+        }
+
+#if WINDOWS
+        advertiser = new Platforms.Windows.MdnsAdvertiser(Server.CompanionId, Server.Name, Server.Port);
+        advertiser.Start();
+        LinkProblem ??= advertiser.Problem;
+#endif
+    }
+
+    /// <summary>The previews draw the first paired Show's name and clock, as that Show would.</summary>
+    void ShowFirstPanel()
+    {
+        if (Server?.Panels.FirstOrDefault() is not { } panel) return;
+        EchoPanel.UI.PanelName.Instance.Text = panel.Name;
+        EchoPanel.UI.Clock.Instance.Use24Hour = panel.Settings.Clock24Hour;
+    }
+
+    public void Stop()
+    {
+#if WINDOWS
+        advertiser?.Dispose();
+#endif
+        _ = Server?.DisposeAsync().AsTask();
+    }
+
+    /// <summary>The Shows that use a layout: those that chose it, and, for the default, those that chose none.</summary>
+    public IReadOnlyList<PanelInfo> ShowsUsing(string layoutId) =>
+        (Server?.Panels ?? []).Where(p => Layouts.For(p.Settings.LayoutId).Id == layoutId).ToList();
+
+    /// <summary>Saves the layouts and sends each connected Show its own if it changed.</summary>
+    /// <param name="edited">The layout just edited, for the status line; null for a change to the set itself.</param>
+    /// <returns>A status line saying what happened.</returns>
+    public string Save(LayoutLibrary layouts, string? edited = null)
+    {
+        Layouts = layouts.Normalised();
+        Server?.Publish(Layouts);
+        string sent = "";
+        if (edited is not null)
+        {
+            var connected = ShowsUsing(edited).Count(p => p.Connected);
+            sent = connected switch { 0 => "", 1 => " · sent to 1 Show", _ => $" · sent to {connected} Shows" };
+        }
+        try
+        {
+            layoutStore.Save(Layouts);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"Couldn't save {layoutStore.Path}: {e.Message}";
+        }
+        LastSaved = DateTime.Now;
+        LayoutSaved?.Invoke(this, EventArgs.Empty);
+        IReadOnlyList<string> problems = edited is null ? [] : LayoutRules.Problems(Layouts.For(edited).Layout);
+        return problems.Count == 0 ? $"Saved {DateTime.Now:HH:mm:ss}{sent}" : $"Saved{sent}, but: {string.Join(" ", problems)}";
+    }
+}

@@ -12,7 +12,10 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        Apply(CompanionLink.Settings);
         Draw(LoadCached());
+        // Night dimming starts and ends on the clock, not on a message.
+        Dispatcher.StartTimer(TimeSpan.FromSeconds(30), () => { ApplyBrightness(); return true; });
 
         link.LayoutReceived += layout =>
         {
@@ -20,8 +23,36 @@ public partial class MainPage : ContentPage
             try { cache.Save(layout); }
             catch (IOException) { /* drawn anyway; cached next time */ }
         };
+        link.SettingsReceived += Apply;
         link.Changed += RefreshPairing;
         link.Start();
+    }
+
+    PanelSettings settings = new();
+
+    void Apply(PanelSettings next)
+    {
+        settings = next;
+        PanelName.Instance.Text = next.Name;
+        Clock.Instance.Use24Hour = next.Clock24Hour;
+        Panel.ReturnHomeAfter = next.ReturnHomeAfter;
+        ApplyBrightness();
+    }
+
+    void ApplyBrightness()
+    {
+        // The activity's own brightness: no system setting is changed, and none needs a permission.
+        if (Platform.CurrentActivity?.Window is not { } window || window.Attributes is not { } attributes) return;
+        var level = settings.BrightnessAt(TimeOnly.FromDateTime(DateTime.Now)) / 100f;
+        if (Math.Abs(attributes.ScreenBrightness - level) < 0.001f) return;
+        attributes.ScreenBrightness = level;
+        window.Attributes = attributes;
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        ApplyBrightness(); // the activity may not have existed when the settings were first applied
     }
 
     PanelLayout? LoadCached()

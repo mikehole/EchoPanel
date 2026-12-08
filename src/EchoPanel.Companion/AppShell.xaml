@@ -3,12 +3,43 @@
     x:Class="EchoPanel.Companion.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
     xmlns:local="clr-namespace:EchoPanel.Companion"
-    Title="EchoPanel.Companion">
+    Title="EchoPanel Companion"
+    FlyoutBehavior="Locked"
+    FlyoutWidth="150"
+    FlyoutBackgroundColor="#101418">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <!-- One screen per job, chosen from the bar down the left. -->
+    <Shell.ItemTemplate>
+        <DataTemplate x:DataType="BaseShellItem">
+            <Grid ColumnDefinitions="40,*" HeightRequest="44" Padding="8,0">
+                <Image Source="{Binding FlyoutIcon}" HeightRequest="20" WidthRequest="20" VerticalOptions="Center" />
+                <Label Grid.Column="1" Text="{Binding Title}" FontSize="14" VerticalOptions="Center"
+                       TextColor="{x:Static ui:Theme.Text}" />
+            </Grid>
+        </DataTemplate>
+    </Shell.ItemTemplate>
+
+    <FlyoutItem Title="Home" Route="home">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="MDI" Glyph="{ui:Icon home-outline}" Color="{x:Static ui:Theme.Text}" Size="20" />
+        </FlyoutItem.Icon>
+        <ShellContent ContentTemplate="{DataTemplate local:HomePage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Layout" Route="layout">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="MDI" Glyph="{ui:Icon view-dashboard-edit-outline}" Color="{x:Static ui:Theme.Text}" Size="20" />
+        </FlyoutItem.Icon>
+        <ShellContent ContentTemplate="{DataTemplate local:LayoutPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Panels" Route="panels">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="MDI" Glyph="{ui:Icon tablet-dashboard}" Color="{x:Static ui:Theme.Text}" Size="20" />
+        </FlyoutItem.Icon>
+        <ShellContent ContentTemplate="{DataTemplate local:PanelsPage}" />
+    </FlyoutItem>
 
 </Shell>

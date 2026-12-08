@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
+             x:Class="EchoPanel.Companion.HomePage"
+             Title="Home"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#16191D">
+
+    <ContentPage.Resources>
+        <Style x:Key="Heading" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+        </Style>
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.TextSecondary}" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="14,4" />
+            <Setter Property="MinimumHeightRequest" Value="32" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BackgroundColor" Value="#262D35" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+            <Setter Property="HorizontalOptions" Value="Start" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- One look: is every Show connected, which layout each draws, and does anything need fixing.
+         The work itself is done in Layout and Panels. -->
+    <Grid x:Name="Root">
+        <ScrollView>
+            <VerticalStackLayout Padding="28,24" Spacing="36" MaximumWidthRequest="980" HorizontalOptions="Start">
+
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Your Shows" Style="{StaticResource Heading}" />
+                    <FlexLayout x:Name="ShowCards" Wrap="Wrap" JustifyContent="Start" AlignItems="Start" />
+                    <Label x:Name="NoShows" Style="{StaticResource Caption}" IsVisible="False"
+                           Text="No Show is paired yet. On the Show, choose this PC from its list, then approve the code here." />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Layouts" Style="{StaticResource Heading}" />
+                    <Label x:Name="SavedLine" Style="{StaticResource Caption}" />
+                    <!-- One row per layout: a preview drawn by the panel's own views, and who uses it. -->
+                    <VerticalStackLayout x:Name="LayoutRows" Spacing="16" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Connection" Style="{StaticResource Heading}" />
+                    <Label x:Name="Listening" FontSize="14" TextColor="{x:Static ui:Theme.Text}" />
+                    <Label x:Name="Problem" FontSize="13" TextColor="{x:Static ui:Theme.Coral}" IsVisible="False" />
+                    <Label x:Name="FindHint" Style="{StaticResource Caption}"
+                           Text="Shows on this network can find this PC and ask to pair." />
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

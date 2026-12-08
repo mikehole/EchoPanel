@@ -3,8 +3,8 @@ using H.NotifyIcon;
 namespace EchoPanel.Companion.Platforms.Windows;
 
 /// <summary>
-/// The tray icon: a left click shows or hides the designer, the right-click menu has the same and
-/// Quit. H.NotifyIcon's TaskbarIcon has to sit in the page's visual tree, so the page adds it.
+/// The tray icon: a left click shows or hides the window, the right-click menu has the same and
+/// Quit. H.NotifyIcon's TaskbarIcon has to sit in the page's visual tree, so the first page (Home) adds it.
 /// </summary>
 public static class TrayIcon
 {
@@ -17,7 +17,7 @@ public static class TrayIcon
 
         var menu = new MenuFlyout
         {
-            new MenuFlyoutItem { Text = "Show or hide designer", Command = showHide },
+            new MenuFlyoutItem { Text = "Show or hide EchoPanel Companion", Command = showHide },
             new MenuFlyoutSeparator(),
             new MenuFlyoutItem { Text = "Quit EchoPanel Companion", Command = quit },
         };
@@ -40,7 +40,7 @@ public static class TrayIcon
         return icon;
     }
 
-    /// <summary>Brings the designer up if it is hidden, for something that needs the person at the PC.</summary>
+    /// <summary>Brings the window up if it is hidden, for something that needs the person at the PC.</summary>
     public static void ShowWindow()
     {
         if (windowVisible) return;

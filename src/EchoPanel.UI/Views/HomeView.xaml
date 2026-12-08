@@ -14,7 +14,7 @@
             <HorizontalStackLayout Spacing="8">
                 <Label Text="{local:Icon wifi}" FontFamily="MDI" FontSize="16"
                        TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
-                <Label Text="Living room" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+                <Label Text="{Binding Text, Source={x:Static local:PanelName.Instance}, x:DataType=local:PanelName}" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
             </HorizontalStackLayout>
 
             <VerticalStackLayout Grid.Row="1" VerticalOptions="Center" Spacing="2"

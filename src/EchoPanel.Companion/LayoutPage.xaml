@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
              xmlns:v="clr-namespace:EchoPanel.UI.Views;assembly=EchoPanel.UI"
-             x:Class="EchoPanel.Companion.MainPage"
-             Title="EchoPanel"
+             x:Class="EchoPanel.Companion.LayoutPage"
+             Title="Layout"
              Shell.NavBarIsVisible="False"
              BackgroundColor="#16191D">
 
@@ -28,12 +28,23 @@
         </Style>
     </ContentPage.Resources>
 
-    <!-- Pages down the left; the preview, drawn by the same views as the Show at the Show's size,
-         with the selected tile's editor beneath it. -->
-    <Grid x:Name="Root" ColumnDefinitions="210,Auto" Padding="20" ColumnSpacing="20">
+    <!-- Which layout is being edited along the top; its pages down the left; the preview, drawn by
+         the same views as the Show at the Show's size, with the selected tile's editor beneath it. -->
+    <Grid x:Name="Root" ColumnDefinitions="210,Auto" RowDefinitions="Auto,*" Padding="20" ColumnSpacing="20" RowSpacing="16">
+
+        <!-- The layout being edited -->
+        <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="8">
+            <Picker x:Name="LayoutPicker" WidthRequest="240" SelectedIndexChanged="OnLayoutPicked" VerticalOptions="Center" />
+            <Label x:Name="UsedBy" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" Margin="4,0,16,0" />
+            <Button Text="New layout" Clicked="OnNewLayout" VerticalOptions="Center" />
+            <Button Text="Duplicate" Clicked="OnDuplicateLayout" VerticalOptions="Center" />
+            <Button Text="Rename" Clicked="OnRenameLayout" VerticalOptions="Center" />
+            <Button x:Name="MakeDefaultButton" Text="Make default" Clicked="OnMakeDefault" VerticalOptions="Center" />
+            <Button x:Name="DeleteLayoutButton" Text="Delete" Clicked="OnDeleteLayout" VerticalOptions="Center" />
+        </HorizontalStackLayout>
 
         <!-- Pages -->
-        <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" RowSpacing="10">
+        <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
             <Label Text="Pages" Style="{StaticResource Heading}" />
             <ScrollView Grid.Row="1">
                 <VerticalStackLayout x:Name="PageList" Spacing="4" />
@@ -50,15 +61,10 @@
                 <Label Text="Style" Style="{StaticResource Caption}" />
                 <Picker x:Name="PageStylePicker" SelectedIndexChanged="OnPageStyleChanged" />
             </VerticalStackLayout>
-            <!-- The panels this PC is paired with: MainPage.Link.cs -->
-            <VerticalStackLayout Grid.Row="4" Spacing="6" Margin="0,14,0,0">
-                <Label Text="Panels" Style="{StaticResource Heading}" />
-                <VerticalStackLayout x:Name="PanelList" Spacing="4" />
-            </VerticalStackLayout>
         </Grid>
 
         <!-- Preview and tile editor -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10" WidthRequest="787">
+        <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10" WidthRequest="787">
             <!-- The Show 5 is 960×480 pixels at a density of about 1.22: 787×393 device-independent
                  units, which is what the panel lays out in. -->
             <Border WidthRequest="787" HeightRequest="393" StrokeThickness="0">

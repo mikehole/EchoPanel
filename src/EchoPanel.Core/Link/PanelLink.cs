@@ -23,6 +23,10 @@ public static class PanelLink
 
     public const string LayoutEvent = "layout";
 
+    /// <summary>The panel's own <see cref="PanelSettings"/>; sent before the layout on connect and again on each change.
+    /// A panel built before settings existed ignores it, as it ignores any event it doesn't know.</summary>
+    public const string SettingsEvent = "settings";
+
     /// <summary>How often an idle stream carries a comment, so either end can tell a dead link.</summary>
     public static readonly TimeSpan Ping = TimeSpan.FromSeconds(15);
 

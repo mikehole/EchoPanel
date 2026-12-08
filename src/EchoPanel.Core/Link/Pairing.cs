@@ -8,9 +8,20 @@ namespace EchoPanel.Core.Link;
 public sealed record PairedPanel
 {
     public required string Id { get; init; }
+
+    /// <summary>The name the panel gave when it paired; <see cref="Settings"/> holds the one it goes by.</summary>
     public required string Name { get; init; }
+
     public required string TokenHash { get; init; }
     public DateTimeOffset PairedAt { get; init; }
+
+    /// <summary>
+    /// Null until first changed in the companion (and for panels paired before settings existed), or
+    /// until the layouts are next saved, which records the layout the panel is on.
+    /// </summary>
+    public PanelSettings? Settings { get; init; }
+
+    public PanelSettings EffectiveSettings => (Settings ?? new PanelSettings { Name = Name }).Normalised();
 }
 
 /// <summary>What the companion keeps about itself: its own id, which panels find it by, and its panels.</summary>

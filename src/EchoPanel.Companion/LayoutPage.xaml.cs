@@ -1,15 +1,16 @@
-﻿using EchoPanel.Core;
+using EchoPanel.Core;
 using EchoPanel.UI;
 
 namespace EchoPanel.Companion;
 
 /// <summary>
-/// The layout designer. The layout is held as immutable records and every edit replaces it
+/// The layout designer, working on one of the companion's layouts at a time (<see cref="LayoutLibrary"/>).
+/// The layout is held as immutable records and every edit replaces it
 /// (<see cref="LayoutEdits"/>); the preview is the panel's own views, rebuilt when the shape of the
 /// layout changes and updated in place when only a tile's text, icon or colour does. Every change
-/// is saved to the layout file shortly after it is made, and sent to the paired panels (MainPage.Link.cs).
+/// is saved to the layout file shortly after it is made, and sent to the paired panels (<see cref="CompanionHost"/>).
 /// </summary>
-public partial class MainPage : ContentPage
+public partial class LayoutPage : ContentPage
 {
     static readonly string[] StyleNames = ["Home: clock and 6 tiles", "Grid: title and 8 tiles"];
     static readonly PageStyle[] Styles = [PageStyle.Home, PageStyle.Grid];
@@ -28,9 +29,13 @@ public partial class MainPage : ContentPage
         "weather-night", "white-balance-sunny", "movie-open", "book-open-variant", "car", "flower", "dog", "gesture-tap",
     ];
 
-    readonly LayoutStore store = LayoutStore.Default();
+    /// <summary>The layout to open when the page next appears, set by Home.</summary>
+    public static string? Requested { get; set; }
+
+    readonly CompanionHost host = CompanionHost.Instance;
     readonly IDispatcherTimer saveTimer;
 
+    string layoutId;
     PanelLayout layout;
     int pageIndex;
     string? tileId;
@@ -39,7 +44,7 @@ public partial class MainPage : ContentPage
     bool rebuilding;   // the carousel is being rebuilt: its position changes are not swipes
     bool unsaved;
 
-    public MainPage()
+    public LayoutPage()
     {
         InitializeComponent();
 
@@ -59,23 +64,30 @@ public partial class MainPage : ContentPage
             if (!rebuilding && index != pageIndex) SelectPage(index, scroll: false);
         };
 
-        layout = Load();
+        layoutId = host.Layouts.DefaultId;
+        layout = host.Layouts.Default.Layout;
+        Status.Text = host.LinkProblem ?? host.LoadMessage;
+        host.PanelsChanged += (_, _) => RefreshLayoutBar();
+        RefreshLayoutBar();
         RebuildPreview();
         RefreshPages();
         RefreshTileEditor();
         ShowIcons("");
-        StartLink();
+    }
 
-#if WINDOWS
-        Root.Children.Add(Platforms.Windows.TrayIcon.Create());
-#endif
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (Requested is not { } id) return;
+        Requested = null;
+        if (id != layoutId && host.Layouts.Find(id) is not null) SwitchTo(id);
     }
 
     protected override void OnHandlerChanged()
     {
         base.OnHandlerChanged();
         // Typing that hasn't reached the debounce yet is saved when the window goes.
-        if (Window is { } window) window.Destroying += (_, _) => { if (unsaved) Save(); StopLink(); };
+        if (Window is { } window) window.Destroying += (_, _) => { if (unsaved) Save(); };
     }
 
     PageDefinition Page => layout.Pages[pageIndex];
@@ -85,42 +97,117 @@ public partial class MainPage : ContentPage
 
     // ---- Loading and saving
 
-    PanelLayout Load()
-    {
-        try
-        {
-            if (store.Load() is { } saved)
-            {
-                Status.Text = $"Layout from {store.Path}";
-                return saved;
-            }
-            Status.Text = "No layout saved yet: starting from the sample.";
-        }
-        catch (LayoutException e)
-        {
-            // Keep the file that couldn't be read rather than saving over it.
-            var aside = Path.ChangeExtension(store.Path, ".unreadable.json");
-            File.Move(store.Path, aside, overwrite: true);
-            Status.Text = $"{e.Message} It was kept as {aside}; starting from the sample.";
-        }
-        return SampleLayout.Create();
-    }
-
     void Save()
     {
         saveTimer.Stop();
-        try
+        if (host.Layouts.Replace(layoutId, layout) is { } layouts) Status.Text = host.Save(layouts, layoutId);
+        unsaved = false;
+    }
+
+    // ---- Layouts
+
+    void RefreshLayoutBar()
+    {
+        var layouts = host.Layouts;
+        populating = true;
+        LayoutPicker.ItemsSource = layouts.Layouts.Select(l => l.Id == layouts.DefaultId ? $"{l.Name} (default)" : l.Name).ToList();
+        LayoutPicker.SelectedIndex = layouts.Layouts.ToList().FindIndex(l => l.Id == layoutId);
+        populating = false;
+
+        var users = host.ShowsUsing(layoutId).Select(p => p.Name).ToList();
+        UsedBy.Text = users.Count == 0 ? "No Show uses it" : $"Used by {string.Join(", ", users)}";
+        MakeDefaultButton.IsEnabled = layoutId != layouts.DefaultId;
+        DeleteLayoutButton.IsEnabled = layouts.Layouts.Count > 1;
+    }
+
+    void Flush()
+    {
+        if (unsaved) Save();
+    }
+
+    /// <summary>Opens another layout, saving any typing on this one first.</summary>
+    void SwitchTo(string id)
+    {
+        Flush();
+        layoutId = id;
+        layout = host.Layouts.For(id).Layout;
+        pageIndex = 0;
+        tileId = null;
+        RefreshLayoutBar();
+        RebuildPreview();
+        RefreshPages();
+        RefreshTileEditor();
+    }
+
+    void OnLayoutPicked(object? sender, EventArgs e)
+    {
+        if (populating || LayoutPicker.SelectedIndex < 0) return;
+        var id = host.Layouts.Layouts[LayoutPicker.SelectedIndex].Id;
+        if (id != layoutId) SwitchTo(id);
+    }
+
+    /// <summary>
+    /// Saves a change to the set of layouts and opens <paramref name="open"/>. Callers save any typing
+    /// (<see cref="Flush"/>) before working the change out, or the change would undo it.
+    /// </summary>
+    void SaveLayouts(LayoutLibrary? layouts, string? open = null, string? refusal = null)
+    {
+        if (layouts is null)
         {
-            store.Save(layout);
-            unsaved = false;
-            var sent = Publish();
-            var problems = LayoutRules.Problems(layout);
-            Status.Text = problems.Count == 0 ? $"Saved {DateTime.Now:HH:mm:ss}{sent}" : $"Saved{sent}, but: {string.Join(" ", problems)}";
+            if (refusal is not null) Status.Text = refusal;
+            return;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Status.Text = $"Couldn't save {store.Path}: {e.Message}";
-        }
+        Status.Text = host.Save(layouts);
+        if (open is not null && open != layoutId) SwitchTo(open);
+        else RefreshLayoutBar();
+    }
+
+    async void OnNewLayout(object? sender, EventArgs e)
+    {
+        var name = await DisplayPromptAsync("New layout", "What is it called?", "Create", "Cancel",
+            initialValue: "New layout", maxLength: LayoutLibrary.MaxNameLength);
+        if (name is null) return;
+        var blank = new PanelLayout { Pages = [new PageDefinition { Id = LayoutRules.NewId("page", []), Title = "Home", Style = PageStyle.Home }] };
+        Flush();
+        SaveLayouts(host.Layouts.Add(name, blank, out var id), open: id);
+    }
+
+    void OnDuplicateLayout(object? sender, EventArgs e)
+    {
+        Flush();
+        SaveLayouts(host.Layouts.Duplicate(layoutId, out var id), open: id);
+    }
+
+    async void OnRenameLayout(object? sender, EventArgs e)
+    {
+        var current = host.Layouts.For(layoutId).Name;
+        var name = await DisplayPromptAsync("Rename layout", $"What should “{current}” be called?", "Rename", "Cancel",
+            initialValue: current, maxLength: LayoutLibrary.MaxNameLength);
+        if (name is null || name.Trim() == current) return;
+        Flush();
+        SaveLayouts(host.Layouts.Rename(layoutId, name), refusal: string.IsNullOrWhiteSpace(name)
+            ? "A layout needs a name."
+            : $"Another layout is already called “{name.Trim()}”.");
+    }
+
+    void OnMakeDefault(object? sender, EventArgs e)
+    {
+        Flush();
+        SaveLayouts(host.Layouts.MakeDefault(layoutId));
+    }
+
+    async void OnDeleteLayout(object? sender, EventArgs e)
+    {
+        var layouts = host.Layouts;
+        if (layouts.Delete(layoutId) is not { } left) return;
+        var name = layouts.For(layoutId).Name;
+        var users = host.ShowsUsing(layoutId).Select(p => p.Name).ToList();
+        var moveTo = left.Default.Name;
+        var who = users.Count == 0 ? "No Show uses it." : $"{string.Join(", ", users)} will move to “{moveTo}”.";
+        if (!await DisplayAlertAsync("Delete layout", $"Delete “{name}”? {who} This can't be undone.", "Delete", "Cancel")) return;
+        unsaved = false; // typing on a layout being deleted goes with it
+        saveTimer.Stop();
+        SaveLayouts(host.Layouts.Delete(layoutId), open: left.DefaultId);
     }
 
     /// <summary>Takes an edit. Null means the edit would break a rule, and <paramref name="refusal"/> says which.</summary>

@@ -9,6 +9,11 @@ namespace EchoPanel.Core.Link;
 /// <summary>The companion refused the panel's token: it was forgotten, or paired again elsewhere.</summary>
 public sealed class NotPairedException() : Exception("The companion doesn't know this panel any more.");
 
+/// <summary>Something the companion sent down the stream.</summary>
+public abstract record LinkUpdate;
+public sealed record LayoutUpdate(PanelLayout Layout) : LinkUpdate;
+public sealed record SettingsUpdate(PanelSettings Settings) : LinkUpdate;
+
 /// <summary>The panel's side of the link.</summary>
 public sealed class CompanionClient(HttpClient http)
 {
@@ -32,11 +37,11 @@ public sealed class CompanionClient(HttpClient http)
     }
 
     /// <summary>
-    /// Each layout the companion sends, the current one first, until the stream ends. A stream
+    /// Each update the companion sends (on connect: the panel's settings, then the layout) until the stream ends. A stream
     /// that carries nothing, not even a ping, for three ping intervals is treated as dead.
     /// </summary>
     /// <exception cref="NotPairedException">The companion refused the token.</exception>
-    public async IAsyncEnumerable<PanelLayout> Follow(Uri companion, string token, Action<string>? problem = null,
+    public async IAsyncEnumerable<LinkUpdate> Follow(Uri companion, string token, Action<string>? problem = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(companion, PanelLink.EventsPath));
@@ -60,17 +65,26 @@ public sealed class CompanionClient(HttpClient http)
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw new TimeoutException("The companion stopped sending."); }
             }
             if (line is null) yield break;
-            if (parser.Line(line) is not { Event: PanelLink.LayoutEvent } e) continue;
+            if (parser.Line(line) is not { } e) continue;
 
-            PanelLayout layout;
-            try { layout = LayoutJson.Deserialize(e.Data); }
+            LinkUpdate? update;
+            try
+            {
+                update = e.Event switch
+                {
+                    PanelLink.LayoutEvent => new LayoutUpdate(LayoutJson.Deserialize(e.Data)),
+                    PanelLink.SettingsEvent => new SettingsUpdate(
+                        (JsonSerializer.Deserialize<PanelSettings>(e.Data, LayoutJson.Options) ?? new PanelSettings()).Normalised()),
+                    _ => null, // from a newer companion: not for this build
+                };
+            }
             catch (Exception x) when (x is LayoutException or JsonException)
             {
-                // Keep drawing the last good layout rather than dropping the link.
+                // Keep what was last good rather than dropping the link.
                 problem?.Invoke(x.Message);
                 continue;
             }
-            yield return layout;
+            if (update is not null) yield return update;
         }
     }
 }
