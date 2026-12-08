@@ -10,8 +10,21 @@
     <!-- Every page after the first: its title and a small clock along the top, and below them a
          grid of 8 × 4 cells (PageGrid): room for eight tiles, or four buttons in each one's place. -->
     <Grid RowDefinitions="Auto,*" RowSpacing="14" Padding="26,16,24,30">
-        <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="20"
-               TextColor="{x:Static local:Theme.Text}" VerticalOptions="Center" />
+        <!-- A house before the title goes back to the first page, on every page but that one. -->
+        <HorizontalStackLayout Spacing="12">
+            <Border x:Name="HomeButton" IsVisible="False"
+                    WidthRequest="36" HeightRequest="36" StrokeThickness="0" BackgroundColor="{x:Static local:Theme.TileOff}"
+                    VerticalOptions="Center">
+                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnHome" />
+                </Border.GestureRecognizers>
+                <Label x:Name="HomeIcon" FontFamily="MDI" FontSize="22"
+                       TextColor="{x:Static local:Theme.TextSecondary}" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+            <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="20"
+                   TextColor="{x:Static local:Theme.Text}" VerticalOptions="Center" />
+        </HorizontalStackLayout>
         <Label Text="{Binding Time, Source={x:Static local:Clock.Instance}, x:DataType=local:Clock}" FontSize="17"
                TextColor="{x:Static local:Theme.TextSecondary}" HorizontalOptions="End" VerticalOptions="Center" />
 

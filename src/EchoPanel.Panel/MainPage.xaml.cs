@@ -51,6 +51,11 @@ public partial class MainPage : ContentPage
         {
             if (!await link.Run(tile.Definition.Uses)) tile.Show(link.Pc.GetValueOrDefault(tile.Definition.Uses ?? ""));
         };
+        Panel.PagesRequested += (_, tile) =>
+        {
+            if (Panel.Pages is { } pages) PageList.Open(pages, Panel.CurrentPage, tile.Accent);
+        };
+        PageList.PageChosen += index => Panel.ShowPage(index, animate: true);
         Panel.TileHeld += (_, tile) => Brightness.Open(tile);
         Brightness.LevelChosen += async (tile, percent) =>
         {
@@ -115,6 +120,7 @@ public partial class MainPage : ContentPage
             : PageState.From(layout);
         Brightness.Close(); // its tile may be gone
         Confirm.Close();
+        PageList.Close(); // its pages may have changed
         ShowStates();
         if (at > 0) Panel.ShowPage(at, animate: false);
     }

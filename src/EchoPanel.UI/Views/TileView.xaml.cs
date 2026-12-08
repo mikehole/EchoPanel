@@ -10,7 +10,28 @@ public partial class TileView : ContentView
     public TileView()
     {
         InitializeComponent();
-        Loaded += (_, _) => AllowDragging();
+        Loaded += (_, _) =>
+        {
+            AllowDragging();
+            RefreshStrip();
+        };
+    }
+
+    TileState? watching;
+
+    protected override void OnBindingContextChanged()
+    {
+        base.OnBindingContextChanged();
+        if (watching is not null) watching.PropertyChanged -= OnTileChanged;
+        watching = BindingContext as TileState;
+        if (watching is not null) watching.PropertyChanged += OnTileChanged;
+        RefreshStrip();
+    }
+
+    // The designer can turn a tile into a Pages tile, or back, in place.
+    void OnTileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TileState.Definition)) RefreshStrip();
     }
 
     bool draggable;
@@ -26,22 +47,136 @@ public partial class TileView : ContentView
         set
         {
             size = value;
-            var button = value == TileSize.Button;
-            LabelText.IsVisible = StateText.IsVisible = !button;
-            IconText.HorizontalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
-            IconText.VerticalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
-            Grid.SetRowSpan(IconText, button ? 3 : 1);
-            Card.Padding = button ? new Thickness(4) : new Thickness(14, 12);
-            Card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = button ? 12 : 16 };
-
-            var scale = value == TileSize.Large ? 1.6 : value == TileSize.Tile || button ? 1.0 : 1.25;
-            IconText.FontSize = 30 * scale;
-            LabelText.FontSize = 15 * Math.Min(scale, 1.35);
-            StateText.FontSize = 13 * Math.Min(scale, 1.35);
+            ApplySize();
+            RefreshStrip();
         }
     }
 
+    void ApplySize()
+    {
+        var button = size == TileSize.Button;
+        LabelText.IsVisible = StateText.IsVisible = !button;
+        IconText.HorizontalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
+        IconText.VerticalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
+        Grid.SetRowSpan(IconText, button ? 3 : 1);
+        Card.Padding = button ? new Thickness(4) : new Thickness(14, 12);
+        Card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = button ? 12 : 16 };
+
+        var scale = size == TileSize.Large ? 1.6 : size == TileSize.Tile || button ? 1.0 : 1.25;
+        IconText.FontSize = 30 * scale;
+        LabelText.FontSize = 15 * Math.Min(scale, 1.35);
+        StateText.FontSize = 13 * Math.Min(scale, 1.35);
+    }
+
     TileSize size = TileSize.Tile;
+
+    // ---- A Pages tile bigger than a button: the pages drawn as buttons, one to a cell or more
+
+    /// <summary>How the pages are laid out, while the strip is drawn instead of the tile's face.</summary>
+    PageStrip? strip;
+
+    /// <summary>The pages the strip was drawn from, in its order.</summary>
+    IReadOnlyList<PageState> stripPages = [];
+
+    void RefreshStrip()
+    {
+        var panel = FindPanel();
+        if (BindingContext is not TileState { Definition.ShowsPages: true } tile || size == TileSize.Button || panel?.Pages is not { Count: > 0 } pages)
+        {
+            Strip.IsVisible = false;
+            Face.IsVisible = true;
+            if (strip is null) return;
+            strip = null;
+            Strip.Children.Clear();
+            Card.SetBinding(BackgroundColorProperty, static (TileState t) => t.Background);
+            ApplySize();
+            return;
+        }
+
+        strip = PageStrip.For(size, pages.Count);
+        stripPages = pages;
+        Face.IsVisible = false;
+        Strip.IsVisible = true;
+        Card.BackgroundColor = Colors.Transparent;
+        Card.Padding = 0;
+        Card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 };
+
+        // Spaced as the page's grid is, so each page lines up with the buttons around the tile.
+        var spacing = TileGridSpacing();
+        Strip.Children.Clear();
+        Strip.RowDefinitions.Clear();
+        Strip.ColumnDefinitions.Clear();
+        Strip.RowSpacing = Strip.ColumnSpacing = spacing;
+        for (var c = 0; c < strip.Columns; c++) Strip.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (var r = 0; r < strip.Rows; r++) Strip.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+
+        var mine = pages.FirstOrDefault(p => p.Tiles.Contains(tile));
+        for (var i = 0; i < strip.Shown + (strip.More ? 1 : 0); i++)
+        {
+            var item = i < strip.Shown ? PageButton(pages[i], ReferenceEquals(pages[i], mine), tile.Accent) : MoreButton();
+            Grid.SetColumn(item, i % strip.Columns);
+            Grid.SetRow(item, i / strip.Columns);
+            Strip.Children.Add(item);
+        }
+    }
+
+    double TileGridSpacing()
+    {
+        for (var e = Parent; e is not null; e = e.Parent)
+            if (e is TileGrid grid) return grid.Spacing;
+        return 12;
+    }
+
+    /// <summary>How many cells each page's button covers: the more, the bigger its icon and title.</summary>
+    int ItemCells => strip is { } s ? s.ItemWidth * s.ItemHeight : 1;
+
+    /// <summary>A page as a button: its icon and title, lit in the tile's colour on the page the tile is on.</summary>
+    View PageButton(PageState page, bool current, Color accent)
+    {
+        var icon = new Label
+        {
+            FontFamily = Mdi.FontFamily, FontSize = ItemCells >= 4 ? 36 : ItemCells >= 2 ? 30 : 26,
+            TextColor = current ? Theme.Soft(accent) : Theme.TextSecondary,
+            HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+        };
+        icon.SetBinding(Label.TextProperty, static (PageState p) => p.Icon, converter: MdiGlyphConverter.Instance, source: page);
+        var title = new Label
+        {
+            FontSize = ItemCells >= 4 ? 16 : ItemCells >= 2 ? 14 : 11, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation,
+            HorizontalTextAlignment = TextAlignment.Center, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+        };
+        title.SetBinding(Label.TextProperty, static (PageState p) => p.Title, source: page);
+        return Item(icon, title, current ? Theme.Tint(accent) : Theme.TileOff);
+    }
+
+    View MoreButton() => Item(
+        new Label
+        {
+            Text = Mdi.Glyph("dots-horizontal"), FontFamily = Mdi.FontFamily, FontSize = 26, TextColor = Theme.TextSecondary,
+            HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
+        },
+        new Label { Text = "More", FontSize = 11, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center },
+        Theme.TileOff);
+
+    /// <summary>Icon above title, or beside it on a button wider than it is tall.</summary>
+    View Item(Label icon, Label title, Color background)
+    {
+        var wide = strip is { } s && s.ItemWidth > s.ItemHeight;
+        View content = wide
+            ? new HorizontalStackLayout { Spacing = 10, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Children = { icon, title } }
+            : new VerticalStackLayout { Spacing = 2, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Children = { icon, title } };
+        return new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = background,
+            Padding = new Thickness(4),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Content = content,
+        };
+    }
+
+    /// <summary>Where the last tap landed on the card, to tell which page of a strip it was on.</summary>
+    Point? tapAt;
 
     /// <summary>
     /// The drag property saying which of a dragged tile's cells it was picked up by, as a
@@ -177,6 +312,7 @@ public partial class TileView : ContentView
     void OnTapped(object? sender, TappedEventArgs e)
     {
         if (BindingContext is not TileState tile) return;
+        tapAt = e.GetPosition(Card);
         // The end of a hold is not a tap as well.
         if (held)
         {
@@ -194,6 +330,17 @@ public partial class TileView : ContentView
 
     async void Work(TileState tile)
     {
+        // A page on a Pages strip: that page's button presses in, not the whole tile, and the panel goes there.
+        if (strip is { } shown && FindPanel() is { EditMode: false } showing)
+        {
+            if (shown.At(CellAt(tapAt)) is not { } place || Strip.Children.ElementAtOrDefault(place) is not View item) return;
+            await item.ScaleToAsync(0.92, 70, Easing.CubicOut);
+            _ = item.ScaleToAsync(1, 160, Easing.SpringOut);
+            if (place < shown.Shown) showing.ShowPage(stripPages[place].Definition.Id);
+            else showing.OnPagesRequested(tile);
+            return;
+        }
+
         // A quick press-in and spring back, so a tap on glass feels like it landed.
         await Card.ScaleToAsync(0.94, 70, Easing.CubicOut);
         _ = Card.ScaleToAsync(1, 160, Easing.SpringOut);
@@ -205,6 +352,13 @@ public partial class TileView : ContentView
             panel.OnTileTapped(tile);
             return;
         }
+        // The Pages tile as a button: the panel lists the pages to choose from.
+        if (tile.Definition.ShowsPages)
+        {
+            panel?.OnPagesRequested(tile);
+            return;
+        }
+
         // A page tile goes to its page, on the panel itself; there is nothing to run.
         if (tile.Definition.GoToPage is { } page)
         {

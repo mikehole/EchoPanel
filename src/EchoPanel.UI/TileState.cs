@@ -188,6 +188,7 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
             definition = value;
             PropertyChanged?.Invoke(this, new(nameof(Definition)));
             PropertyChanged?.Invoke(this, new(nameof(Title)));
+            PropertyChanged?.Invoke(this, new(nameof(Icon)));
         }
     }
 
@@ -195,13 +196,19 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
 
     public string Title => Definition.Title;
     public bool IsHome => Definition.Style == PageStyle.Home;
+
+    /// <summary>The icon the page is shown by, its own or a default (<see cref="PageJumps.IconOf"/>).</summary>
+    public string Icon => PageJumps.IconOf(Definition);
+
+    /// <summary>The first page, which the others' home button goes back to.</summary>
+    public bool IsFirst { get; init; }
     public IReadOnlyList<TileState> Tiles { get; } = tiles;
 
     /// <summary>The pages of a layout, ready to draw; <paramref name="initiallyOn"/> names tiles to show lit.</summary>
     public static IReadOnlyList<PageState> From(PanelLayout layout, IReadOnlySet<string>? initiallyOn = null) =>
         layout.Pages
-            .Select(p => new PageState(p, p.Tiles
+            .Select((p, i) => new PageState(p, p.Tiles
                 .Select(t => new TileState(t) { IsOn = initiallyOn?.Contains(t.Id) == true })
-                .ToList()))
+                .ToList()) { IsFirst = i == 0 })
             .ToList();
 }

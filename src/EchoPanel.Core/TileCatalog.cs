@@ -398,7 +398,7 @@ public sealed record TileCatalog
         Pages = layout.Pages
             .Select(p => p with
             {
-                Tiles = p.Tiles.Select(t => PageJumps.IsJump(t.Uses) ? PageJumps.Resolve(t, layout) : Resolve(t, stateText)).OfType<TileDefinition>().ToList(),
+                Tiles = p.Tiles.Select(t => PageJumps.IsLayoutTile(t.Uses) ? PageJumps.Resolve(t, layout) : Resolve(t, stateText)).OfType<TileDefinition>().ToList(),
             })
             .ToList(),
     };

@@ -27,6 +27,12 @@ public sealed record PageDefinition
     public required string Id { get; init; }
     public required string Title { get; init; }
     public PageStyle Style { get; init; } = PageStyle.Grid;
+
+    /// <summary>
+    /// The icon the page is shown by, on the tiles that go to it (<see cref="PageJumps"/>); absent, a
+    /// house for a home page and an arrow for any other.
+    /// </summary>
+    public string? Icon { get; init; }
     public IReadOnlyList<TileDefinition> Tiles { get; init; } = [];
 }
 
@@ -111,6 +117,12 @@ public sealed record TileDefinition
     /// An older panel, which doesn't read it, draws the tile and does nothing when it is tapped.
     /// </summary>
     public string? GoToPage { get; init; }
+
+    /// <summary>
+    /// The tile shows the layout's pages (<see cref="PageJumps"/>): as a button, a tap opens a list of
+    /// them; at any bigger size it draws them as buttons itself. An older panel draws a tile that does nothing.
+    /// </summary>
+    public bool ShowsPages { get; init; }
 }
 
 /// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>

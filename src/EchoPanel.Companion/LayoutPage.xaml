@@ -62,6 +62,19 @@
                 <Entry x:Name="PageTitle" TextChanged="OnPageTitleChanged" />
                 <Label Text="Style" Style="{StaticResource Caption}" />
                 <Picker x:Name="PageStylePicker" SelectedIndexChanged="OnPageStyleChanged" />
+                <Label Text="Icon, on tiles that go to the page" Style="{StaticResource Caption}" />
+                <Border x:Name="PageIconButton" StrokeThickness="1" Stroke="#262D35" BackgroundColor="#1A1E23" Padding="10,6">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="6" /></Border.StrokeShape>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnChoosePageIcon" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Label x:Name="PageIconGlyph" FontFamily="MDI" FontSize="22" TextColor="{x:Static ui:Theme.Teal}" VerticalOptions="Center" />
+                        <Label x:Name="PageIconName" Grid.Column="1" FontSize="13" TextColor="{x:Static ui:Theme.Text}"
+                               VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                        <Label Grid.Column="2" Text="Change" FontSize="12" TextColor="{x:Static ui:Theme.TextSecondary}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
             </VerticalStackLayout>
         </Grid>
 
@@ -101,6 +114,31 @@
 
             <Label x:Name="NoTile" Grid.Row="3" Style="{StaticResource Caption}"
                    Text="Click a tile in the preview to choose what it shows." />
+
+            <!-- The selected page's icon, opened from the pages list on the left. The icons have a
+                 height of their own: in a star row they would stretch the page past the window. -->
+            <Grid x:Name="PageIconEditor" Grid.Row="3" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" IsVisible="False">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <Label x:Name="PageIconCaption" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="Use the default" Clicked="OnDefaultPageIcon" />
+                    <Button Grid.Column="2" Text="Done" Clicked="OnPageIconDone" />
+                </Grid>
+                <Entry x:Name="PageIconSearch" Grid.Row="1" Placeholder="Search icons" TextChanged="OnPageIconSearchChanged" />
+                <CollectionView x:Name="PageIconResults" Grid.Row="2" HeightRequest="172" SelectionMode="Single" SelectionChanged="OnPageIconPicked">
+                    <CollectionView.ItemsLayout>
+                        <GridItemsLayout Orientation="Vertical" Span="18" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Grid HeightRequest="40" ToolTipProperties.Text="{Binding .}">
+                                <Label Text="{Binding ., Converter={x:Static ui:MdiGlyphConverter.Instance}}"
+                                       FontFamily="MDI" FontSize="24" TextColor="{x:Static ui:Theme.Text}"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
         </Grid>
 
         <!-- What tiles can show: drag one onto the page, or click it to add it at the end; drag a tile

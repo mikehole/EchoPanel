@@ -17,14 +17,18 @@
                                       PointerReleased="OnReleased" PointerExited="OnReleased" />
         </Border.GestureRecognizers>
 
-        <Grid RowDefinitions="*,Auto,Auto">
-            <Label x:Name="IconText" Text="{Binding Icon, Converter={x:Static local:MdiGlyphConverter.Instance}}"
-                   FontFamily="MDI" FontSize="30" TextColor="{Binding IconColor}"
-                   VerticalOptions="Start" />
-            <Label x:Name="LabelText" Grid.Row="1" Text="{Binding Label}" FontSize="15"
-                   TextColor="{x:Static local:Theme.Text}" LineBreakMode="TailTruncation" />
-            <Label x:Name="StateText" Grid.Row="2" Text="{Binding State}" FontSize="13"
-                   TextColor="{Binding StateColor}" LineBreakMode="TailTruncation" />
+        <Grid>
+            <!-- A Pages tile bigger than a button draws the pages here instead, as buttons (PageStrip). -->
+            <Grid x:Name="Strip" IsVisible="False" InputTransparent="True" />
+            <Grid x:Name="Face" RowDefinitions="*,Auto,Auto">
+                <Label x:Name="IconText" Text="{Binding Icon, Converter={x:Static local:MdiGlyphConverter.Instance}}"
+                       FontFamily="MDI" FontSize="30" TextColor="{Binding IconColor}"
+                       VerticalOptions="Start" />
+                <Label x:Name="LabelText" Grid.Row="1" Text="{Binding Label}" FontSize="15"
+                       TextColor="{x:Static local:Theme.Text}" LineBreakMode="TailTruncation" />
+                <Label x:Name="StateText" Grid.Row="2" Text="{Binding State}" FontSize="13"
+                       TextColor="{Binding StateColor}" LineBreakMode="TailTruncation" />
+            </Grid>
         </Grid>
     </Border>
 </ContentView>

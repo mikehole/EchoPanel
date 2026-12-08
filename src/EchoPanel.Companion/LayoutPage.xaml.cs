@@ -95,11 +95,12 @@ public partial class LayoutPage : ContentPage
     /// known, or from the page it goes to.
     /// </summary>
     TileDefinition Drawn(TileDefinition tile) =>
-        (PageJumps.IsJump(tile.Uses) ? PageJumps.Resolve(tile, layout) : host.Catalog.Resolve(tile, StateText))
+        (PageJumps.IsLayoutTile(tile.Uses) ? PageJumps.Resolve(tile, layout) : host.Catalog.Resolve(tile, StateText))
         ?? tile with { Label = "Missing", Icon = "help-circle-outline", Kind = TileKind.Sensor, OnText = null };
 
     /// <summary>The label a new tile using <paramref name="uses"/> starts with.</summary>
-    string NameFor(string uses) => PageJumps.Target(uses, layout)?.Title ?? host.Catalog.NameOf(uses) ?? "Tile";
+    string NameFor(string uses) =>
+        PageJumps.IsPages(uses) ? "Pages" : PageJumps.Target(uses, layout)?.Title ?? host.Catalog.NameOf(uses) ?? "Tile";
 
     /// <summary>The pages a tile on the current page can go to: every other page of the layout.</summary>
     IEnumerable<PageDefinition> OtherPages() => layout.Pages.Where((_, i) => i != pageIndex);
@@ -347,6 +348,9 @@ public partial class LayoutPage : ContentPage
         PageUpButton.IsEnabled = layout.MovePage(pageIndex, -1) is not null;
         PageDownButton.IsEnabled = layout.MovePage(pageIndex, 1) is not null;
         AddTileButton.IsEnabled = PageGrid.HasRoom(Page, TileSize.Button);
+        PageIconGlyph.Text = Mdi.Glyph(PageJumps.IconOf(Page));
+        PageIconName.Text = string.IsNullOrWhiteSpace(Page.Icon) ? "Default" : Page.Icon;
+        PageIconCaption.Text = $"The icon for “{Page.Title}”, on the tiles that go to it";
         RefreshPalette(); // its pages to go to are every page but this one
     }
 
@@ -467,6 +471,56 @@ public partial class LayoutPage : ContentPage
         RefreshPages();
     }
 
+    // ---- A page's icon
+
+    /// <summary>The page's icon is being chosen, below the preview, in place of the tile editor.</summary>
+    bool choosingIcon;
+
+    void OnChoosePageIcon(object? sender, TappedEventArgs e)
+    {
+        choosingIcon = true;
+        SelectTile(null);
+        PageIconSearch.Text = "";
+        ShowPageIcons("");
+        PageIconSearch.Focus();
+    }
+
+    void OnPageIconDone(object? sender, EventArgs e)
+    {
+        choosingIcon = false;
+        RefreshTileEditor();
+    }
+
+    void OnPageIconSearchChanged(object? sender, TextChangedEventArgs e) => ShowPageIcons(e.NewTextValue ?? "");
+
+    void ShowPageIcons(string query)
+    {
+        populating = true;
+        PageIconResults.SelectedItem = null;
+        PageIconResults.ItemsSource = IconChoices.Find(query);
+        populating = false;
+    }
+
+    void OnPageIconPicked(object? sender, SelectionChangedEventArgs e)
+    {
+        if (populating || e.CurrentSelection.FirstOrDefault() is not string icon) return;
+        SetPageIcon(icon);
+        populating = true;
+        PageIconResults.SelectedItem = null;
+        populating = false;
+    }
+
+    void OnDefaultPageIcon(object? sender, EventArgs e) => SetPageIcon(null);
+
+    /// <summary>The page's own icon, or null for the default; the tiles that go to it follow.</summary>
+    void SetPageIcon(string? icon)
+    {
+        if (!Apply(layout.UpdatePage(pageIndex, p => p with { Icon = icon }))) return;
+        if (PreviewPage is { } page) page.Definition = Page;
+        RefreshPreviewTiles();
+        RefreshPages();
+    }
+
     // ---- Tiles
 
     void SelectTile(string? id)
@@ -485,14 +539,17 @@ public partial class LayoutPage : ContentPage
             .Concat(host.Catalog.Meetings.Select(m => (m.Id, $"{m.Name} · Zoom meeting")))
             .Concat(host.Catalog.Pc.Select(p => PcParts.Of(p)).Select(p => (p.Id, $"{p.Name} · PC")))
             .Concat(host.Catalog.Shortcuts.Select(x => (x.Id, $"{x.Name} · PC shortcut")))
+            .Append((PageJumps.PagesUses, "All the pages · pages"))
             .Concat(OtherPages().Select(p => (PageJumps.UsesFor(p.Id), $"Go to {p.Title} · page")))
             .ToList();
 
     void RefreshTileEditor()
     {
         var tile = Tile;
-        TileEditor.IsVisible = tile is not null;
-        NoTile.IsVisible = tile is null;
+        if (tile is not null) choosingIcon = false;
+        PageIconEditor.IsVisible = choosingIcon;
+        TileEditor.IsVisible = tile is not null && !choosingIcon;
+        NoTile.IsVisible = tile is null && !choosingIcon;
         DeleteTileButton.IsEnabled = tile is not null;
         RefreshSizeButtons(tile);
         if (tile is null) return;
@@ -503,13 +560,15 @@ public partial class LayoutPage : ContentPage
         TileUsesPicker.SelectedIndex = choices.FindIndex(c => c.Id == tile.Uses);
         populating = false;
         TileUsesDetail.Text = Describe(tile.Uses);
-        EditUsesButton.IsVisible = !PageJumps.IsJump(tile.Uses);
+        EditUsesButton.IsVisible = !PageJumps.IsLayoutTile(tile.Uses);
     }
 
     /// <summary>What a widget or action is linked to, in a line.</summary>
     string Describe(string? id)
     {
         var catalog = host.Catalog;
+        if (PageJumps.IsPages(id))
+            return "Pages · as a button, a tap lists the pages to go to; at any bigger size it shows them as buttons itself";
         if (PageJumps.IsJump(id))
             return PageJumps.Target(id, layout) is { } page ? $"Page · tap goes to {page.Title}" : "Goes to a page that has been deleted: choose something else, or delete the tile.";
         if (catalog.FindWidget(id) is { } widget)
@@ -551,7 +610,7 @@ public partial class LayoutPage : ContentPage
         if (!Apply(layout.UpdateTile(pageIndex, tileId, t => t with { Uses = id, Label = name }))) return;
         if (PreviewTile is { } preview) preview.Definition = Drawn(Tile!);
         TileUsesDetail.Text = Describe(id);
-        EditUsesButton.IsVisible = !PageJumps.IsJump(id);
+        EditUsesButton.IsVisible = !PageJumps.IsLayoutTile(id);
     }
 
     async void OnEditUses(object? sender, EventArgs e)
@@ -612,7 +671,8 @@ public partial class LayoutPage : ContentPage
             .Concat(catalog.Meetings.Select(m => (m.Id, m.Name, MeetingDefinition.Icon, MeetingDefinition.Accent))));
         Group("PC", catalog.Pc.Select(PcParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
             .Concat(catalog.Shortcuts.Select(x => (x.Id, x.Name, x.Icon, x.Accent))));
-        Group("Go to a page", OtherPages().Select(p => (PageJumps.UsesFor(p.Id), p.Title, PageJumps.Icon, PageJumps.Accent)));
+        Group("Pages", OtherPages().Select(p => (PageJumps.UsesFor(p.Id), $"Go to {p.Title}", PageJumps.IconOf(p), PageJumps.Accent))
+            .Prepend((PageJumps.PagesUses, "All the pages", PageJumps.PagesIcon, PageJumps.Accent)));
         if (Palette.Children.Count == 0)
             Palette.Children.Add(new Label
             {
