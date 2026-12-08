@@ -39,7 +39,8 @@ public partial class TileView : ContentView
     /// <summary>
     /// The tile's size on the grid. A button is its icon alone, centred, the colour of its card
     /// saying whether it is on; a large tile has a bigger icon and type, and a tall or wide one a
-    /// little bigger, so the extra room reads as a bigger tile rather than an emptier one.
+    /// little bigger, so the extra room reads as a bigger tile rather than an emptier one. A short
+    /// tile, half a tile high, has its icon beside the name and state rather than above them.
     /// </summary>
     public TileSize Size
     {
@@ -55,15 +56,24 @@ public partial class TileView : ContentView
     void ApplySize()
     {
         var button = size == TileSize.Button;
+        var low = size.Height == 1 && !button;
         LabelText.IsVisible = StateText.IsVisible = !button;
         IconText.HorizontalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
-        IconText.VerticalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
-        Grid.SetRowSpan(IconText, button ? 3 : 1);
-        Card.Padding = button ? new Thickness(4) : new Thickness(14, 12);
+        IconText.VerticalOptions = button || low ? LayoutOptions.Center : LayoutOptions.Start;
+
+        // Low: the icon at the left, the name over the state beside it, the pair centred in the height.
+        // One column, the text inset past the icon, so it still truncates to the tile's width.
+        Face.RowDefinitions = low
+            ? [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star)]
+            : [new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto)];
+        Grid.SetRowSpan(IconText, button ? 3 : low ? 4 : 1);
+        var inset = low ? new Thickness(30 + 12, 0, 0, 0) : new Thickness(0);
+        LabelText.Margin = StateText.Margin = inset;
+        Card.Padding = button ? new Thickness(4) : low ? new Thickness(14, 6) : new Thickness(14, 12);
         Card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = button ? 12 : 16 };
 
-        var scale = size == TileSize.Large ? 1.6 : size == TileSize.Tile || button ? 1.0 : 1.25;
-        IconText.FontSize = 30 * scale;
+        var scale = size == TileSize.Large ? 1.6 : size == TileSize.Tile || button || low ? 1.0 : 1.25;
+        IconText.Size = 30 * scale;
         LabelText.FontSize = 15 * Math.Min(scale, 1.35);
         StateText.FontSize = 13 * Math.Min(scale, 1.35);
     }
@@ -133,13 +143,13 @@ public partial class TileView : ContentView
     /// <summary>A page as a button: its icon and title, lit in the tile's colour on the page the tile is on.</summary>
     View PageButton(PageState page, bool current, Color accent)
     {
-        var icon = new Label
+        var icon = new IconView
         {
-            FontFamily = Mdi.FontFamily, FontSize = ItemCells >= 4 ? 36 : ItemCells >= 2 ? 30 : 26,
-            TextColor = current ? Theme.Soft(accent) : Theme.TextSecondary,
+            Size = ItemCells >= 4 ? 36 : ItemCells >= 2 ? 30 : 26,
+            Color = current ? Theme.Soft(accent) : Theme.TextSecondary,
             HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
         };
-        icon.SetBinding(Label.TextProperty, static (PageState p) => p.Icon, converter: MdiGlyphConverter.Instance, source: page);
+        icon.SetBinding(IconView.IconProperty, static (PageState p) => p.Icon, source: page);
         var title = new Label
         {
             FontSize = ItemCells >= 4 ? 16 : ItemCells >= 2 ? 14 : 11, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation,
@@ -150,16 +160,16 @@ public partial class TileView : ContentView
     }
 
     View MoreButton() => Item(
-        new Label
+        new IconView
         {
-            Text = Mdi.Glyph("dots-horizontal"), FontFamily = Mdi.FontFamily, FontSize = 26, TextColor = Theme.TextSecondary,
+            Icon = "dots-horizontal", Size = 26, Color = Theme.TextSecondary,
             HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
         },
         new Label { Text = "More", FontSize = 11, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center },
         Theme.TileOff);
 
     /// <summary>Icon above title, or beside it on a button wider than it is tall.</summary>
-    View Item(Label icon, Label title, Color background)
+    View Item(View icon, Label title, Color background)
     {
         var wide = strip is { } s && s.ItemWidth > s.ItemHeight;
         View content = wide

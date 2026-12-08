@@ -348,9 +348,8 @@ public partial class LayoutPage : ContentPage
         PageUpButton.IsEnabled = layout.MovePage(pageIndex, -1) is not null;
         PageDownButton.IsEnabled = layout.MovePage(pageIndex, 1) is not null;
         AddTileButton.IsEnabled = PageGrid.HasRoom(Page, TileSize.Button);
-        PageIconGlyph.Text = Mdi.Glyph(PageJumps.IconOf(Page));
-        PageIconName.Text = string.IsNullOrWhiteSpace(Page.Icon) ? "Default" : Page.Icon;
-        PageIconCaption.Text = $"The icon for “{Page.Title}”, on the tiles that go to it";
+        PageIconGlyph.Icon = PageJumps.IconOf(Page);
+        PageIconName.Text = string.IsNullOrWhiteSpace(Page.Icon) ? "Default" : IconChoices.NameOf(Page.Icon);
         RefreshPalette(); // its pages to go to are every page but this one
     }
 
@@ -473,44 +472,13 @@ public partial class LayoutPage : ContentPage
 
     // ---- A page's icon
 
-    /// <summary>The page's icon is being chosen, below the preview, in place of the tile editor.</summary>
-    bool choosingIcon;
-
-    void OnChoosePageIcon(object? sender, TappedEventArgs e)
+    async void OnChoosePageIcon(object? sender, TappedEventArgs e)
     {
-        choosingIcon = true;
-        SelectTile(null);
-        PageIconSearch.Text = "";
-        ShowPageIcons("");
-        PageIconSearch.Focus();
+        var page = pageIndex;
+        if (await IconPopup.Choose(this, $"The icon for “{Page.Title}”, on the tiles that go to it", PageJumps.IconOf(Page), offerDefault: true) is not { } chosen)
+            return;
+        if (page == pageIndex) SetPageIcon(chosen.Icon);
     }
-
-    void OnPageIconDone(object? sender, EventArgs e)
-    {
-        choosingIcon = false;
-        RefreshTileEditor();
-    }
-
-    void OnPageIconSearchChanged(object? sender, TextChangedEventArgs e) => ShowPageIcons(e.NewTextValue ?? "");
-
-    void ShowPageIcons(string query)
-    {
-        populating = true;
-        PageIconResults.SelectedItem = null;
-        PageIconResults.ItemsSource = IconChoices.Find(query);
-        populating = false;
-    }
-
-    void OnPageIconPicked(object? sender, SelectionChangedEventArgs e)
-    {
-        if (populating || e.CurrentSelection.FirstOrDefault() is not string icon) return;
-        SetPageIcon(icon);
-        populating = true;
-        PageIconResults.SelectedItem = null;
-        populating = false;
-    }
-
-    void OnDefaultPageIcon(object? sender, EventArgs e) => SetPageIcon(null);
 
     /// <summary>The page's own icon, or null for the default; the tiles that go to it follow.</summary>
     void SetPageIcon(string? icon)
@@ -546,10 +514,8 @@ public partial class LayoutPage : ContentPage
     void RefreshTileEditor()
     {
         var tile = Tile;
-        if (tile is not null) choosingIcon = false;
-        PageIconEditor.IsVisible = choosingIcon;
-        TileEditor.IsVisible = tile is not null && !choosingIcon;
-        NoTile.IsVisible = tile is null && !choosingIcon;
+        TileEditor.IsVisible = tile is not null;
+        NoTile.IsVisible = tile is null;
         DeleteTileButton.IsEnabled = tile is not null;
         RefreshSizeButtons(tile);
         if (tile is null) return;
@@ -694,10 +660,10 @@ public partial class LayoutPage : ContentPage
                 Spacing = 10,
                 Children =
                 {
-                    new Label
+                    new IconView
                     {
-                        Text = Mdi.Glyph(icon), FontFamily = Mdi.FontFamily, FontSize = 20, TextColor = Theme.Accent(accent),
-                        VerticalOptions = LayoutOptions.Center, WidthRequest = 24, HorizontalTextAlignment = TextAlignment.Center,
+                        Icon = icon, Size = 20, Color = Theme.Accent(accent),
+                        VerticalOptions = LayoutOptions.Center, WidthRequest = 24,
                     },
                     new Label { Text = name, FontSize = 14, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation },
                 },
@@ -828,7 +794,7 @@ public partial class LayoutPage : ContentPage
         RefreshTileEditor();
     }
 
-    /// <summary>Button, Tile, Wide, Tall and Large for the selected tile, its own size lit.</summary>
+    /// <summary>Button, Short, Tile, Wide, Tall and Large for the selected tile, its own size lit.</summary>
     void RefreshSizeButtons(TileDefinition? tile)
     {
         SizeButtons.Children.Clear();
@@ -839,6 +805,7 @@ public partial class LayoutPage : ContentPage
             if (current) { button.BackgroundColor = Theme.Amber; button.TextColor = Colors.Black; }
             ToolTipProperties.SetText(button,
                 size == TileSize.Button ? "An icon to press: four fit in a tile's space"
+                : size == TileSize.Short ? "Half a tile high: two fit in a tile's space"
                 : size == TileSize.Tile ? "The usual tile"
                 : size == TileSize.Wide ? "Two tiles across"
                 : size == TileSize.Tall ? "Two tiles high"

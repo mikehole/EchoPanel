@@ -60,7 +60,6 @@ public partial class ActionsPage : ContentPage
         selectedId = FirstChoice(host.Catalog);
         RefreshTree();
         RefreshEditor();
-        ShowIcons("");
     }
 
     protected override void OnAppearing()
@@ -189,9 +188,9 @@ public partial class ActionsPage : ContentPage
         _ => $"Opens {x.Target}",
     };
 
-    static Label Glyph(string icon, Color colour, double size = 18) => new()
+    static IconView Glyph(string icon, Color colour, double size = 18) => new()
     {
-        Text = Mdi.Glyph(icon), FontFamily = Mdi.FontFamily, FontSize = size, TextColor = colour,
+        Icon = icon, Size = size, Color = colour,
         VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center,
     };
 
@@ -372,7 +371,7 @@ public partial class ActionsPage : ContentPage
         if (ha || shortcut is not null)
         {
             RefreshSwatches(widget?.Accent ?? action?.Accent ?? shortcut!.Accent);
-            IconCaption.Text = $"Icon: {widget?.Icon ?? action?.Icon ?? shortcut!.Icon}";
+            ShowIcon(widget?.Icon ?? action?.Icon ?? shortcut!.Icon);
         }
         if (IsLive) ShowLiveNow();
         RefreshPreview();
@@ -818,26 +817,21 @@ public partial class ActionsPage : ContentPage
         }
     }
 
-    void OnIconSearchChanged(object? sender, TextChangedEventArgs e) => ShowIcons(e.NewTextValue ?? "");
-
-    void ShowIcons(string query)
+    void ShowIcon(string icon)
     {
-        populating = true;
-        IconResults.SelectedItem = null;
-        IconResults.ItemsSource = IconChoices.Find(query);
-        populating = false;
+        IconGlyph.Icon = icon;
+        IconCaption.Text = IconChoices.NameOf(icon);
     }
 
-    void OnIconPicked(object? sender, SelectionChangedEventArgs e)
+    async void OnChooseIcon(object? sender, TappedEventArgs e)
     {
-        if (populating || e.CurrentSelection.FirstOrDefault() is not string icon) return;
+        var current = Widget?.Icon ?? Action?.Icon ?? Shortcut?.Icon;
+        var name = Widget?.Name ?? Action?.Name ?? Shortcut?.Name;
+        if (current is null || await IconPopup.Choose(this, $"The icon for “{name}”", current) is not { Icon: { } icon }) return;
         if (Widget is { } w) Change(Catalog.Replace(w with { Icon = icon }));
         else if (Action is { } a) Change(Catalog.Replace(a with { Icon = icon }));
         else if (Shortcut is { } x) Change(Catalog.Replace(x with { Icon = icon }));
-        IconCaption.Text = $"Icon: {icon}";
-        populating = true;
-        IconResults.SelectedItem = null;
-        populating = false;
+        ShowIcon(icon);
     }
 
     // ---- Deleting: a widget, action, meeting or shortcut

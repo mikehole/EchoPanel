@@ -96,10 +96,10 @@ public sealed class PagesSheet : ContentView
                 VerticalOptions = LayoutOptions.Center,
                 Children =
                 {
-                    new Label
+                    new IconView
                     {
-                        Text = Mdi.Glyph(page.Icon), FontFamily = Mdi.FontFamily, FontSize = 36,
-                        TextColor = current ? Theme.Soft(accent) : Theme.TextSecondary, HorizontalOptions = LayoutOptions.Center,
+                        Icon = page.Icon, Size = 36,
+                        Color = current ? Theme.Soft(accent) : Theme.TextSecondary, HorizontalOptions = LayoutOptions.Center,
                     },
                     new Label
                     {

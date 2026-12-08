@@ -16,6 +16,10 @@ public sealed class CompanionHost
 
     readonly LayoutLibraryStore layoutStore = LayoutLibraryStore.Default();
     readonly TileCatalogStore catalogStore = TileCatalogStore.Default();
+
+    /// <summary>The pictures icons can name: apps' own icons taken from this PC, and pictures added from files.</summary>
+    public PictureStore PictureStore { get; } = new(System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "pictures"));
 #if WINDOWS
     Platforms.Windows.MdnsAdvertiser? advertiser;
 
@@ -28,6 +32,8 @@ public sealed class CompanionHost
 
     CompanionHost()
     {
+        foreach (var picture in PictureStore.All())
+            if (PictureStore.Load(picture.Id) is { } png) EchoPanel.UI.Pictures.Add(picture.Id, png);
         Layouts = LoadLayouts();
         if (layoutStore.ExistingPath is { } file) LastSaved = File.GetLastWriteTime(file);
         Catalog = LoadCatalog();
@@ -74,8 +80,26 @@ public sealed class CompanionHost
         }
     }
 
-    /// <summary>The layouts as the Shows draw them, every tile filled in from its widget or action.</summary>
-    public LayoutLibrary Resolved => Catalog.Resolve(Layouts);
+    /// <summary>
+    /// The layouts as the Shows draw them, every tile filled in from its widget or action, and each
+    /// carrying the pictures it draws.
+    /// </summary>
+    public LayoutLibrary Resolved
+    {
+        get
+        {
+            var resolved = Catalog.Resolve(Layouts);
+            return resolved with { Layouts = resolved.Layouts.Select(l => l with { Layout = Icons.WithPictures(l.Layout, PictureStore.Load) }).ToList() };
+        }
+    }
+
+    /// <summary>Keeps a picture and makes it drawable here at once; its id, as an icon names it after "app:".</summary>
+    public string AddPicture(byte[] png, string name, string? source)
+    {
+        var id = PictureStore.Add(png, name, source);
+        EchoPanel.UI.Pictures.Add(id, png);
+        return id;
+    }
 
     /// <summary>
     /// Saves the catalog, and the layouts too when a change to it changed them (a deleted widget's

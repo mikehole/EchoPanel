@@ -115,6 +115,7 @@ public partial class MainPage : ContentPage
     {
         // Stay on the page being looked at when a change arrives, if it still exists.
         var at = Panel.Pages is null ? 0 : Panel.CurrentPage;
+        Pictures.Use(layout?.Pictures); // before the tiles that draw them
         Panel.Pages = layout is null
             ? PageState.From(SampleLayout.Create(), SampleLayout.InitiallyOn) // the sample until a companion sends one
             : PageState.From(layout);

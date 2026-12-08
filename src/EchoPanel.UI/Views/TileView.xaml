@@ -21,11 +21,11 @@
             <!-- A Pages tile bigger than a button draws the pages here instead, as buttons (PageStrip). -->
             <Grid x:Name="Strip" IsVisible="False" InputTransparent="True" />
             <Grid x:Name="Face" RowDefinitions="*,Auto,Auto">
-                <Label x:Name="IconText" Text="{Binding Icon, Converter={x:Static local:MdiGlyphConverter.Instance}}"
-                       FontFamily="MDI" FontSize="30" TextColor="{Binding IconColor}"
-                       VerticalOptions="Start" />
+                <local:IconView x:Name="IconText" Icon="{Binding Icon}" Color="{Binding IconColor}" Size="30"
+                                HorizontalOptions="Start" VerticalOptions="Start" />
+                <!-- Two lines before it truncates: a tile has the room, and "Bedroom Lamp" reads better whole. -->
                 <Label x:Name="LabelText" Grid.Row="1" Text="{Binding Label}" FontSize="15"
-                       TextColor="{x:Static local:Theme.Text}" LineBreakMode="TailTruncation" />
+                       TextColor="{x:Static local:Theme.Text}" LineBreakMode="TailTruncation" MaxLines="2" />
                 <Label x:Name="StateText" Grid.Row="2" Text="{Binding State}" FontSize="13"
                        TextColor="{Binding StateColor}" LineBreakMode="TailTruncation" />
             </Grid>

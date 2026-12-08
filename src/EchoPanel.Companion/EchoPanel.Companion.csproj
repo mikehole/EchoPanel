@@ -31,6 +31,8 @@
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0F1317" BaseSize="96,96" />
 		<!-- The tray icon: H.NotifyIcon takes an .ico by file name. -->
 		<MauiAsset Include="Resources\Tray\tray.ico" LogicalName="tray.ico" />
+		<!-- Material Design Icons' categories and other names, for the icon chooser. -->
+		<EmbeddedResource Include="Resources\Icons\mdi-tags.txt" LogicalName="EchoPanel.mdi-tags.txt" />
 	</ItemGroup>
 
 	<ItemGroup>

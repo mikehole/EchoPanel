@@ -8,6 +8,8 @@ public readonly record struct TileSize(int Width, int Height)
 {
     /// <summary>One cell: just an icon to press, four to a tile's space.</summary>
     public static readonly TileSize Button = new(1, 1);
+    /// <summary>Half a tile high: the icon beside the name and state, two to a tile's space.</summary>
+    public static readonly TileSize Short = new(2, 1);
     /// <summary>The tile as it has always been, and the size of one with no size given.</summary>
     public static readonly TileSize Tile = new(2, 2);
     public static readonly TileSize Wide = new(4, 2);
@@ -15,10 +17,10 @@ public readonly record struct TileSize(int Width, int Height)
     public static readonly TileSize Large = new(4, 4);
 
     /// <summary>The sizes a tile may be, smallest first.</summary>
-    public static readonly IReadOnlyList<TileSize> All = [Button, Tile, Wide, Tall, Large];
+    public static readonly IReadOnlyList<TileSize> All = [Button, Short, Tile, Wide, Tall, Large];
 
     public string Name =>
-        this == Button ? "Button" : this == Tile ? "Tile" : this == Wide ? "Wide" : this == Tall ? "Tall" : this == Large ? "Large" : $"{Width} × {Height}";
+        this == Button ? "Button" : this == Short ? "Short" : this == Tile ? "Tile" : this == Wide ? "Wide" : this == Tall ? "Tall" : this == Large ? "Large" : $"{Width} × {Height}";
 }
 
 /// <summary>Where a tile is drawn on its page's grid.</summary>

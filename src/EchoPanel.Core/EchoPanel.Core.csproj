@@ -7,4 +7,9 @@
     <RootNamespace>EchoPanel.Core</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Brands' logos in the Simple Icons font: slug, character, colour and name. -->
+    <EmbeddedResource Include="Resources\simple-icons.txt" LogicalName="EchoPanel.simple-icons.txt" />
+  </ItemGroup>
+
 </Project>

@@ -183,6 +183,7 @@ public class LayoutEditsTests
         var layout = With("abc");
         Assert.Equal("aabbbbcc/aabbbbcc/......../........", Drawn(layout.ResizeTile(0, Id(layout, "b"), TileSize.Wide)!));
         Assert.Equal("aabbcc../aabbcc../..bb..../..bb....", Drawn(layout.ResizeTile(0, Id(layout, "b"), TileSize.Tall)!));
+        Assert.Equal("aabbcc../aa..cc../......../........", Drawn(layout.ResizeTile(0, Id(layout, "b"), TileSize.Short)!));
         Assert.Null(layout.ResizeTile(0, Id(layout, "b"), TileSize.Tile));   // already a tile
 
         var edge = layout.MoveTileTo(0, Id(layout, "a"), new GridCell(6, 2))!;

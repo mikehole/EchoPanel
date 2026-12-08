@@ -157,22 +157,19 @@
                     <VerticalStackLayout x:Name="LooksFields" Spacing="8">
                         <Label Text="Colour" Style="{StaticResource Caption}" Margin="0,10,0,0" />
                         <HorizontalStackLayout x:Name="AccentSwatches" Spacing="8" />
-                        <Label x:Name="IconCaption" Text="Icon" Style="{StaticResource Caption}" Margin="0,6,0,0" />
-                        <Entry x:Name="IconSearch" Placeholder="Search icons" TextChanged="OnIconSearchChanged" />
-                        <CollectionView x:Name="IconResults" HeightRequest="190" SelectionMode="Single" SelectionChanged="OnIconPicked">
-                            <CollectionView.ItemsLayout>
-                                <GridItemsLayout Orientation="Vertical" Span="10" />
-                            </CollectionView.ItemsLayout>
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Grid HeightRequest="42" ToolTipProperties.Text="{Binding .}">
-                                        <Label Text="{Binding ., Converter={x:Static ui:MdiGlyphConverter.Instance}}"
-                                               FontFamily="MDI" FontSize="26" TextColor="{x:Static ui:Theme.Text}"
-                                               HorizontalOptions="Center" VerticalOptions="Center" />
-                                    </Grid>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
+                        <Label Text="Icon" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                        <Border StrokeThickness="1" Stroke="#262D35" BackgroundColor="#1A1E23" Padding="10,6" WidthRequest="320" HorizontalOptions="Start">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="6" /></Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnChooseIcon" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <ui:IconView x:Name="IconGlyph" Size="22" Color="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
+                                <Label x:Name="IconCaption" Grid.Column="1" FontSize="13" TextColor="{x:Static ui:Theme.Text}"
+                                       VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                                <Label Grid.Column="2" Text="Change" FontSize="12" TextColor="{x:Static ui:Theme.TextSecondary}" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
                     </VerticalStackLayout>
 
                     <Label x:Name="UsedOn" Style="{StaticResource Caption}" Margin="0,10,0,0" />

@@ -37,7 +37,9 @@ tray icon and a preview window.
   script) lights up for a moment when tapped. A sensor shows its reading. Every tap gives a quick
   press-in.
 - **Icons:** Material Design Icons, named as Home Assistant names them (`mdi:lightbulb`), so an
-  entity's own icon can be used as it is.
+  entity's own icon can be used as it is; brands' logos from Simple Icons, in their own colours; and
+  apps' own icons, taken from the PC's Start menu or any program, shortcut or picture file and sent
+  to the Show with the layout. The chooser lists them by category, or finds them by name.
 
 ## The device
 
@@ -109,5 +111,5 @@ for the system bars, then the quick settings gear. To go back to the normal laun
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The bundled fonts keep their own licences: Material Design Icons under
-Apache 2.0 and Open Sans under the SIL Open Font License. See
+Apache 2.0, Simple Icons under CC0 and Open Sans under the SIL Open Font License. See
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

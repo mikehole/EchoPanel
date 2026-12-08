@@ -12,6 +12,12 @@ public sealed record PanelLayout
     public const int CurrentVersion = 1;
 
     public IReadOnlyList<PageDefinition> Pages { get; init; } = [];
+
+    /// <summary>
+    /// The pictures the layout's icons name ("app:" and an id, <see cref="Icons"/>), as base64 PNG by
+    /// id, filled in by the companion as it sends the layout. Absent when it draws none.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? Pictures { get; init; }
 }
 
 public enum PageStyle

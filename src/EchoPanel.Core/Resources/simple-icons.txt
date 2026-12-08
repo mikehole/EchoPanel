@@ -1,0 +1,3478 @@
+# Simple Icons 16.40.0 (simpleicons.org, CC0 1.0): slug codepoint brand-colour title
+dotenv EA01 ECD53F .ENV
+dotnet EA02 512BD4 .NET
+e EA03 000000 /e/
+1dot1dot1dot1 EA04 221E68 1.1.1.1
+1and1 EA05 003D8F 1&1
+1001tracklists EA06 40AEF0 1001Tracklists
+1panel EA07 0854C1 1Panel
+1password EA08 145FE4 1Password
+2fas EA09 EC1C24 2FAS
+2k EA0A DD0700 2K
+30secondsofcode EA0B 5395FD 30 seconds of code
+365datascience EA0C 000C1F 365 Data Science
+3m EA0D FF0000 3M
+42 EA0E 000000 42
+4chan EA0F 006600 4chan
+4d EA10 004088 4D
+500px EA11 222222 500px
+7zip EA12 000000 7Zip
+99designs EA13 FE5F50 99designs
+9gag EA14 000000 9GAG
+aframe EA15 EF2D5E A-Frame
+abdownloadmanager EA16 897BFF AB Download Manager
+abb EA17 FF000F ABB
+abbott EA18 008FC7 Abbott
+abbvie EA19 071D49 Abbvie
+aboutdotme EA1A 333333 about.me
+abstract EA1B 191A1B Abstract
+abusedotch EA1C 00465B abuse.ch
+academia EA1D 41454A Academia
+accenture EA1E A100FF Accenture
+accusoft EA1F A9225C Accusoft
+accuweather EA20 FF6600 AccuWeather
+acer EA21 83B81A Acer
+acm EA22 0085CA ACM
+acode EA23 3499FE Acode
+actigraph EA24 3A4259 ActiGraph
+activeloop EA25 FFB746 Activeloop
+activision EA26 000000 Activision
+activitypub EA27 F1007E ActivityPub
+actix EA28 000000 Actix
+actualbudget EA29 6B46C1 Actual Budget
+acura EA2A 000000 Acura
+ada EA2B 000000 Ada
+adafruit EA2C 000000 Adafruit
+adaway EA2D B71C1C AdAway
+adblock EA2E F40D12 AdBlock
+adblockplus EA2F C70D2C Adblock Plus
+addydotio EA30 19216C addy.io
+adguard EA31 68BC71 AdGuard
+adidas EA32 000000 Adidas
+adminer EA33 34567C Adminer
+adonisjs EA34 5A45FF AdonisJS
+adp EA35 D0271D ADP
+adroll EA36 0DBDFF Adroll
+adventofcode EA37 FFFF66 Advent Of Code
+adyen EA38 0ABF53 Adyen
+aegisauthenticator EA39 005E9D Aegis Authenticator
+aeroflot EA3A 02458D Aeroflot
+aeromexico EA3B 0B2343 Aeroméxico
+afdian EA3C 946CE6 AFDIAN
+affine EA3D 1E96EB AFFiNE
+afterpay EA3E B2FCE4 Afterpay
+aftership EA3F FF6B2B AfterShip
+agentskills EA40 000000 Agent Skills
+agora EA41 099DFD Agora
+aidungeon EA42 000000 AI Dungeon
+aisdk EA43 000000 AI SDK
+aib EA44 7F2B7B AIB
+aiohttp EA45 2C5BB4 AIOHTTP
+aiqfome EA46 7A1FA2 Aiqfome
+aircanada EA47 F01428 Air Canada
+airchina EA48 E30E17 Air China
+airfrance EA49 002157 Air France
+airindia EA4A DA0E29 Air India
+airserbia EA4B 0E203F Air Serbia
+airtransat EA4C 172B54 Air Transat
+airasia EA4D FF0000 AirAsia
+airbnb EA4E FF5A5F Airbnb
+airbrake EA4F FFA500 Airbrake
+airbus EA50 00205B Airbus
+airbyte EA51 615EFF Airbyte
+aircall EA52 00B388 Aircall
+airplayaudio EA53 000000 AirPlay Audio
+airplayvideo EA54 000000 AirPlay Video
+airtable EA55 18BFFF Airtable
+airtel EA56 E40000 Airtel
+ajv EA57 23C8D2 Ajv
+akamai EA58 0096D6 Akamai
+akasaair EA59 FF6300 Akasa Air
+akaunting EA5A 6DA252 Akaunting
+akiflow EA5B AF38F9 Akiflow
+alacritty EA5C F46D01 Alacritty
+alamy EA5D 00FF7B Alamy
+albertheijn EA5E 04ACE6 Albert Heijn
+albumoftheyear EA5F 222222 Album of the Year
+alby EA60 FFDF6F Alby
+alchemy EA61 0C0C0E Alchemy
+aldinord EA62 2490D7 Aldi Nord
+aldisud EA63 00005F Aldi Süd
+alfred EA64 5C1F87 Alfred
+algolia EA65 003DFF Algolia
+algorand EA66 000000 Algorand
+alibabacloud EA67 FF6A00 Alibaba Cloud
+alibabadotcom EA68 FF6A00 Alibaba.com
+alienware EA69 541BAE Alienware
+aliexpress EA6A FF4747 AliExpress
+alipay EA6B 1677FF Alipay
+alist EA6C 70C6BE AList
+allegro EA6D FF5A00 Allegro
+alliedmodders EA6E 1578D3 AlliedModders
+alltrails EA6F 142800 AllTrails
+almalinux EA70 000000 AlmaLinux
+alphaxiv EA71 9A2036 alphaXiv
+alpinelinux EA72 0D597F Alpine Linux
+alpinedotjs EA73 8BC0D0 Alpine.js
+alternativeto EA74 0289D5 AlternativeTo
+alwaysdata EA75 E9568E Alwaysdata
+amd EA76 ED1C24 AMD
+ameba EA77 2D8C3C Ameba
+americanairlines EA78 0078D2 American Airlines
+americanexpress EA79 2E77BC American Express
+amg EA7A 000000 AMG
+amp EA7B 005AF0 AMP
+amul EA7C ED1D24 Amul
+ana EA7D 13448F ANA
+anaconda EA7E 44A833 Anaconda
+analogue EA7F 1A1A1A Analogue
+andela EA80 173B3F Andela
+android EA81 3DDC84 Android
+androidauto EA82 3DDC84 Android Auto
+androidstudio EA83 3DDC84 Android Studio
+angular EA84 0F0F11 Angular
+anichart EA85 41B1EA AniChart
+anilist EA86 02A9FF AniList
+animalplanet EA87 0073FF Animal Planet
+animedotjs EA88 000000 Anime.js
+ankermake EA89 88F387 AnkerMake
+anki EA8A 80C2EE Anki
+ansible EA8B EE0000 Ansible
+answer EA8C 0033FF Answer
+ansys EA8D FFB71B Ansys
+antdesign EA8E 0170FE Ant Design
+anta EA8F D70010 Anta
+antena3 EA90 FF7328 Antena 3
+antennapod EA91 364FF3 AntennaPod
+anthropic EA92 191919 Anthropic
+antv EA93 8B5DFF AntV
+anycubic EA94 476695 Anycubic
+anydesk EA95 EF443B AnyDesk
+anytype EA96 FF6A7B Anytype
+apache EA97 D22128 Apache
+apacheairflow EA98 017CEE Apache Airflow
+apacheant EA99 A81C7D Apache Ant
+apachearrow EA9A 000000 Apache Arrow
+apacheavro EA9B 30638E Apache Avro
+apachecassandra EA9C 1287B1 Apache Cassandra
+apachecloudstack EA9D 2AA5DC Apache CloudStack
+apachecordova EA9E E8E8E8 Apache Cordova
+apachecouchdb EA9F E42528 Apache CouchDB
+apachedolphinscheduler EAA0 85CDF0 Apache DolphinScheduler
+apachedoris EAA1 444FD9 Apache Doris
+apachedruid EAA2 29F1FB Apache Druid
+apacheecharts EAA3 AA344D Apache ECharts
+apacheflink EAA4 E6526F Apache Flink
+apachefreemarker EAA5 326CAC Apache FreeMarker
+apachegroovy EAA6 4298B8 Apache Groovy
+apacheguacamole EAA7 578B34 Apache Guacamole
+apachehadoop EAA8 66CCFF Apache Hadoop
+apachehbase EAA9 BE160C Apache HBase
+apachehive EAAA FDEE21 Apache Hive
+apachejmeter EAAB D22128 Apache JMeter
+apachekafka EAAC 231F20 Apache Kafka
+apachekylin EAAD F09D13 Apache Kylin
+apachelucene EAAE 019B8F Apache Lucene
+apachemaven EAAF C71A36 Apache Maven
+apachenetbeanside EAB0 1B6AC6 Apache NetBeans IDE
+apachenifi EAB1 728E9B Apache NiFi
+apacheopenoffice EAB2 0E85CD Apache OpenOffice
+apacheparquet EAB3 50ABF1 Apache Parquet
+apachepdfbox EAB4 34A5DA Apache PDFBox
+apachepulsar EAB5 188FFF Apache Pulsar
+apacherocketmq EAB6 D77310 Apache RocketMQ
+apachesolr EAB7 D9411E Apache Solr
+apachespark EAB8 E25A1C Apache Spark
+apachestorm EAB9 225593 Apache Storm
+apachesuperset EABA 20A6C9 Apache Superset
+apachetomcat EABB F8DC75 Apache Tomcat
+aparat EABC ED145B Aparat
+apifox EABD F44A53 Apifox
+apmterminals EABE FF6441 APM Terminals
+apollographql EABF 311C87 Apollo GraphQL
+apostrophe EAC0 6236FF Apostrophe
+appstore EAC1 0D96F6 App Store
+appgallery EAC2 FF0000 AppGallery
+appian EAC3 2322F0 Appian
+appimage EAC4 739FB9 AppImage
+appium EAC5 EE376D Appium
+apple EAC6 000000 Apple
+applearcade EAC7 000000 Apple Arcade
+applemusic EAC8 FA243C Apple Music
+applenews EAC9 FD415E Apple News
+applepay EACA 000000 Apple Pay
+applepodcasts EACB 9933CC Apple Podcasts
+appletv EACC 000000 Apple TV
+appmanager EACD DCAF74 AppManager
+appsignal EACE 21375A AppSignal
+appsmith EACF 2A2F3D Appsmith
+appveyor EAD0 00B3E0 AppVeyor
+appwrite EAD1 FD366E Appwrite
+aqua EAD2 1904DA Aqua
+aral EAD3 0063CB ARAL
+arangodb EAD4 DDDF72 ArangoDB
+arc EAD5 FCBFBD Arc
+arcgis EAD6 2C7AC3 ArcGIS
+archlinux EAD7 1793D1 Arch Linux
+archicad EAD8 2D50A5 Archicad
+archiveofourown EAD9 990000 Archive of Our Own
+ardour EADA C61C3E Ardour
+arduino EADB 00878F Arduino
+argo EADC EF7B4D Argo
+argos EADD DA291C Argos
+ariakit EADE 007ACC Ariakit
+arkecosystem EADF C9292C ARK Ecosystem
+arlo EAE0 49B48A Arlo
+arm EAE1 0091BD Arm
+armkeil EAE2 394049 Arm Keil
+arstechnica EAE3 FF4E00 Ars Technica
+artifacthub EAE4 417598 Artifact Hub
+artixlinux EAE5 10A0CC Artix Linux
+artstation EAE6 13AFF0 ArtStation
+arxiv EAE7 B31B1B arXiv
+asahilinux EAE8 A61200 Asahi Linux
+asana EAE9 F06A6A Asana
+asciidoctor EAEA E40046 Asciidoctor
+asciinema EAEB D40000 asciinema
+asda EAEC 68A51C ASDA
+aseprite EAED 7D929E Aseprite
+aspire EAEE 7455DD Aspire
+assemblyscript EAEF 007ACC AssemblyScript
+asterisk EAF0 F68F1E Asterisk
+astonmartin EAF1 00665E Aston Martin
+astra EAF2 5C2EDE Astra
+astral EAF3 261230 Astral
+astro EAF4 BC52EE Astro
+asus EAF5 000000 ASUS
+atandt EAF6 009FDB AT&T
+atari EAF7 E4202E Atari
+atlasos EAF8 1A91FF AtlasOS
+atlassian EAF9 0052CC Atlassian
+atomgit EAFA DA203E AtomGit
+auchan EAFB D6180B Auchan
+audacity EAFC 0000CC Audacity
+audi EAFD BB0A30 Audi
+audible EAFE F8991C Audible
+audiotechnica EAFF 000000 Audio-Technica
+audiobookshelf EB00 82612C Audiobookshelf
+audioboom EB01 007CE2 Audioboom
+audiomack EB02 FFA200 Audiomack
+aurelia EB03 ED2B88 Aurelia
+autentique EB04 3379F2 Autentique
+auth0 EB05 EB5424 Auth0
+authelia EB06 113155 Authelia
+authentik EB07 FD4B2D Authentik
+autocad EB08 E51050 AutoCAD
+autocannon EB09 3BA4B7 AutoCannon
+autodesk EB0A 000000 Autodesk
+autodeskmaya EB0B 37A5CC Autodesk Maya
+autodeskrevit EB0C 186BFF Autodesk Revit
+autohotkey EB0D 334455 AutoHotkey
+autoit EB0E 5D83AC AutoIt
+automattic EB0F 3499CD Automattic
+autoprefixer EB10 DD3735 Autoprefixer
+autozone EB11 D52B1E AutoZone
+avajs EB12 4B4B77 avajs
+avaloniaui EB13 165BFF AvaloniaUI
+avast EB14 FF7800 Avast
+avianca EB15 FF0000 avianca
+avira EB16 E02027 Avira
+avm EB17 E2001A AVM
+await EB18 9973FF Await
+awesomelists EB19 FC60A8 Awesome Lists
+awesomewm EB1A 535D6C awesomeWM
+awwwards EB1B 222222 Awwwards
+axios EB1C 5A29E4 Axios
+axisbank EB1D 971A4D Axis Bank
+bandrautomation EB1E FF8800 B&R Automation
+b4x EB1F 14AECB B4X
+babel EB20 F9DC3E Babel
+babelio EB21 FBB91E Babelio
+babylondotjs EB22 BB464B Babylon.js
+backblaze EB23 E21E29 Backblaze
+backbone EB24 000000 Backbone
+backbonedotjs EB25 0071B5 Backbone.js
+backendless EB26 1D77BD Backendless
+backstage EB27 9BF0E1 Backstage
+backstage_casting EB28 000000 Backstage
+badoo EB29 783BF9 Badoo
+baidu EB2A 2932E1 Baidu
+bakalari EB2B 00A2E2 Bakaláři
+bamboo EB2C 0052CC Bamboo
+bambulab EB2D 00AE42 Bambu Lab
+bandcamp EB2E 408294 Bandcamp
+bandlab EB2F F12C18 BandLab
+bandsintown EB30 00CEC8 Bandsintown
+bankofamerica EB31 012169 Bank of America
+barclays EB32 00AEEF Barclays
+baremetrics EB33 6078FF Baremetrics
+barmenia EB34 009FE3 Barmenia
+baseui EB35 EDEDED Base UI
+basecamp EB36 1D2D35 Basecamp
+baserow EB37 5190EF Baserow
+basicattentiontoken EB38 80247B Basic Attention Token
+bastyon EB39 00A4FF Bastyon
+bat EB3A 31369E bat
+bata EB3B DD282E Bata
+battledotnet EB3C 4381C3 Battle.net
+bazel EB3D 43A047 Bazel
+beatport EB3E 01FF95 Beatport
+beats EB3F 005571 Beats
+beatsbydre EB40 E01F3D Beats by Dre
+beatstars EB41 EB0000 BeatStars
+beekeeperstudio EB42 FAD83B Beekeeper Studio
+behance EB43 1769FF Behance
+beijingsubway EB44 004A9D Beijing Subway
+bem EB45 000000 BEM
+bentley EB46 333333 Bentley
+bento EB47 768CFF Bento
+bentobox EB48 F15541 BentoBox
+bentoml EB49 000000 BentoML
+bereal EB4A 000000 BeReal
+betfair EB4B FFB80B Betfair
+betterauth EB4C FFFFFF Better Auth
+betterstack EB4D 000000 Better Stack
+betterdiscord EB4E 3E82E5 BetterDiscord
+bevy EB4F 232326 Bevy
+bigcartel EB50 222222 Big Cartel
+bigbasket EB51 A5CD39 bigbasket
+bigbluebutton EB52 283274 BigBlueButton
+bigcommerce EB53 121118 BigCommerce
+bilibili EB54 00A1D6 Bilibili
+billboard EB55 000000 Billboard
+bim EB56 EB1928 BIM
+binance EB57 F0B90B Binance
+biolink EB58 000000 Bio Link
+bioconductor EB59 1A81C2 Bioconductor
+biome EB5A 60A5FA Biome
+bisecthosting EB5B 0D1129 BisectHosting
+bit EB5C 592EC1 Bit
+bitbucket EB5D 0052CC Bitbucket
+bitcoin EB5E F7931A Bitcoin
+bitcoincash EB5F 0AC18E Bitcoin Cash
+bitcoinsv EB60 EAB300 Bitcoin SV
+bitcomet EB61 F49923 BitComet
+bitdefender EB62 ED1C24 Bitdefender
+bitly EB63 EE6123 Bitly
+bitrise EB64 683D87 Bitrise
+bitsy EB65 6767B2 Bitsy
+bittorrent EB66 050505 BitTorrent
+bitwarden EB67 175DDC Bitwarden
+bitwig EB68 FF5A00 Bitwig
+black EB69 000000 Black
+blackberry EB6A 000000 Blackberry
+blackmagicdesign EB6B FFA200 Blackmagic Design
+blazemeter EB6C CA2133 Blazemeter
+blazor EB6D 512BD4 Blazor
+blender EB6E E87D0D Blender
+blibli EB6F 0072FF Blibli
+blockbench EB70 1E93D9 Blockbench
+blockchaindotcom EB71 121D33 Blockchain.com
+blogger EB72 FF5722 Blogger
+bloglovin EB73 000000 Bloglovin
+blueprint EB74 137CBD Blueprint
+bluesky EB75 1185FE Bluesky
+bluesound EB76 0F131E Bluesound
+bluetooth EB77 0082FC Bluetooth
+bmcsoftware EB78 FE5000 BMC Software
+bmw EB79 0066B1 BMW
+bnbchain EB7A F0B90B BNB Chain
+boardgamegeek EB7B FF5100 BoardGameGeek
+boat EB7C E20722 boAt
+boehringeringelheim EB7D 00E47C Boehringer Ingelheim
+boeing EB7E 1D439C Boeing
+bohemiainteractive EB7F 6BA539 Bohemia Interactive
+bombardier EB80 000000 Bombardier
+bookalope EB81 DC2829 Bookalope
+bookbub EB82 F44336 BookBub
+bookingdotcom EB83 003A9A Booking.com
+bookmeter EB84 64BC4B Bookmeter
+bookmyshow EB85 C4242B BookMyShow
+bookstack EB86 0288D1 BookStack
+boost EB87 F7901E Boost
+boosty EB88 F15F2C Boosty
+boots EB89 05054B Boots
+bootstrap EB8A 7952B3 Bootstrap
+borgbackup EB8B 00DD00 BorgBackup
+bosch EB8C EA0016 Bosch
+bose EB8D 000000 Bose
+botblecms EB8E 205081 Botble CMS
+boulanger EB8F FD5300 boulanger
+bower EB90 EF5734 Bower
+box EB91 0061D5 Box
+boxysvg EB92 3584E3 Boxy SVG
+braintree EB93 000000 Braintree
+braintrust EB94 000000 Braintrust
+brandfetch EB95 0084FF Brandfetch
+brandfolder EB96 40D1F5 Brandfolder
+brave EB97 FB542B Brave
+braveorigin EB98 000000 Brave Origin
+breaker EB99 003DAD Breaker
+brenntag EB9A 1A0033 Brenntag
+brevo EB9B 0B996E Brevo
+brex EB9C 212121 Brex
+bricks EB9D FFD54D Bricks
+britishairways EB9E 2E5C99 British Airways
+broadcom EB9F E31837 Broadcom
+browserslist EBA0 FFD539 Browserslist
+bruno EBA1 F4AA41 Bruno
+bsd EBA2 AB2B28 BSD
+bspwm EBA3 2E2E2E bspwm
+bt EBA4 6400AA BT
+buddy EBA5 1A86FD Buddy
+budibase EBA6 000000 Budibase
+buefy EBA7 7957D5 Buefy
+buffer EBA8 231F20 Buffer
+bugatti EBA9 000000 Bugatti
+bugcrowd EBAA F26822 Bugcrowd
+buhl EBAB 023E84 Buhl
+buildkite EBAC 14CC80 Buildkite
+builtbybit EBAD 2D87C3 BuiltByBit
+bukalapak EBAE E31E52 Bukalapak
+bulma EBAF 00D1B2 Bulma
+bun EBB0 000000 Bun
+bungie EBB1 0075BB Bungie
+bunnydotnet EBB2 FFAA49 bunny.net
+bunq EBB3 3394D7 bunq
+burgerking EBB4 D62300 Burger King
+burpsuite EBB5 FF6633 Burp Suite
+burton EBB6 000000 Burton
+buymeacoffee EBB7 FFDD00 Buy Me A Coffee
+buysellads EBB8 EB4714 BuySellAds
+buzzfeed EBB9 EE3322 BuzzFeed
+bvg EBBA F0D722 BVG
+byjus EBBB 813588 Byju's
+bytedance EBBC 3C8CFF ByteDance
+c EBBD A8B9CC C
+cplusplus EBBE 00599C C++
+cplusplusbuilder EBBF E62431 C++ Builder
+cachet EBC0 7ED321 Cachet
+cachyos EBC1 00AA88 CachyOS
+caddy EBC2 1F88C0 Caddy
+cadillac EBC3 000000 Cadillac
+cafepress EBC4 58A616 CafePress
+cairographics EBC5 F39914 Cairo Graphics
+cairometro EBC6 C10C0C Cairo Metro
+caixabank EBC7 007EAE CaixaBank
+cakephp EBC8 D33C43 CakePHP
+caldotcom EBC9 292929 Cal.com
+calendly EBCA 006BFF Calendly
+calibreweb EBCB 45B29D Calibre-Web
+campaignmonitor EBCC 111324 Campaign Monitor
+camunda EBCD FC5D0D Camunda
+canonical EBCE E95420 Canonical
+canvas EBCF E72429 Canvas
+capacitor EBD0 119EFF Capacitor
+caprover EBD1 ED5B26 CapRover
+carthrottle EBD2 FF9C42 Car Throttle
+cardano EBD3 0133AD Cardano
+cardmarket EBD4 012169 Cardmarket
+carlsberggroup EBD5 00321E Carlsberg Group
+carrd EBD6 596CAF Carrd
+carrefour EBD7 004E9F Carrefour
+carto EBD8 EB1510 Carto
+cashapp EBD9 00C244 Cash App
+castbox EBDA F55B23 Castbox
+castorama EBDB 0078D7 Castorama
+castro EBDC 00B265 Castro
+caterpillar EBDD FFCD11 Caterpillar
+cbc EBDE E60505 CBC
+cbs EBDF 033963 CBS
+ccc EBE0 000000 CCC
+ccleaner EBE1 CB2D29 CCleaner
+cdprojekt EBE2 DC0D15 CD Projekt
+ce EBE3 000000 CE
+celery EBE4 37814A Celery
+celestron EBE5 F47216 Celestron
+centos EBE6 262577 CentOS
+ceph EBE7 EF5C55 Ceph
+cesium EBE8 6CADDF Cesium
+chai EBE9 A30701 Chai
+chainguard EBEA 4445E7 Chainguard
+chainlink EBEB 375BD2 Chainlink
+chakraui EBEC 1BB2A9 Chakra UI
+changedetection EBED 3056D3 Change Detection
+channel4 EBEE AAFF89 Channel 4
+charles EBEF F3F5F5 Charles
+chartdotjs EBF0 FF6384 Chart.js
+chartmogul EBF1 13324B ChartMogul
+chase EBF2 117ACA Chase
+chatbot EBF3 0066FF ChatBot
+chatwoot EBF4 1F93FF Chatwoot
+checkio EBF5 008DB6 CheckiO
+checkmarx EBF6 54B848 Checkmarx
+checkmk EBF7 15D1A0 Checkmk
+chedraui EBF8 E0832F Chedraui
+cheerio EBF9 E88C1F Cheerio
+chef EBFA F09820 Chef
+chemex EBFB 4D2B1A Chemex
+chessdotcom EBFC 81B64C Chess.com
+chevrolet EBFD CD9834 Chevrolet
+chianetwork EBFE 5ECE71 Chia Network
+chinaeasternairlines EBFF 1A2477 China Eastern Airlines
+chinarailway EC00 FF2600 China Railway
+chinasouthernairlines EC01 008BCB China Southern Airlines
+chocolatey EC02 80B5E3 Chocolatey
+chromatic EC03 FC521F Chromatic
+chromewebstore EC04 4285F4 Chrome Web Store
+chrysler EC05 000000 Chrysler
+chupachups EC06 CF103E Chupa Chups
+cilium EC07 F8C517 Cilium
+cinema4d EC08 011A6A Cinema 4D
+cinnamon EC09 DC682E Cinnamon
+cinny EC0A 000000 Cinny
+circle EC0B 8669AE Circle
+circleci EC0C 343434 CircleCI
+circuitverse EC0D 42B883 CircuitVerse
+cirrusci EC0E 4051B5 Cirrus CI
+cisco EC0F 1BA0D7 Cisco
+citrix EC10 452170 Citrix
+citroen EC11 DA291C Citroën
+civicrm EC12 81C459 CiviCRM
+civo EC13 239DFF Civo
+clarifai EC14 1955FF Clarifai
+claris EC15 000000 Claris
+clarivate EC16 93FF9E Clarivate
+claude EC17 D97757 Claude
+claudecode EC18 D97757 Claude Code
+clerk EC19 6C47FF Clerk
+clevercloud EC1A 171C36 Clever Cloud
+clickhouse EC1B FFCC01 ClickHouse
+clickup EC1C 7B68EE ClickUp
+cline EC1D 18181B Cline
+clion EC1E 000000 CLion
+clockify EC1F 03A9F4 Clockify
+clojure EC20 5881D8 Clojure
+cloud66 EC21 3C72B9 Cloud 66
+cloudfoundry EC22 0C9ED5 Cloud Foundry
+cloudnativebuild EC23 F76945 Cloud Native Build
+cloudbees EC24 1997B5 CloudBees
+cloudcannon EC25 407AFC CloudCannon
+cloudera EC26 F96702 Cloudera
+cloudflare EC27 F38020 Cloudflare
+cloudflarepages EC28 F38020 Cloudflare Pages
+cloudflareworkers EC29 F38020 Cloudflare Workers
+cloudinary EC2A 3448C5 Cloudinary
+cloudron EC2B 03A9F4 Cloudron
+cloudsmith EC2C 2A6FE1 Cloudsmith
+cloudways EC2D 2C39BD Cloudways
+clubforce EC2E 191176 Clubforce
+clubhouse EC2F FFE450 Clubhouse
+clyp EC30 3CBDB1 Clyp
+cmake EC31 064F8C CMake
+cncf EC32 231F20 CNCF
+cnes EC33 204F8C CNES
+cnet EC34 E71D1D CNET
+cnn EC35 CC0000 CNN
+coop EC36 00B1E7 Co-op
+cobalt EC37 FFFFFF cobalt
+cocacola EC38 D00013 Coca-Cola
+cockpit EC39 2A7AE2 Cockpit
+cockroachlabs EC3A 6933FF Cockroach Labs
+cocoapods EC3B EE3322 CocoaPods
+cocos EC3C 55C2E1 Cocos
+coda EC3D F46A54 Coda
+codacy EC3E 222F29 Codacy
+codeclimate EC3F 000000 Code Climate
+codeblocks EC40 41AD48 Code::Blocks
+codeberg EC41 2185D0 Codeberg
+codebuddy EC42 6C4DFF CodeBuddy
+codecademy EC43 1F4056 Codecademy
+codeceptjs EC44 F6E05E CodeceptJS
+codechef EC45 5B4638 CodeChef
+codecov EC46 F01F7A Codecov
+codecrafters EC47 171920 CodeCrafters
+codefactor EC48 F44A6A CodeFactor
+codeforces EC49 1F8ACB Codeforces
+codefresh EC4A 08B1AB Codefresh
+codeigniter EC4B EF4223 CodeIgniter
+codemagic EC4C F45E3F Codemagic
+codementor EC4D 003648 Codementor
+codemirror EC4E D30707 CodeMirror
+codenewbie EC4F 9013FE CodeNewbie
+codeproject EC50 FF9900 CodeProject
+coder EC51 090B0B Coder
+coderabbit EC52 FF570A CodeRabbit
+codersrank EC53 67A4AC CodersRank
+coderwall EC54 3E8DCC Coderwall
+codesandbox EC55 151515 CodeSandbox
+codeship EC56 004466 Codeship
+codesignal EC57 1062FB CodeSignal
+codestream EC58 008C99 CodeStream
+codewars EC59 B1361E Codewars
+codingninjas EC5A DD6620 Coding Ninjas
+codingame EC5B F2BB13 CodinGame
+codio EC5C 4574E0 Codio
+coffeescript EC5D 2F2625 CoffeeScript
+coggle EC5E 9ED56B Coggle
+coinbase EC5F 0052FF Coinbase
+coinmarketcap EC60 17181B CoinMarketCap
+collaboraonline EC61 5C2983 Collabora Online
+comicfury EC62 79BD42 ComicFury
+comma EC63 51FF00 comma
+commerzbank EC64 FFCC33 Commerzbank
+commitlint EC65 000000 commitlint
+commodore EC66 1E2A4E Commodore
+commonlisp EC67 000000 Common Lisp
+commonworkflowlanguage EC68 B5314C Common Workflow Language
+compilerexplorer EC69 67C52A Compiler Explorer
+composer EC6A 885630 Composer
+comptia EC6B C8202F CompTIA
+comsol EC6C 368CCB Comsol
+conan EC6D 6699CB Conan
+concourse EC6E 3398DC Concourse
+condaforge EC6F 000000 Conda-Forge
+conekta EC70 0A1837 Conekta
+confluence EC71 172B4D Confluence
+construct3 EC72 00FFDA Construct 3
+consul EC73 F24C53 Consul
+contabo EC74 00AAEB Contabo
+contactlesspayment EC75 000000 Contactless Payment
+containerd EC76 575757 containerd
+contao EC77 F47C00 Contao
+contensis EC78 37BFA7 Contensis
+contentful EC79 2478CC Contentful
+contentstack EC7A E74C3D Contentstack
+continente EC7B E31E24 Continente
+contributorcovenant EC7C 5E0D73 Contributor Covenant
+conventionalcommits EC7D FE5196 Conventional Commits
+convertio EC7E FF3333 Convertio
+convex EC7F EE342F Convex
+cookiecutter EC80 D4AA00 Cookiecutter
+coolermaster EC81 1E1E28 Cooler Master
+coolify EC82 6B16ED Coolify
+copaairlines EC83 0032A0 Copa Airlines
+coppel EC84 0266AE Coppel
+cora EC85 E61845 Cora
+coreboot EC86 000000 Coreboot
+coreldraw EC87 000000 CorelDRAW
+coronaengine EC88 F96F29 Corona Engine
+coronarenderer EC89 E6502A Corona Renderer
+corsair EC8A 231F20 Corsair
+couchbase EC8B EA2328 Couchbase
+counterstrike EC8C 000000 Counter-Strike
+countingworkspro EC8D 2E3084 CountingWorks PRO
+coursera EC8E 0056D2 Coursera
+coveralls EC8F 3F5767 Coveralls
+coze EC90 4D53E8 Coze
+cpanel EC91 FF6C2C cPanel
+craftcms EC92 E5422B Craft CMS
+craftsman EC93 D6001C Craftsman
+cratedb EC94 009DC7 CrateDB
+crayon EC95 FF6A4C Crayon
+creality EC96 000000 Creality
+createreactapp EC97 09D3AC Create React App
+creativecommons EC98 ED592F Creative Commons
+creativetechnology EC99 000000 Creative Technology
+credly EC9A FF6B00 Credly
+crehana EC9B 4B22F4 Crehana
+crewunited EC9C 000000 Crew United
+crewai EC9D FF5A50 CrewAI
+criticalrole EC9E 000000 Critical Role
+crowdin EC9F 2E3340 Crowdin
+crowdsource ECA0 4285F4 Crowdsource
+crunchbase ECA1 0288D1 Crunchbase
+crunchyroll ECA2 FF5E00 Crunchyroll
+cryengine ECA3 000000 CRYENGINE
+cryptomator ECA4 49B04A Cryptomator
+cryptpad ECA5 0087FF CryptPad
+crystal ECA6 000000 Crystal
+csdn ECA7 FC5531 CSDN
+css ECA8 663399 CSS
+cssdesignawards ECA9 280FEE CSS Design Awards
+cssmodules ECAA 000000 CSS Modules
+csswizardry ECAB F43059 CSS Wizardry
+cts ECAC E53236 CTS
+cucumber ECAD 23D96C Cucumber
+cultura ECAE 1D2C54 Cultura
+curl ECAF 073551 curl
+curseforge ECB0 F16436 CurseForge
+cursor ECB1 000000 Cursor
+customink ECB2 FA3C00 Custom Ink
+cyberdefenders ECB3 335EEA CyberDefenders
+cycling74 ECB4 111111 Cycling '74
+cypress ECB5 69D3A7 Cypress
+cytoscapedotjs ECB6 F7DF1E Cytoscape.js
+d ECB7 B03931 D
+dedge ECB8 432975 D-EDGE
+dwavesystems ECB9 008CD7 D-Wave Systems
+d3 ECBA F9A03C D3
+dacia ECBB 646B52 Dacia
+daf ECBC 00529B DAF
+dailydotdev ECBD CE3DF3 daily.dev
+dailymotion ECBE 0A0A0A Dailymotion
+daisyui ECBF FFC63A daisyUI
+dapr ECC0 0D2192 Dapr
+darkreader ECC1 141E24 Dark Reader
+dart ECC2 0175C2 Dart
+darty ECC3 EB1B23 Darty
+daserste ECC4 001A4B Das Erste
+dash ECC5 008DE4 Dash
+dash0 ECC6 EA3D3B Dash0
+dashlane ECC7 0E353D Dashlane
+dask ECC8 FC6E6B Dask
+dassaultsystemes ECC9 005386 Dassault Systèmes
+datadotai ECCA 000000 data.ai
+databricks ECCB FF3621 Databricks
+datacamp ECCC 03EF62 DataCamp
+datadog ECCD 632CA6 Datadog
+datagrip ECCE 000000 DataGrip
+dataiku ECCF 2AB1AC Dataiku
+datastax ECD0 000000 DataStax
+datefns ECD1 770C56 date-fns
+datev ECD2 9BD547 DATEV
+datocms ECD3 FF7751 DatoCMS
+datto ECD4 199ED9 Datto
+davinciresolve ECD5 233A51 DaVinci Resolve
+dazhongdianping ECD6 FF6633 Dazhong Dianping
+dazn ECD7 F8F8F5 DAZN
+dbeaver ECD8 382923 DBeaver
+dblp ECD9 004F9F dblp
+dcentertainment ECDA 0078F0 DC Entertainment
+delonghi ECDB 072240 De'Longhi
+debian ECDC A81D33 Debian
+debridlink ECDD 264E70 Debrid-Link
+decapcms ECDE FF0082 Decap CMS
+decentraland ECDF FF2D55 Decentraland
+deepcool ECE0 068584 DeepCool
+deepgram ECE1 13EF93 Deepgram
+deepin ECE2 007CFF deepin
+deepl ECE3 0F2B46 DeepL
+deepmind ECE4 4285F4 DeepMind
+deepnote ECE5 3793EF Deepnote
+deepseek ECE6 5786FE DeepSeek
+deezer ECE7 A238FF Deezer
+deliveroo ECE8 00CCBC Deliveroo
+dell ECE9 007DB8 Dell
+delphi ECEA E62431 Delphi
+delta ECEB 003366 Delta
+deluge ECEC 094491 Deluge
+deno ECED 000000 Deno
+denodeploy ECEE 002633 Deno Deploy
+denon ECEF 0B131A Denon
+dependabot ECF0 025E8C Dependabot
+depositphotos ECF1 000000 Depositphotos
+derspiegel ECF2 E64415 Der Spiegel
+deutschebahn ECF3 F01414 Deutsche Bahn
+deutschebank ECF4 0018A8 Deutsche Bank
+deutschepost ECF5 FFCC00 Deutsche Post
+deutschetelekom ECF6 E20074 Deutsche Telekom
+deutschewelle ECF7 05B2FC Deutsche Welle
+devdotto ECF8 0A0A0A dev.to
+devbox ECF9 280459 Devbox
+developmentcontainers ECFA 2753E3 Development Containers
+devexpress ECFB FF7200 DevExpress
+deviantart ECFC 05CC47 DeviantArt
+devpost ECFD 003E54 Devpost
+devrant ECFE F99A66 devRant
+devuan ECFF 004489 Devuan
+dgraph ED00 E50695 Dgraph
+dhl ED01 FFCC00 DHL
+diagramsdotnet ED02 F08705 diagrams.net
+dialogflow ED03 FF9800 Dialogflow
+diaspora ED04 000000 Diaspora
+dicebear ED05 0284C7 DiceBear
+dictionarydotcom ED06 0049D7 Dictionary.com
+dify ED07 0033FF Dify
+digg ED08 000000 Digg
+digikeyelectronics ED09 CC0000 Digi-Key Electronics
+digitalocean ED0A 0080FF DigitalOcean
+dinersclub ED0B 004C97 Diners Club
+dior ED0C 000000 Dior
+directus ED0D 263238 Directus
+discogs ED0E 333333 Discogs
+discord ED0F 5865F2 Discord
+discorddotjs ED10 5865F2 discord.js
+discourse ED11 000000 Discourse
+discover ED12 FF6000 Discover
+disqus ED13 2E9FFF Disqus
+disroot ED14 50162D Disroot
+distrobox ED15 4F433C Distrobox
+distrokid ED16 231F20 Distrokid
+django ED17 092E20 Django
+dji ED18 000000 DJI
+dlib ED19 008000 Dlib
+dlna ED1A 48A842 DLNA
+dlthub ED1B 59C1D5 dlthub
+dm ED1C 002878 dm
+dmm ED1D 000000 DMM
+docker ED1E 6172FF Docker
+docsdotrs ED1F 000000 Docs.rs
+docsify ED20 2ECE53 Docsify
+doctrine ED21 FC6A31 Doctrine
+docusaurus ED22 3ECC5F Docusaurus
+dodopayments ED23 C6FE1E Dodo Payments
+dogecoin ED24 C2A633 Dogecoin
+doi ED25 FAB70C DOI
+dolby ED26 000000 Dolby
+dolibarr ED27 263C5C Dolibarr
+dolphin ED28 00AAFF Dolphin
+doordash ED29 FF3008 DoorDash
+dota2 ED2A BF2E1A Dota 2
+douban ED2B 2D963D Douban
+doubanread ED2C 24D2C8 Douban Read
+dovecot ED2D 54BCAB Dovecot
+dovetail ED2E 190041 Dovetail
+downdetector ED2F FF160A Downdetector
+doxygen ED30 2C4AA8 Doxygen
+dpd ED31 DC0032 DPD
+dragonframe ED32 D4911E Dragonframe
+draugiemdotlv ED33 FF6600 Draugiem.lv
+dreamstime ED34 50A901 Dreamstime
+dribbble ED35 EA4C89 Dribbble
+drizzle ED36 C5F74F Drizzle
+drone ED37 212121 Drone
+drooble ED38 19C4BE Drooble
+dropbox ED39 0061FF Dropbox
+drupal ED3A 0678BE Drupal
+dsautomobiles ED3B 1D1717 DS Automobiles
+dts ED3C F98B2B DTS
+dtube ED3D F01A30 DTube
+ducati ED3E CC0000 Ducati
+duckdb ED3F FFF000 DuckDB
+duckduckgo ED40 DE5833 DuckDuckGo
+dungeonsanddragons ED41 ED1C24 Dungeons & Dragons
+dunked ED42 2DA9D7 Dunked
+dunzo ED43 00D290 Dunzo
+duolingo ED44 58CC02 Duolingo
+duplicati ED45 1E3A8A Duplicati
+dvc ED46 13ADC7 DVC
+dwm ED47 1177AA dwm
+dynatrace ED48 1496FF Dynatrace
+edotleclerc ED49 0066CC E.Leclerc
+e3 ED4A E73D2F E3
+ea ED4B 000000 EA
+eac ED4C 000000 EAC
+eagle ED4D 0072EF Eagle
+easyeda ED4E 1765F6 EasyEDA
+easyjet ED4F FF6600 easyJet
+ebay ED50 E53238 eBay
+ebox ED51 BE2323 EBOX
+eclipseadoptium ED52 FF1464 Eclipse Adoptium
+eclipseche ED53 525C86 Eclipse Che
+eclipseide ED54 2C2255 Eclipse IDE
+eclipsejetty ED55 FC390E Eclipse Jetty
+eclipsemosquitto ED56 3C5280 Eclipse Mosquitto
+eclipsevertdotx ED57 782A90 Eclipse Vert.x
+ecosia ED58 008009 Ecosia
+ecovacs ED59 1E384B Ecovacs
+edeka ED5A 1B66B3 EDEKA
+edgeimpulse ED5B 3B47C2 Edge Impulse
+editorconfig ED5C FEFEFE EditorConfig
+educative ED5D 4951F5 Educative
+edx ED5E 02262B edX
+effect ED5F FFFFFF Effect
+egghead ED60 FCFBFA egghead
+egnyte ED61 00968F Egnyte
+eight ED62 0054FF Eight
+eightsleep ED63 262729 Eight Sleep
+ejs ED64 B4CA65 EJS
+elastic ED65 005571 Elastic
+elasticcloud ED66 005571 Elastic Cloud
+elasticstack ED67 005571 Elastic Stack
+elasticsearch ED68 005571 Elasticsearch
+elavon ED69 0C2074 Elavon
+electron ED6A 47848F Electron
+electronfiddle ED6B E79537 Electron Fiddle
+electronbuilder ED6C 000000 electron-builder
+elegoo ED6D 2C3A83 Elegoo
+element ED6E 0DBD8B Element
+elementary ED6F 64BAFF elementary
+elementor ED70 92003B Elementor
+elevenlabs ED71 000000 ElevenLabs
+eleventy ED72 222222 Eleventy
+elgato ED73 101010 Elgato
+elixir ED74 8847B9 Elixir
+elk ED75 EA9E44 Elk
+elm ED76 1293D8 Elm
+elsevier ED77 FF6C00 Elsevier
+embarcadero ED78 ED1F35 Embarcadero
+embark ED79 000000 Embark
+emberdotjs ED7A E04E39 Ember.js
+emby ED7B 52B54B Emby
+emirates ED7C D71921 Emirates
+emlakjet ED7D 0AE524 Emlakjet
+endeavouros ED7E 7F7FFF EndeavourOS
+enpass ED7F 0D47A1 Enpass
+ens ED80 0080BC ENS
+ente ED81 00BC45 Ente
+enterprisedb ED82 FF3E00 EnterpriseDB
+envato ED83 87E64B Envato
+envoyproxy ED84 AC6199 Envoy Proxy
+epel ED85 FC0000 EPEL
+epicgames ED86 313131 Epic Games
+epson ED87 003399 Epson
+equinixmetal ED88 ED2224 Equinix Metal
+eraser ED89 EC2C40 Eraser
+ericsson ED8A 0082F0 Ericsson
+erlang ED8B A90533 Erlang
+erpnext ED8C 0089FF ERPNext
+esbuild ED8D FFCF00 esbuild
+esea ED8E 0E9648 ESEA
+eslgaming ED8F FFFF09 ESLGaming
+eslint ED90 4B32C3 ESLint
+esotericsoftware ED91 3FA9F5 Esoteric Software
+esphome ED92 18BCF2 ESPHome
+espressif ED93 E7352C Espressif
+esri ED94 000000 ESRI
+etcd ED95 419EDA etcd
+ethereum ED96 3C3C3D Ethereum
+ethers ED97 2535A0 Ethers
+ethiopianairlines ED98 648B1A Ethiopian Airlines
+etihadairways ED99 BD8B13 Etihad Airways
+etsy ED9A F16521 Etsy
+europeanunion ED9B 003399 European Union
+eve ED9C 000000 eve
+eventstore ED9D 5AB552 Event Store
+evernote ED9E 00A82D Evernote
+everydotorg ED9F 2BD7B0 Every.org
+excalidraw EDA0 6965DB Excalidraw
+exercism EDA1 009CAB Exercism
+exordo EDA2 DAA449 Exordo
+exoscale EDA3 DA291C Exoscale
+expedia EDA4 191E3B Expedia
+expensify EDA5 0185FF Expensify
+expertsexchange EDA6 00AAE7 Experts Exchange
+expo EDA7 1C2024 Expo
+express EDA8 0A0A0A Express
+expressdotcom EDA9 000000 Express.com
+expressvpn EDAA DA3940 ExpressVPN
+eyeem EDAB 000000 EyeEm
+fdroid EDAC 1976D2 F-Droid
+fsharp EDAD 378BBA F#
+f1 EDAE E10600 F1
+f5 EDAF E4002B F5
+facebook EDB0 0866FF Facebook
+facebookgaming EDB1 005FED Facebook Gaming
+facebooklive EDB2 ED4242 Facebook Live
+faceit EDB3 FF5500 FACEIT
+facepunch EDB4 EC1C24 Facepunch
+fairphone EDB5 4495D1 Fairphone
+faker EDB6 779B2E Faker
+falco EDB7 00AEC7 Falco
+falcon EDB8 F0AD4E Falcon
+fampay EDB9 FFAD00 FamPay
+fandango EDBA FF7300 Fandango
+fandom EDBB FA005A Fandom
+fanfou EDBC 00CCFF Fanfou
+fantom EDBD 0928FF Fantom
+farcaster EDBE 855DCD Farcaster
+fareharbor EDBF 0A6ECE FareHarbor
+farfetch EDC0 000000 FARFETCH
+fastapi EDC1 009688 FastAPI
+fastify EDC2 000000 Fastify
+fastlane EDC3 00F200 Fastlane
+fastly EDC4 FF282D Fastly
+fathom EDC5 9187FF Fathom
+fauna EDC6 3A1AB6 Fauna
+favro EDC7 512DA8 Favro
+fawry EDC8 FFD300 Fawry
+fcc EDC9 1C3664 FCC
+fedex EDCA 4D148C FedEx
+fedora EDCB 51A2DA Fedora
+feedly EDCC 2BB24C Feedly
+ferrari EDCD D40000 Ferrari
+ferrarinv EDCE EB2E2C Ferrari N.V.
+ferretdb EDCF 042133 FerretDB
+ffmpeg EDD0 007808 FFmpeg
+fi EDD1 00B899 Fi
+fiat EDD2 941711 Fiat
+fidoalliance EDD3 FFBF3B Fido Alliance
+fifa EDD4 326295 FIFA
+fig EDD5 000000 Fig
+figma EDD6 F24E1E Figma
+figshare EDD7 556472 figshare
+fila EDD8 002D62 Fila
+filament EDD9 FDAE4B Filament
+filedotio EDDA 3D3C9D File.io
+filen EDDB 000000 Filen
+files EDDC 4285F4 Files
+filezilla EDDD BF0000 FileZilla
+fillout EDDE FFC738 Fillout
+fineco EDDF 00549F Fineco
+fing EDE0 009AEE Fing
+firebase EDE1 DD2C00 Firebase
+firefish EDE2 F07A5B Firefish
+fireflyiii EDE3 CD5029 Firefly III
+firefox EDE4 FF7139 Firefox
+firefoxbrowser EDE5 FF7139 Firefox Browser
+fireship EDE6 EB844E Fireship
+firewalla EDE7 C8332D Firewalla
+first EDE8 0066B3 FIRST
+fishaudio EDE9 9B90E8 Fish Audio
+fishshell EDEA 34C534 fish shell
+fitbit EDEB 00B0B9 Fitbit
+fivem EDEC F40552 FiveM
+fiverr EDED 1DBF73 Fiverr
+fizz EDEE 00D672 Fizz
+flashforge EDEF 000000 Flashforge
+flask EDF0 3BABC3 Flask
+flat EDF1 3481FE Flat
+flathub EDF2 000000 Flathub
+flatpak EDF3 4A90D9 Flatpak
+flickr EDF4 0063DC Flickr
+flightaware EDF5 19315B Flightaware
+flipboard EDF6 E12828 Flipboard
+floatplane EDF7 00AEEF Floatplane
+flood EDF8 4285F4 Flood
+floorp EDF9 5309E8 Floorp
+flower EDFA F2B705 Flower
+fluentbit EDFB 49BDA5 Fluent Bit
+fluentd EDFC 0E83C8 Fluentd
+fluke EDFD FFC20E Fluke
+flutter EDFE 02569B Flutter
+flux EDFF 5468FF Flux
+fluxer EE00 4641D9 Fluxer
+flydotio EE01 24175B Fly.io
+flyway EE02 CC0200 Flyway
+fmod EE03 000000 FMOD
+fnac EE04 E1A925 Fnac
+folium EE05 77B829 Folium
+folo EE06 FF5C00 Folo
+fonoma EE07 02B78F Fonoma
+fontawesome EE08 538DD7 Font Awesome
+fontbase EE09 3D03A7 FontBase
+fontforge EE0A F2712B FontForge
+foobar2000 EE0B 000000 foobar2000
+foodpanda EE0C D70F64 foodpanda
+ford EE0D 00274E Ford
+forgejo EE0E FB923C Forgejo
+formbricks EE0F 00C4B8 Formbricks
+formik EE10 2563EB Formik
+formspree EE11 E5122E Formspree
+formstack EE12 21B573 Formstack
+fortinet EE13 EE3124 Fortinet
+fortnite EE14 000000 Fortnite
+fortran EE15 734F96 Fortran
+fossa EE16 289E6D Fossa
+fossilscm EE17 548294 Fossil SCM
+foundryvirtualtabletop EE18 FE6A1F Foundry Virtual Tabletop
+foursquare EE19 3333FF Foursquare
+fox EE1A 000000 FOX
+foxtel EE1B EB5205 Foxtel
+fozzy EE1C F15B29 Fozzy
+framer EE1D 0055FF Framer
+framework EE1E 000000 Framework
+framework7 EE1F EE350F Framework7
+franprix EE20 EC6237 Franprix
+frappe EE21 0089FF Frappe
+fraunhofergesellschaft EE22 179C7D Fraunhofer-Gesellschaft
+freebsd EE23 AB2B28 FreeBSD
+freecad EE24 418FDE FreeCAD
+freecodecamp EE25 0A0A23 freeCodeCamp
+freedesktopdotorg EE26 3B80AE freedesktop.org
+freelancer EE27 29B2FE Freelancer
+freelancermap EE28 00CFD6 freelancermap
+freenas EE29 343434 FreeNAS
+freenet EE2A 84BC34 freenet
+freepik EE2B 1273EB Freepik
+freetube EE2C F04242 FreeTube
+fresh EE2D FFDB1E Fresh
+freshrss EE2E 0062BE FreshRSS
+frigate EE2F 000000 Frigate
+fritz EE30 E2001A FRITZ!
+frontendmentor EE31 3F54A3 Frontend Mentor
+frontify EE32 2D3232 Frontify
+fubo EE33 C83D1E Fubo
+fueler EE34 09C9E3 Fueler
+fugacloud EE35 242F4B Fuga Cloud
+fujifilm EE36 FB0020 Fujifilm
+fujitsu EE37 FF0000 Fujitsu
+furaffinity EE38 36566F Fur Affinity
+furrynetwork EE39 2E75B4 Furry Network
+fusionauth EE3A F58320 FusionAuth
+futurelearn EE3B DE00A5 FutureLearn
+fyle EE3C FF2E63 Fyle
+g2 EE3D FF492C G2
+g2a EE3E F05F00 G2A
+g2g EE3F ED1C24 G2G
+galaxus EE40 000000 Galaxus
+gamedeveloper EE41 E60012 Game Developer
+gamejolt EE42 CCFF00 Game Jolt
+gamescience EE43 000000 Game Science
+gamebanana EE44 FCEF40 GameBanana
+gameloft EE45 000000 Gameloft
+gamemaker EE46 000000 Gamemaker
+gandi EE47 6640FE Gandi
+garmin EE48 000000 Garmin
+garudalinux EE49 8839EF Garuda Linux
+gatling EE4A FF9E2A Gatling
+gatsby EE4B 663399 Gatsby
+gcore EE4C FF4C00 Gcore
+gdal EE4D 5CAE58 GDAL
+geeksforgeeks EE4E 2F8D46 GeeksforGeeks
+generalelectric EE4F 0870D8 General Electric
+generalmotors EE50 0170CE General Motors
+genius EE51 FFFF64 Genius
+gentoo EE52 54487A Gentoo
+geocaching EE53 00874D Geocaching
+geode EE54 8D7ACF Geode
+geopandas EE55 139C5A GeoPandas
+gerrit EE56 EEEEEE Gerrit
+getx EE57 8A2BE2 GetX
+ghost EE58 15171A Ghost
+ghostery EE59 00AEF0 Ghostery
+ghostfolio EE5A 36CFCC Ghostfolio
+ghostty EE5B 3551F3 Ghostty
+gimp EE5C 8C8073 GIMP
+gin EE5D 008ECF Gin
+giphy EE5E FF6666 GIPHY
+git EE5F F03C2E Git
+gitextensions EE60 212121 Git Extensions
+gitforwindows EE61 80B3FF Git for Windows
+gitlfs EE62 F64935 Git LFS
+gitbook EE63 BBDDE5 GitBook
+gitcode EE64 DA203E GitCode
+gitconnected EE65 2E69AE Gitconnected
+gitea EE66 609926 Gitea
+gitee EE67 C71D23 Gitee
+github EE68 181717 GitHub
+githubactions EE69 2088FF GitHub Actions
+githubcopilot EE6A 000000 GitHub Copilot
+githubpages EE6B 222222 GitHub Pages
+githubsponsors EE6C EA4AAA GitHub Sponsors
+gitignoredotio EE6D 204ECF gitignore.io
+gitkraken EE6E 179287 GitKraken
+gitlab EE6F FC6D26 GitLab
+gitpod EE70 FFAE33 Gitpod
+gitter EE71 ED1965 Gitter
+gldotinet EE72 636363 GL.iNet
+glance EE73 D9C38C Glance
+glass EE74 FFCC00 Glass
+glassdoor EE75 00A162 Glassdoor
+gleam EE76 FFAFF3 Gleam
+glide EE77 18BED4 Glide
+glitch EE78 3333FF Glitch
+globus EE79 CA6201 Globus
+glovo EE7A F2CC38 Glovo
+gltf EE7B 87C540 glTF
+gmail EE7C EA4335 Gmail
+gmx EE7D 1C449B GMX
+gnome EE7E 4A86CF GNOME
+gnometerminal EE7F 241F31 GNOME Terminal
+gnu EE80 A42E2B GNU
+gnubash EE81 4EAA25 GNU Bash
+gnuemacs EE82 7F5AB6 GNU Emacs
+gnuicecat EE83 002F5B GNU IceCat
+gnuprivacyguard EE84 0093DD GNU Privacy Guard
+gnusocial EE85 A22430 GNU social
+go EE86 00ADD8 Go
+gocd EE87 94399E GoCD
+godaddy EE88 1BDBDB GoDaddy
+godotengine EE89 478CBF Godot Engine
+godox EE8A FF6600 Godox
+gofundme EE8B 00B964 GoFundMe
+gogdotcom EE8C 86328A GOG.com
+gojek EE8D 00AA13 Gojek
+goland EE8E 000000 GoLand
+goldmansachs EE8F 7399C6 Goldman Sachs
+goodreads EE90 1E1914 Goodreads
+google EE91 4285F4 Google
+googleadmob EE92 EA4335 Google AdMob
+googleads EE93 4285F4 Google Ads
+googleadsense EE94 4285F4 Google AdSense
+googleanalytics EE95 E37400 Google Analytics
+googleappsscript EE96 4285F4 Google Apps Script
+googleassistant EE97 4285F4 Google Assistant
+googleauthenticator EE98 4285F4 Google Authenticator
+googlebigquery EE99 669DF6 Google BigQuery
+googlebigtable EE9A 669DF6 Google Bigtable
+googlecalendar EE9B 4285F4 Google Calendar
+googlecampaignmanager360 EE9C 1E8E3E Google Campaign Manager 360
+googlecardboard EE9D FF7143 Google Cardboard
+googlecast EE9E 4285F4 Google Cast
+googlechat EE9F 34A853 Google Chat
+googlechrome EEA0 4285F4 Google Chrome
+googlechronicle EEA1 4285F4 Google Chronicle
+googleclassroom EEA2 0F9D58 Google Classroom
+googlecloud EEA3 4285F4 Google Cloud
+googlecloudcomposer EEA4 4285F4 Google Cloud Composer
+googlecloudspanner EEA5 4285F4 Google Cloud Spanner
+googlecloudstorage EEA6 AECBFA Google Cloud Storage
+googlecolab EEA7 F9AB00 Google Colab
+googlecontaineroptimizedos EEA8 4285F4 Google Container Optimized OS
+googledataflow EEA9 AECBFA Google Dataflow
+googledataproc EEAA AECBFA Google Dataproc
+googledisplayandvideo360 EEAB 34A853 Google Display & Video 360
+googledocs EEAC 4285F4 Google Docs
+googledrive EEAD 4285F4 Google Drive
+googleearth EEAE 4285F4 Google Earth
+googleearthengine EEAF 4285F4 Google Earth Engine
+googlefonts EEB0 4285F4 Google Fonts
+googleforms EEB1 7248B9 Google Forms
+googlegemini EEB2 8E75B2 Google Gemini
+googlehome EEB3 4285F4 Google Home
+googlejules EEB4 715CD7 Google Jules
+googlekeep EEB5 FFBB00 Google Keep
+googlelens EEB6 4285F4 Google Lens
+googlemaps EEB7 4285F4 Google Maps
+googlemarketingplatform EEB8 4285F4 Google Marketing Platform
+googlemeet EEB9 00897B Google Meet
+googlemessages EEBA 1A73E8 Google Messages
+googlenearby EEBB 4285F4 Google Nearby
+googlenews EEBC 174EA6 Google News
+googlepay EEBD 4285F4 Google Pay
+googlephotos EEBE 4285F4 Google Photos
+googleplay EEBF 414141 Google Play
+googlepubsub EEC0 AECBFA Google Pub/Sub
+googlescholar EEC1 4285F4 Google Scholar
+googlesearchconsole EEC2 458CF5 Google Search Console
+googlesheets EEC3 34A853 Google Sheets
+googleslides EEC4 FBBC04 Google Slides
+googlestreetview EEC5 FEC111 Google Street View
+googlesummerofcode EEC6 F9AB00 Google Summer of Code
+googletagmanager EEC7 246FDB Google Tag Manager
+googletasks EEC8 2684FC Google Tasks
+googletranslate EEC9 4285F4 Google Translate
+googletv EECA 4285F4 Google TV
+gotomeeting EECB F68D2E GoToMeeting
+gplv3 EECC BD0000 GPLv3
+grab EECD 00B14F Grab
+gradio EECE F97316 Gradio
+gradle EECF 02303A Gradle
+gradleplaypublisher EED0 82B816 Gradle Play Publisher
+grafana EED1 F46800 Grafana
+grammarly EED2 027E6F Grammarly
+grandfrais EED3 ED2D2F Grand Frais
+grapheneos EED4 0053A3 GrapheneOS
+graphite EED5 000000 Graphite
+graphite_editor EED6 473A3A Graphite
+graphql EED7 E10098 GraphQL
+grav EED8 221E1F Grav
+gravatar EED9 1E8CBE Gravatar
+graylog EEDA FF3633 Graylog
+greasyfork EEDB 670000 Greasy Fork
+greatlearning EEDC 0E39A9 Great Learning
+greenhouse EEDD 24A47F Greenhouse
+greensock EEDE 88CE02 GreenSock
+greptimedb EEDF 8322FF GreptimeDB
+griddotai EEE0 78FF96 Grid.ai
+gridsome EEE1 00A672 Gridsome
+grocy EEE2 337AB7 Grocy
+groupme EEE3 00AFF0 GroupMe
+groupon EEE4 53A318 Groupon
+grunt EEE5 FAA918 Grunt
+gsap EEE6 0AE448 GSAP
+gsk EEE7 F36633 GSK
+gsma EEE8 DC002B GSMA
+gsmarenadotcom EEE9 D50000 GSMArena.com
+gstreamer EEEA FF3131 GStreamer
+gtk EEEB 7FE719 GTK
+guangzhoumetro EEEC C51935 Guangzhou Metro
+guilded EEED F5C400 Guilded
+guitarpro EEEE 569FFF Guitar Pro
+gulp EEEF CF4647 gulp
+gumroad EEF0 FF90E8 Gumroad
+gumtree EEF1 72EF36 Gumtree
+gunicorn EEF2 499848 Gunicorn
+gurobi EEF3 EE3524 Gurobi
+gusto EEF4 F45D48 Gusto
+gutenberg EEF5 000000 Gutenberg
+handm EEF6 E50010 H&M
+h2database EEF7 09476B H2 Database
+h3 EEF8 1E54B7 H3
+habr EEF9 65A3BE Habr
+hackclub EEFA EC3750 Hack Club
+hackthebox EEFB 9FEF00 Hack The Box
+hackaday EEFC 1A1A1A Hackaday
+hackernoon EEFD 00FE00 Hacker Noon
+hackerearth EEFE 2C3454 HackerEarth
+hackerone EEFF 494649 HackerOne
+hackerrank EF00 00EA64 HackerRank
+hackmd EF01 453AFF HackMD
+hackster EF02 2E9FE6 Hackster
+hal EF03 B03532 HAL
+handlebarsdotjs EF04 000000 Handlebars.js
+handshake EF05 D3FB52 Handshake
+handshake_protocol EF06 000000 Handshake
+happycow EF07 7C4EC4 HappyCow
+haproxy EF08 169BD6 HAProxy
+harbor EF09 60B932 Harbor
+harmonyos EF0A 000000 HarmonyOS
+hashcat EF0B FFFFFF Hashcat
+hashicorp EF0C 000000 HashiCorp
+hashnode EF0D 2962FF Hashnode
+haskell EF0E 5D4F85 Haskell
+hasura EF0F 1EB4D4 Hasura
+hatenabookmark EF10 00A4DE Hatena Bookmark
+haveibeenpwned EF11 030304 Have I Been Pwned
+havells EF12 ED1C24 Havells
+haxe EF13 EA8220 Haxe
+haystack EF14 0EAF9C Haystack
+hbo EF15 000000 HBO
+hbomax EF16 000000 HBO Max
+hcl EF17 006BB6 HCL
+hdfcbank EF18 004B8D HDFC Bank
+headlessui EF19 66E3FF Headless UI
+headphonezone EF1A 3C07FF Headphone Zone
+headspace EF1B F47D31 Headspace
+hearth EF1C A33035 Hearth
+hearthisdotat EF1D 000000 hearthis.at
+hedera EF1E 222222 Hedera
+hedgedoc EF1F B51F08 HedgeDoc
+helium EF20 0ACF83 Helium
+heliumbrowser EF21 3450D1 Helium Browser
+helix EF22 281733 Helix
+hellofresh EF23 99CC33 HelloFresh
+hellyhansen EF24 DA2128 Helly Hansen
+helm EF25 0F1689 Helm
+helpscout EF26 1292EE Help Scout
+helpdesk EF27 2FC774 HelpDesk
+hepsiemlak EF28 E1251B Hepsiemlak
+here EF29 00AFAA HERE
+hermes EF2A 0091CD Hermes
+heroicgameslauncher EF2B 4B93FF Heroic Games Launcher
+heroui EF2C 000000 HeroUI
+hetzner EF2D D50C2D Hetzner
+hevy EF2E 000000 Hevy
+hexlet EF2F 116EF5 Hexlet
+hexo EF30 0E83CD Hexo
+hey EF31 5522FA HEY
+hibob EF32 E42C51 Hi Bob
+hibernate EF33 59666C Hibernate
+hilton EF34 231F20 Hilton
+hiltonhotelsandresorts EF35 1E4380 Hilton Hotels & Resorts
+hitachi EF36 E60027 Hitachi
+hive EF37 FF7A00 Hive
+hive_blockchain EF38 E31337 Hive
+hivemq EF39 FFC000 HiveMQ
+homarr EF3A FA5252 Homarr
+homeassistant EF3B 18BCF2 Home Assistant
+homeassistantcommunitystore EF3C 41BDF5 Home Assistant Community Store
+homeadvisor EF3D F68315 HomeAdvisor
+homebrew EF3E FBB040 Homebrew
+homebridge EF3F 491F59 Homebridge
+homepage EF40 009BD5 Homepage
+homify EF41 7DCDA3 homify
+honda EF42 E40521 Honda
+honey EF43 FF6801 Honey
+honeybadger EF44 EA5937 Honeybadger
+honeygain EF45 F9C900 Honeygain
+hono EF46 E36002 Hono
+honor EF47 000000 Honor
+hootsuite EF48 FF4C46 Hootsuite
+hoppscotch EF49 09090B Hoppscotch
+hostinger EF4A 673DE6 Hostinger
+hotelsdotcom EF4B EF3346 Hotels.com
+hotjar EF4C FF3C00 Hotjar
+hotwire EF4D FFE801 Hotwire
+houdini EF4E FF4713 Houdini
+houzz EF4F 4DBC15 Houzz
+hp EF50 0096D6 HP
+hsbc EF51 DB0011 HSBC
+htc EF52 A5CF4C HTC
+htcvive EF53 00B2E3 HTC Vive
+htmlacademy EF54 302683 HTML Academy
+html5 EF55 E34F26 HTML5
+htmx EF56 3366CC htmx
+htop EF57 009020 htop
+httpie EF58 73DC8C HTTPie
+huawei EF59 FF0000 Huawei
+hubspot EF5A FF7A59 HubSpot
+huggingface EF5B FFD21E Hugging Face
+hugo EF5C FF4088 Hugo
+humblebundle EF5D CC2929 Humble Bundle
+humhub EF5E 1B8291 HumHub
+hungryjacks EF5F D0021B Hungry Jack's
+husqvarna EF60 273A60 Husqvarna
+hyper EF61 000000 Hyper
+hyperskill EF62 8C5AFF Hyperskill
+hyperx EF63 E21836 HyperX
+hypit EF64 DF3C68 Hypit
+hypothesis EF65 BD1C2B Hypothesis
+hyprland EF66 58E1FF Hyprland
+hyundai EF67 002C5E Hyundai
+i18next EF68 26A69A i18next
+i3 EF69 52C0FF i3
+iata EF6A 004E81 IATA
+ibeacon EF6B 3D7EBB iBeacon
+iberia EF6C D7192D Iberia
+iced EF6D 3645FF Iced
+iceland EF6E CC092F Iceland
+icicibank EF6F AE282E ICICI Bank
+icinga EF70 06062C Icinga
+icloud EF71 3693F3 iCloud
+icomoon EF72 825794 IcoMoon
+icon EF73 31B8BB ICON
+iconfinder EF74 1A1B1F Iconfinder
+iconify EF75 026C9C Iconify
+iconjar EF76 16A5F3 IconJar
+icons8 EF77 1FB141 Icons8
+icq EF78 24FF00 ICQ
+ieee EF79 00629B IEEE
+ifixit EF7A 0071CE iFixit
+ifood EF7B EA1D2C iFood
+ifttt EF7C 000000 IFTTT
+igdb EF7D 9147FF IGDB
+ign EF7E BF1313 IGN
+iheartradio EF7F C6002B iHeartRadio
+ikea EF80 0058A3 IKEA
+iledefrancemobilites EF81 67B4E7 Île-de-France Mobilités
+ilovepdf EF82 E5322D iLovePDF
+imagetoolbox EF83 60EA78 Image Toolbox
+imagedotsc EF84 039CB2 Image.sc
+imagej EF85 00D8E0 ImageJ
+imdb EF86 F5C518 IMDb
+imessage EF87 34DA50 iMessage
+imgur EF88 1BB76E Imgur
+immer EF89 00E7C3 Immer
+immersivetranslate EF8A EA4C89 Immersive Translate
+immich EF8B 4250AF Immich
+imou EF8C E89313 Imou
+improvmx EF8D 2FBEFF ImprovMX
+indeed EF8E 003A9B Indeed
+indiansuperleague EF8F ED2F21 Indian Super League
+indiehackers EF90 0E2439 Indie Hackers
+indieweb EF91 FF0000 IndieWeb
+indigo EF92 09009B IndiGo
+inductiveautomation EF93 445C6D Inductive Automation
+inertia EF94 9553E9 Inertia
+infiniti EF95 020B24 INFINITI
+infinityfree EF96 7738C8 InfinityFree
+influxdb EF97 22ADF6 InfluxDB
+infomaniak EF98 0098FF Infomaniak
+infoq EF99 2C6CAF InfoQ
+infosys EF9A 007CC3 Infosys
+infracost EF9B DB44B8 Infracost
+infuse EF9C FF8000 Infuse
+ingress EF9D 783CBD Ingress
+inkdrop EF9E 7A78D7 Inkdrop
+inkscape EF9F 000000 Inkscape
+inoreader EFA0 1875F3 Inoreader
+inquirer EFA1 F0DB4F Inquirer
+insomnia EFA2 4000BF Insomnia
+inspire EFA3 00E5FF INSPIRE
+insta360 EFA4 FFEE00 Insta360
+instacart EFA5 43B02A Instacart
+instagram EFA6 FF0069 Instagram
+instapaper EFA7 1F1F1F Instapaper
+instatus EFA8 4EE3C2 Instatus
+instructables EFA9 FABF15 Instructables
+instructure EFAA 2A7BA0 Instructure
+intel EFAB 0071C5 Intel
+intellijidea EFAC 000000 IntelliJ IDEA
+interactiondesignfoundation EFAD 2B2B2B Interaction Design Foundation
+interactjs EFAE 2599ED InteractJS
+interbase EFAF E62431 Interbase
+intercom EFB0 6AFDEF Intercom
+intermarche EFB1 E2001A Intermarche
+internetarchive EFB2 666666 Internet Archive
+internetcomputer EFB3 3B00B9 Internet Computer
+intigriti EFB4 161A36 Intigriti
+intuit EFB5 236CFF Intuit
+invidious EFB6 00B6F0 Invidious
+invoiceninja EFB7 000000 Invoice Ninja
+iobroker EFB8 3399CC ioBroker
+ionic EFB9 3880FF Ionic
+ionos EFBA 003D8F Ionos
+ios EFBB 000000 iOS
+iota EFBC 131F37 IOTA
+ipfs EFBD 65C2CB IPFS
+iris EFBE 25313C IRIS
+irobot EFBF 6CB86A iRobot
+isc2 EFC0 468145 ISC2
+isro EFC1 F58220 ISRO
+issuu EFC2 F36D5D Issuu
+istio EFC3 466BB0 Istio
+itchdotio EFC4 FA5C5C Itch.io
+iterm2 EFC5 000000 iTerm2
+itunes EFC6 FB5BC5 iTunes
+itvx EFC7 DEEB52 ITVx
+iveco EFC8 1554FF IVECO
+jabber EFC9 CC0000 Jabber
+jaeger EFCA 66CFE3 Jaeger
+jameson EFCB 004027 Jameson
+jamstack EFCC F0047F Jamstack
+japanairlines EFCD C00000 Japan Airlines
+jasmine EFCE 8A4182 Jasmine
+javascript EFCF F7DF1E JavaScript
+jbl EFD0 FF3300 JBL
+jcb EFD1 0B4EA2 JCB
+jdoodle EFD2 FD5200 JDoodle
+jeep EFD3 000000 Jeep
+jekyll EFD4 CC0000 Jekyll
+jellyfin EFD5 00A4DC Jellyfin
+jenkins EFD6 D24939 Jenkins
+jest EFD7 C21325 Jest
+jet EFD8 FBBA00 JET
+jetblue EFD9 001E59 JetBlue
+jetbrains EFDA 000000 JetBrains
+jetpackcompose EFDB 4285F4 Jetpack Compose
+jfrog EFDC 40BE46 JFrog
+jfrogpipelines EFDD 40BE46 JFrog Pipelines
+jhipster EFDE 3E8ACC JHipster
+jinja EFDF 7E0C1B Jinja
+jio EFE0 0A2885 Jio
+jira EFE1 0052CC Jira
+jirasoftware EFE2 0052CC Jira Software
+jitpack EFE3 000000 JitPack
+jitsi EFE4 97979A Jitsi
+johndeere EFE5 367C2B John Deere
+joomla EFE6 5091CD Joomla
+joplin EFE7 1071D3 Joplin
+jordan EFE8 000000 Jordan
+jouav EFE9 E1B133 JOUAV
+jovian EFEA 0D61FF Jovian
+jpeg EFEB 8A8A8A JPEG
+jquery EFEC 0769AD jQuery
+jrgroup EFED 44AF35 JR Group
+jsdelivr EFEE E84D3D jsDelivr
+jsfiddle EFEF 0084FF JSFiddle
+json EFF0 000000 JSON
+jsonwebtokens EFF1 000000 JSON Web Tokens
+jsr EFF2 F7DF1E JSR
+jss EFF3 F7DF1E JSS
+juce EFF4 8DC63F JUCE
+juejin EFF5 007FFF Juejin
+juke EFF6 6CD74A JUKE
+julia EFF7 9558B2 Julia
+junipernetworks EFF8 84B135 Juniper Networks
+junit5 EFF9 25A162 JUnit5
+jupyter EFFA F37626 Jupyter
+just EFFB 000000 Just
+justeat EFFC FF8000 Just Eat
+justgiving EFFD AD29B6 JustGiving
+k3s EFFE FFC61C K3s
+k6 EFFF 7D64FF k6
+kaggle F000 20BEFF Kaggle
+kagi F001 FFB319 Kagi
+kahoot F002 46178F Kahoot!
+kaios F003 6F02B5 KaiOS
+kakao F004 FFCD00 Kakao
+kakaotalk F005 FFCD00 KakaoTalk
+kalilinux F006 557C94 Kali Linux
+kamailio F007 506365 Kamailio
+kando F008 EACFCF Kando
+kaniko F009 FFA600 Kaniko
+karakeep F00A 000000 Karakeep
+karlsruherverkehrsverbund F00B 9B2321 Karlsruher Verkehrsverbund
+kasasmart F00C 4ACBD6 Kasa Smart
+kashflow F00D E5426E KashFlow
+kaspersky F00E 006D5C Kaspersky
+katana F00F 000000 Katana
+kaufland F010 E10915 Kaufland
+kde F011 1D99F3 KDE
+kdeneon F012 3DC08D KDE neon
+kdeplasma F013 1D99F3 KDE Plasma
+kdenlive F014 527EB2 Kdenlive
+kedro F015 FFC900 Kedro
+keenetic F016 009EE2 Keenetic
+keepachangelog F017 E05735 Keep a Changelog
+keepassxc F018 6CAC4D KeePassXC
+keeper F019 FFC700 Keeper
+keeweb F01A 528BFF KeeWeb
+kenmei F01B 545C64 Kenmei
+kentico F01C F05A22 Kentico
+keploy F01D FF914D Keploy
+keras F01E D00000 Keras
+keybase F01F 33A0FF Keybase
+keycdn F020 047AED KeyCDN
+keycloak F021 4D4D4D Keycloak
+keystone F022 166BFF Keystone
+kfc F023 F40027 KFC
+khanacademy F024 14BF96 Khan Academy
+khronosgroup F025 CC3333 Khronos Group
+kia F026 05141F Kia
+kibana F027 005571 Kibana
+kicad F028 314CB0 KiCad
+kick F029 53FC19 Kick
+kickstarter F02A 05CE78 Kickstarter
+kik F02B 82BC23 Kik
+kimi F02C 000000 Kimi
+kingstontechnology F02D 000000 Kingston Technology
+kinopoisk F02E FF5500 Kinopoisk
+kinsta F02F 5333ED Kinsta
+kirby F030 000000 Kirby
+kit F031 000000 Kit
+kitsu F032 FD755C Kitsu
+kitty F033 000000 kitty
+kiwix F034 000000 Kiwix
+klarna F035 FFB3C7 Klarna
+kleinanzeigen F036 1D4B00 Kleinanzeigen
+klm F037 00A1DE KLM
+klook F038 FF5722 Klook
+knative F039 0865AD Knative
+knexdotjs F03A D26B38 Knex.js
+knime F03B FDD800 KNIME
+knip F03C F56E0F Knip
+knowledgebase F03D 9146FF KnowledgeBase
+known F03E 333333 Known
+kofi F03F FF6433 Ko-fi
+koa F040 33333D Koa
+koc F041 F9423A Koc
+kodak F042 ED0000 Kodak
+kodi F043 17B2E7 Kodi
+kodular F044 4527A0 Kodular
+koenigsegg F045 000000 Koenigsegg
+kofax F046 00558C Kofax
+komoot F047 6AA127 Komoot
+konami F048 B60014 Konami
+kong F049 003459 Kong
+kongregate F04A F04438 Kongregate
+konva F04B 0D83CD Konva
+koreader F04C 00A89C KOReader
+kotlin F04D 7F52FF Kotlin
+koyeb F04E 121212 Koyeb
+kred F04F 72BE50 Kred
+krita F050 3BABFF Krita
+ktm F051 FF6600 KTM
+ktor F052 087CFA Ktor
+kuaishou F053 FF4906 Kuaishou
+kubernetes F054 326CE5 Kubernetes
+kubespray F055 3D647F Kubespray
+kubuntu F056 0079C1 Kubuntu
+kucoin F057 01BC8D KuCoin
+kueski F058 0075FF Kueski
+kuma F059 290B53 Kuma
+kununu F05A FFC62E Kununu
+kuula F05B 4092B4 Kuula
+kx F05C 101820 KX
+kyocera F05D DF0522 Kyocera
+lequipe F05E E42829 L'Équipe
+labex F05F 2E7EEE LabEx
+labview F060 FFDB00 LabVIEW
+lada F061 ED6B21 LADA
+lamborghini F062 B6A272 Lamborghini
+langchain F063 7FC8FF LangChain
+langchaincorporate F064 7FC8FF LangChain Corporate
+langflow F065 000000 Langflow
+langgraph F066 7FC8FF LangGraph
+languagetool F067 45A1FC LanguageTool
+lapce F068 3B82F6 Lapce
+laragon F069 0E83CD Laragon
+laravel F06A FF2D20 Laravel
+laravelhorizon F06B 405263 Laravel Horizon
+laravelnova F06C 252D37 Laravel Nova
+lastdotfm F06D D51007 Last.fm
+lastpass F06E D32D27 LastPass
+latex F06F 008080 LaTeX
+launchpad F070 E95420 Launchpad
+lazarus F071 000000 Lazarus
+lazyvim F072 2E7DE9 LazyVim
+lbry F073 2F9176 LBRY
+leaderprice F074 E50005 Leader Price
+leaflet F075 199900 Leaflet
+leagueoflegends F076 C28F2C League of Legends
+leanpub F077 262425 Leanpub
+leetcode F078 FFA116 LeetCode
+lefthook F079 FF1E1E Lefthook
+legacygames F07A 144B9E Legacy Games
+leica F07B E20612 Leica
+lemmy F07C 000000 Lemmy
+lemonsqueezy F07D FFC233 Lemon Squeezy
+lenovo F07E E2231A Lenovo
+lens F07F 3D90CE Lens
+leptos F080 EF3939 Leptos
+lerna F081 C084FC Lerna
+leroymerlin F082 78BE20 Leroy Merlin
+leslibraires F083 CF4A0C Les libraires
+less F084 1D365D Less
+letsencrypt F085 003A70 Let's Encrypt
+letterboxd F086 202830 Letterboxd
+levelsdotfyi F087 788B95 levels.fyi
+lg F088 A50034 LG
+lining F089 C5242C Li-Ning
+liberadotchat F08A FF55DD Libera.Chat
+liberapay F08B F6C915 Liberapay
+librariesdotio F08C 337AB7 Libraries.io
+librarything F08D 251A15 LibraryThing
+libreoffice F08E 18A303 LibreOffice
+libreofficebase F08F 7324A9 LibreOffice Base
+libreofficecalc F090 007C3C LibreOffice Calc
+libreofficedraw F091 CB6D30 LibreOffice Draw
+libreofficeimpress F092 D0120D LibreOffice Impress
+libreofficemath F093 C10018 LibreOffice Math
+libreofficewriter F094 083FA6 LibreOffice Writer
+libretranslate F095 1565C0 LibreTranslate
+libretube F096 FF9699 LibreTube
+librewolf F097 00ACFF LibreWolf
+libuv F098 403C3D libuv
+lichess F099 000000 Lichess
+lidl F09A 0050AA Lidl
+lifx F09B 000000 LIFX
+lightburn F09C 57182D LightBurn
+lighthouse F09D F44B21 Lighthouse
+lightning F09E 792EE5 Lightning
+limesurvey F09F 14AE5C LimeSurvey
+line F0A0 00C300 LINE
+lineageos F0A1 167C80 LineageOS
+linear F0A2 5E6AD2 Linear
+linkerd F0A3 2BEDA7 Linkerd
+linkfire F0A4 FF3850 Linkfire
+linksys F0A5 000000 Linksys
+linktree F0A6 43E55E Linktree
+linkvertise F0A7 FF8114 Linkvertise
+linphone F0A8 FF5E00 Linphone
+lintcode F0A9 13B4FF LintCode
+linux F0AA FCC624 Linux
+linuxcontainers F0AB 333333 Linux Containers
+linuxfoundation F0AC 003778 Linux Foundation
+linuxmint F0AD 86BE43 Linux Mint
+linuxprofessionalinstitute F0AE FDC300 Linux Professional Institute
+linuxserver F0AF DA3B8A LinuxServer
+lionair F0B0 ED3237 Lion Air
+liquibase F0B1 2962FF Liquibase
+listenhub F0B2 000000 ListenHub
+listmonk F0B3 0055D4 listmonk
+lit F0B4 324FFF Lit
+litecoin F0B5 A6A9AA Litecoin
+literal F0B6 000000 Literal
+litiengine F0B7 00A5BC LITIENGINE
+livechat F0B8 FF5100 LiveChat
+livejournal F0B9 00B0EA LiveJournal
+livekit F0BA FFFFFF LiveKit
+livewire F0BB 4E56A6 Livewire
+llvm F0BC 262D3A LLVM
+lmstudio F0BD 000000 LM Studio
+lmms F0BE 10B146 LMMS
+lobsters F0BF AC130D Lobsters
+local F0C0 51BB7B Local
+localsend F0C1 008080 LocalSend
+localxpose F0C2 6023C0 LocalXpose
+locust F0C3 B8EE4B Locust
+lodash F0C4 3492FF Lodash
+logmein F0C5 45B6F2 LogMeIn
+logseq F0C6 85C8C8 Logseq
+logstash F0C7 005571 Logstash
+longhorn F0C8 5F224B Longhorn
+looker F0C9 4285F4 Looker
+loom F0CA 625DF5 Loom
+loop F0CB F29400 Loop
+loopback F0CC 3F5DFF LoopBack
+loops F0CD FC5200 Loops
+lootcrate F0CE 1E1E1E Loot Crate
+lospec F0CF EAEAEA Lospec
+lotpolishairlines F0D0 11397E LOT Polish Airlines
+lottiefiles F0D1 00DDB3 LottieFiles
+ltspice F0D2 900028 LTspice
+lua F0D3 000080 Lua
+luanti F0D4 53AC56 Luanti
+luau F0D5 00A2FF Luau
+lubuntu F0D6 0068C8 Lubuntu
+lucia F0D7 5F57FF Lucia
+lucid F0D8 282C33 Lucid
+lucide F0D9 F56565 Lucide
+ludwig F0DA FFFFFF Ludwig
+lufthansa F0DB 05164D Lufthansa
+lumen F0DC E74430 Lumen
+lunacy F0DD 179DE3 Lunacy
+luogu F0DE 5B9BD5 Luogu
+lutris F0DF FF9900 Lutris
+lvgl F0E0 343839 LVGL
+lydia F0E1 0180FF Lydia
+lyft F0E2 FF00BF Lyft
+m5stack F0E3 0077C8 M5Stack
+maas F0E4 E95420 MAAS
+macos F0E5 000000 macOS
+macpaw F0E6 000000 MacPaw
+macports F0E7 1E79E9 MacPorts
+macys F0E8 E21A2C Macy's
+magasinsu F0E9 E71B34 Magasins U
+magic F0EA 6851FF Magic
+magisk F0EB 00AF9C Magisk
+mahindra F0EC DD052B Mahindra
+maildotcom F0ED 004788 mail.com
+maildotru F0EE 005FF9 Mail.Ru
+mailbox F0EF ABE659 mailbox
+mailchimp F0F0 FFE01B MailChimp
+mailgun F0F1 F06B66 Mailgun
+mailtrap F0F2 22D172 Mailtrap
+mainwp F0F3 7FB100 MainWP
+majorleaguehacking F0F4 265A8F Major League Hacking
+make F0F5 6D00CC Make
+makerbot F0F6 FF1E0D MakerBot
+malt F0F7 FC5757 Malt
+malwarebytes F0F8 0D3ECC Malwarebytes
+mambaui F0F9 6D28D9 Mamba UI
+mamp F0FA 02749C MAMP
+man F0FB E40045 MAN
+manageiq F0FC EF2929 ManageIQ
+mangacollec F0FD DA1F05 Mangacollec
+mangaupdates F0FE FF8C15 MangaUpdates
+manjaro F0FF 35BFA4 Manjaro
+mantine F100 339AF0 Mantine
+mapbox F101 000000 Mapbox
+mapillary F102 00AF66 Mapillary
+maplibre F103 396CB2 MapLibre
+maptiler F104 323357 MapTiler
+mariadb F105 003545 MariaDB
+mariadbfoundation F106 1F305F MariaDB Foundation
+markdown F107 000000 Markdown
+marko F108 CC0067 Marko
+marriott F109 A70023 Marriott
+marvelapp F10A 1FB6FF MarvelApp
+maserati F10B 0C2340 Maserati
+mastercard F10C EB001B MasterCard
+mastercomfig F10D 009688 mastercomfig
+mastodon F10E 6364FF Mastodon
+materialdesign F10F 6750A4 Material Design
+materialdesignicons F110 2196F3 Material Design Icons
+materialformkdocs F111 526CFE Material for MkDocs
+matillion F112 19E57F Matillion
+matomo F113 3152A0 Matomo
+matrix F114 000000 Matrix
+matterdotjs F115 4B5562 Matter.js
+mattermost F116 0058CC Mattermost
+matternet F117 261C29 Matternet
+mautic F118 4E5E9E Mautic
+max F119 525252 Max
+maxplanckgesellschaft F11A 006C66 Max-Planck-Gesellschaft
+maytag F11B 002E5F Maytag
+mazda F11C 101010 Mazda
+maze F11D 000000 Maze
+mcafee F11E C01818 McAfee
+mcdonalds F11F FBC817 McDonald's
+mclaren F120 FF0000 McLaren
+mdblist F121 4284CA MDBList
+mdbook F122 000000 mdBook
+mdnwebdocs F123 000000 MDN Web Docs
+mdx F124 1B1F24 MDX
+mealie F125 E58325 Mealie
+mediafire F126 1299F3 MediaFire
+mediamarkt F127 DF0000 MediaMarkt
+mediapipe F128 0097A7 MediaPipe
+mediatek F129 EC9430 MediaTek
+medibangpaint F12A 00DBDE MediBang Paint
+medium F12B 000000 Medium
+medusa F12C 000000 Medusa
+meetup F12D ED1C40 Meetup
+mega F12E D9272E MEGA
+meilisearch F12F FF5CAA Meilisearch
+meituan F130 FFD100 Meituan
+meizu F131 FF4132 Meizu
+mendeley F132 9D1620 Mendeley
+mentorcruise F133 172E59 MentorCruise
+mercadopago F134 00B1EA Mercado Pago
+merck F135 007A73 Merck
+mercurial F136 999999 Mercurial
+mermaid F137 FF3670 Mermaid
+messenger F138 0866FF Messenger
+meta F139 0467DF Meta
+metaai F13A 9844FF Meta AI
+metabase F13B 509EE3 Metabase
+metacritic F13C 000000 Metacritic
+metafilter F13D 065A8F MetaFilter
+metager F13E F47216 MetaGer
+metasploit F13F 2596CD Metasploit
+meteor F140 DE4F4F Meteor
+metro F141 EF4242 Metro
+metrodelaciudaddemexico F142 F77E1C Metro de la Ciudad de México
+metrodemadrid F143 255E9C Metro de Madrid
+metrodeparis F144 003E95 Métro de Paris
+mewe F145 17377F MeWe
+mezmo F146 E9FF92 Mezmo
+mg F147 FF0000 MG
+microeditor F148 2E3192 Micro Editor
+microbit F149 00ED00 micro:bit
+microdotblog F14A FF8800 Micro.blog
+micropython F14B 2B2728 MicroPython
+microstation F14C 62BB47 Microstation
+microstrategy F14D D9232E MicroStrategy
+midi F14E 000000 MIDI
+migadu F14F 0043CE Migadu
+mihon F150 0058A0 Mihon
+mihoyo F151 4EA4DD miHoYo
+mikrotik F152 293239 MikroTik
+milanote F153 31303A Milanote
+milvus F154 00A1EA Milvus
+minds F155 FED12F Minds
+mingww64 F156 000000 MinGW-w64
+mini F157 000000 Mini
+minimax F158 E73562 MiniMax
+minio F159 C72E49 MinIO
+mintlify F15A 18E299 Mintlify
+minutemailer F15B 30B980 Minutemailer
+miraheze F15C FFFC00 Miraheze
+miro F15D 050038 Miro
+misskey F15E A1CA03 Misskey
+mistralai F15F FA520F Mistral AI
+mitsubishi F160 E60012 Mitsubishi
+mix F161 FF8126 Mix
+mixcloud F162 5000FF Mixcloud
+mixpanel F163 7856FF Mixpanel
+mlb F164 041E42 MLB
+mlflow F165 0194E2 MLflow
+mobx F166 FF9955 MobX
+mobxstatetree F167 FF7102 MobX-State-Tree
+mocha F168 8D6748 Mocha
+mockserviceworker F169 FF6A33 Mock Service Worker
+modal F16A 7FEE64 Modal
+modelcontextprotocol F16B 000000 Model Context Protocol
+modelscope F16C 624AFF ModelScope
+modin F16D 001729 Modin
+modrinth F16E 00AF5C Modrinth
+modx F16F 102C53 MODX
+mojeek F170 7AB93C Mojeek
+moleculer F171 3CAFCE Moleculer
+momenteo F172 5A6AB1 Momenteo
+monero F173 FF6600 Monero
+moneygram F174 DA291C MoneyGram
+mongodb F175 47A248 MongoDB
+mongoose F176 880000 Mongoose
+mongoosedotws F177 F04D35 Mongoose
+monica F178 2C2B29 Monica
+monkeytie F179 1A52C2 monkey tie
+monkeytype F17A E2B714 Monkeytype
+monogame F17B E73C00 MonoGame
+monoprix F17C FB1911 Monoprix
+monster F17D 6D4C9F Monster
+monzo F17E 14233C Monzo
+moo F17F 00945E Moo
+moodle F180 F98012 Moodle
+moonrepo F181 6F53F3 Moonrepo
+moonshotai F182 000000 Moonshot AI
+moq F183 F4BE00 Moq
+moqups F184 006BE5 Moqups
+morrisons F185 007531 Morrisons
+moscowmetro F186 D9232E Moscow Metro
+motorola F187 E1140A Motorola
+movistar F188 019DF4 Movistar
+mozilla F189 161616 Mozilla
+mpv F18A 691F69 mpv
+mqtt F18B 660066 MQTT
+msi F18C FF0000 MSI
+msibusiness F18D 9A8555 MSI Business
+mta F18E 0039A6 MTA
+mtr F18F AC2E45 MTR
+mubi F190 000000 MUBI
+mui F191 007FFF MUI
+muller F192 F46519 Müller
+mullvad F193 294D73 Mullvad
+multisim F194 57B685 Multisim
+mumble F195 000000 Mumble
+muo F196 C60D0D MUO
+mural F197 FF4B4B Mural
+musicbrainz F198 BA478F MusicBrainz
+mxlinux F199 000000 MX Linux
+myanimelist F19A 2E51A2 MyAnimeList
+myget F19B 0C79CE MyGet
+myob F19C 7B14EF MYOB
+myshows F19D CC0000 MyShows
+myspace F19E 030303 Myspace
+mysql F19F 4479A1 MySQL
+n26 F1A0 48AC98 N26
+n8n F1A1 FF91AC n8n
+namebase F1A2 0068FF Namebase
+namecheap F1A3 DE3723 Namecheap
+namemc F1A4 12161A NameMC
+namesilo F1A5 031B4E NameSilo
+namuwiki F1A6 008275 Namu Wiki
+nano F1A7 209CE9 Nano
+nanostores F1A8 000000 Nano Stores
+napster F1A9 2259FF Napster
+nasa F1AA E03C31 NASA
+nationalgrid F1AB 00148C National Grid
+nationalrail F1AC 003366 National Rail
+nativescript F1AD 65ADF1 NativeScript
+natsdotio F1AE 27AAE1 NATS.io
+naver F1AF 03C75A Naver
+nba F1B0 253B73 NBA
+nbb F1B1 FF7100 NBB
+nbc F1B2 222222 NBC
+ndi F1B3 000000 NDI
+ndr F1B4 0C1754 NDR
+near F1B5 000000 NEAR
+nebula F1B6 2CADFE Nebula
+nec F1B7 1414A0 NEC
+nederlandsespoorwegen F1B8 003082 Nederlandse Spoorwegen
+neo4j F1B9 4581C3 Neo4j
+neon F1BA 34D59A Neon
+neovim F1BB 57A143 Neovim
+neptune F1BC 5B69C2 Neptune
+nestjs F1BD E0234E NestJS
+netapp F1BE 0067C5 NetApp
+netbsd F1BF FF6600 NetBSD
+netcup F1C0 056473 netcup
+netdata F1C1 00AB44 Netdata
+neteasecloudmusic F1C2 D43C33 NetEase Cloud Music
+netflix F1C3 E50914 Netflix
+netgear F1C4 2C262D NETGEAR
+netim F1C5 FE8427 Netim
+netlify F1C6 000000 Netlify
+nette F1C7 3484D2 Nette
+netto F1C8 FFE500 Netto
+neutralinojs F1C9 F89901 Neutralinojs
+newapi F1CA A39AE6 New API
+newbalance F1CB CF0A2C New Balance
+newjapanprowrestling F1CC FF160B New Japan Pro-Wrestling
+newrelic F1CD 1CE783 New Relic
+newyorktimes F1CE 000000 New York Times
+newegg F1CF E05E00 Newegg
+newgrounds F1D0 FDA238 Newgrounds
+newpipe F1D1 CD201F NewPipe
+nexon F1D2 000000 NEXON
+nextdotjs F1D3 000000 Next.js
+nextbike F1D4 0046D7 nextbike
+nextbilliondotai F1D5 8D5A9E NextBillion.ai
+nextcloud F1D6 0082C9 Nextcloud
+nextdns F1D7 007BFF NextDNS
+nextdoor F1D8 8ED500 Nextdoor
+nextflow F1D9 0DC09D Nextflow
+nextra F1DA 000000 Nextra
+nfcore F1DB 24B064 nf-core
+nfc F1DC 002E5F NFC
+nginx F1DD 009639 NGINX
+nginxproxymanager F1DE F15833 Nginx Proxy Manager
+ngrok F1DF 1F1E37 ngrok
+ngrx F1E0 BA2BD2 NgRx
+nhl F1E1 000000 NHL
+nhost F1E2 0052CD Nhost
+nicehash F1E3 FBC342 NiceHash
+niconico F1E4 231815 niconico
+nike F1E5 111111 Nike
+nikon F1E6 FFE100 Nikon
+nim F1E7 FFE953 Nim
+niri F1E8 D55C44 niri
+nissan F1E9 C3002F Nissan
+nixos F1EA 5277C3 NixOS
+nobaralinux F1EB 000000 Nobara Linux
+nodered F1EC 8F0000 Node-RED
+nodedotjs F1ED 5FA04E Node.js
+nodebb F1EE 1E5EBC NodeBB
+nodegui F1EF 000000 NodeGui
+nodemon F1F0 76D04B Nodemon
+nokia F1F1 005AFF Nokia
+nomad F1F2 00CA8E Nomad
+norco F1F3 00FF00 Norco
+nordicsemiconductor F1F4 00A9CE Nordic Semiconductor
+nordvpn F1F5 4687FF NordVPN
+normalizedotcss F1F6 E3695F Normalize.css
+norton F1F7 FFE01A Norton
+norwegian F1F8 D81939 Norwegian
+note F1F9 000000 Note
+notebooklm F1FA 000000 NotebookLM
+notepadplusplus F1FB 90E59A Notepad++
+notesnook F1FC 000000 Notesnook
+notion F1FD 000000 Notion
+notist F1FE 333333 Notist
+nounproject F1FF 000000 Noun Project
+novu F200 000000 Novu
+now F201 001211 NOW
+npm F202 CB3837 npm
+nrwl F203 96D7E8 Nrwl
+nsis F204 01B0F0 NSIS
+ntfy F205 317F6F ntfy
+nubank F206 820AD1 Nubank
+nucleo F207 252B2D Nucleo
+nuget F208 004880 NuGet
+nuke F209 000000 Nuke
+numba F20A 00A3E0 Numba
+numpy F20B 013243 NumPy
+nunjucks F20C 1C4913 Nunjucks
+nushell F20D 4E9A06 Nushell
+nutanix F20E 024DA1 Nutanix
+nuxt F20F 00DC82 Nuxt
+nvidia F210 76B900 NVIDIA
+nvm F211 F4DD4B nvm
+nx F212 0C0C0D Nx
+nxp F213 000000 NXP
+nzxt F214 000000 NZXT
+oreilly F215 D3002D O'Reilly
+o2 F216 0050FF O2
+obb F217 E40327 ÖBB
+obsstudio F218 302E31 OBS Studio
+observable F219 353E58 Observable
+obsidian F21A 7C3AED Obsidian
+obtainium F21B D2BCFD Obtainium
+ocaml F21C EC6813 OCaml
+oceanbase F21D 0181FD OceanBase
+oclc F21E 007DBA OCLC
+oclif F21F 000000 oclif
+octanerender F220 000000 Octane Render
+octave F221 0790C0 Octave
+octobercms F222 DB6A26 October CMS
+octoprint F223 13C100 OctoPrint
+octopusdeploy F224 2F93E0 Octopus Deploy
+oculus F225 1C1E20 Oculus
+odido F226 2C72FF Odido
+odin F227 3882D2 Odin
+odnoklassniki F228 EE8208 Odnoklassniki
+odoo F229 714B67 Odoo
+odysee F22A EF1970 Odysee
+ohdear F22B FF3900 Oh Dear
+okcupid F22C 0500BE okcupid
+okta F22D 007DC1 Okta
+okx F22E 000000 OKX
+ollama F22F 000000 Ollama
+omadacloud F230 10C1D0 Omada Cloud
+omarchy F231 9ECE6A Omarchy
+oneplus F232 F5010C OnePlus
+onestream F233 000000 OneStream
+onlyfans F234 00AFF0 OnlyFans
+onlyoffice F235 444444 ONLYOFFICE
+onnx F236 005CED ONNX
+onstar F237 003D7D OnStar
+oomol F238 0D1117 OOMOL
+opel F239 F7FF14 Opel
+openaccess F23A F68212 Open Access
+openbadges F23B 073B5A Open Badges
+openbugbounty F23C F67909 Open Bug Bounty
+opencollective F23D 7FADF2 Open Collective
+opencontainersinitiative F23E 262261 Open Containers Initiative
+opensourcehardware F23F 0099B0 Open Source Hardware
+opensourceinitiative F240 3DA639 Open Source Initiative
+open3d F241 000000 Open3D
+openaigym F242 0081A5 OpenAI Gym
+openapiinitiative F243 6BA539 OpenAPI Initiative
+openbao F244 336D5C OpenBao
+openbsd F245 F2CA30 OpenBSD
+opencage F246 1A8865 OpenCage
+opencode F247 000000 OpenCode
+opencritic F248 FC3E04 OpenCritic
+opencv F249 5C3EE8 OpenCV
+openfaas F24A 3B5EE9 OpenFaaS
+opengl F24B 5586A4 OpenGL
+openhab F24C E64A19 openHAB
+openid F24D F78C40 OpenID
+openjdk F24E 000000 OpenJDK
+openjsfoundation F24F 0075C9 OpenJS Foundation
+openlayers F250 1F6B75 Openlayers
+openmediavault F251 5DACDF openmediavault
+openmined F252 ED986C OpenMined
+opennebula F253 0097C2 OpenNebula
+openproject F254 0770B8 OpenProject
+openrouter F255 94A3B8 OpenRouter
+openscad F256 F9D72C OpenSCAD
+opensea F257 2081E2 OpenSea
+opensearch F258 005EB8 OpenSearch
+openssl F259 721412 OpenSSL
+openstack F25A ED1944 OpenStack
+openstreetmap F25B 7EBC6F OpenStreetMap
+opensuse F25C 73BA25 openSUSE
+opentelemetry F25D 000000 OpenTelemetry
+opentext F25E 000000 OpenText
+opentofu F25F FFDA18 OpenTofu
+opentui F260 000000 OpenTUI
+openverse F261 FFE033 Openverse
+openvpn F262 EA7E20 OpenVPN
+openvsx F263 8B1FD6 OpenVSX
+openwrt F264 00B5E2 OpenWrt
+openzeppelin F265 4E5EE4 OpenZeppelin
+openzfs F266 2A667F OpenZFS
+opera F267 FF1B2D Opera
+operagx F268 EE2950 Opera GX
+opnsense F269 E44A20 OPNsense
+oppo F26A 2D683D OPPO
+opsgenie F26B 172B4D Opsgenie
+opslevel F26C 0A53E0 OpsLevel
+optimism F26D FF0420 Optimism
+optuna F26E 002C76 Optuna
+orange F26F FF7900 Orange
+orchardcore F270 41B670 Orchard Core
+orcid F271 A6CE39 ORCID
+org F272 77AA99 Org
+organicmaps F273 006C35 Organic Maps
+origin F274 F56C2D Origin
+ory F275 4F46E5 Ory
+osano F276 7764FA Osano
+osf F277 2CB9F1 OSF
+osgeo F278 4CB05B OSGeo
+oshkosh F279 E6830F Oshkosh
+osmand F27A FF8800 OsmAnd
+osmc F27B 17394A OSMC
+osu F27C FF66AA osu!
+otto F27D D4021D Otto
+outline F27E 000000 Outline
+overcast F27F FC7E0F Overcast
+overleaf F280 47A141 Overleaf
+ovh F281 123F6D OVH
+owasp F282 000000 OWASP
+dependencycheck F283 F78D0A OWASP Dependency-Check
+owncloud F284 041E42 ownCloud
+oxc F285 00F7F1 Oxc
+oxygen F286 3A209E Oxygen
+oyo F287 EE2E24 OYO
+p5dotjs F288 ED225D p5.js
+packagist F289 F28D1A Packagist
+packer F28A 02A8EF Packer
+packt F28B F37143 Packt
+paddle F28C FDDD35 Paddle
+paddlepaddle F28D 0062B0 PaddlePaddle
+paddypower F28E 004833 Paddy Power
+padlet F28F FF4081 Padlet
+pagekit F290 212121 Pagekit
+pagerduty F291 06AC38 PagerDuty
+pagespeedinsights F292 4285F4 PageSpeed Insights
+pagseguro F293 FFC801 PagSeguro
+palantir F294 101113 Palantir
+paloaltonetworks F295 F04E23 Palo Alto Networks
+paloaltosoftware F296 83DA77 Palo Alto Software
+panasonic F297 0049AB Panasonic
+pandas F298 150458 pandas
+pandoc F299 4093DA Pandoc
+pandora F29A 224099 Pandora
+pangolin F29B F36118 Pangolin
+pantheon F29C FFDC28 Pantheon
+paperlessngx F29D 17541F Paperless-ngx
+paperswithcode F29E 21CBCE Papers With Code
+paperspace F29F 000000 Paperspace
+paradoxinteractive F2A0 101010 Paradox Interactive
+paramountplus F2A1 0064FF Paramount+
+paritysubstrate F2A2 282828 Parity Substrate
+parrotsecurity F2A3 15E0ED Parrot Security
+parsedotly F2A4 5BA745 Parse.ly
+passbolt F2A5 D40101 Passbolt
+passport F2A6 34E27A Passport
+pastebin F2A7 02456C Pastebin
+patreon F2A8 000000 Patreon
+payback F2A9 003EB0 PAYBACK
+paychex F2AA 004B8D Paychex
+payhip F2AB 5C6AC4 Payhip
+payloadcms F2AC 000000 Payload CMS
+payoneer F2AD FF4800 Payoneer
+paypal F2AE 002991 PayPal
+paysafe F2AF 5A28FF Paysafe
+paytm F2B0 20336B Paytm
+pcgamingwiki F2B1 556DB3 PCGamingWiki
+pdm F2B2 AC75D7 PDM
+pdq F2B3 231F20 PDQ
+peakdesign F2B4 1C1B1C Peak Design
+pearson F2B5 000000 Pearson
+peerlist F2B6 00AA45 Peerlist
+peertube F2B7 F1680D PeerTube
+pegasusairlines F2B8 FDC43E Pegasus Airlines
+pelican F2B9 14A0C4 Pelican
+peloton F2BA 181A1D Peloton
+penny F2BB CD1414 Penny
+penpot F2BC 000000 Penpot
+percy F2BD 9E66BF Percy
+perforce F2BE 4C00FF Perforce
+perl F2BF 0073A1 Perl
+perplexity F2C0 1FB8CD Perplexity
+persistent F2C1 FD5F07 Persistent
+personio F2C2 000000 Personio
+petsathome F2C3 00AA28 Pets at Home
+peugeot F2C4 000000 Peugeot
+pexels F2C5 05A081 Pexels
+pfsense F2C6 212121 pfSense
+phabricator F2C7 4A5F88 Phabricator
+philipshue F2C8 0065D3 Philips Hue
+phoenixframework F2C9 FD4F00 Phoenix Framework
+phonepe F2CA 5F259F PhonePe
+phosphoricons F2CB 3C402B Phosphor Icons
+photobucket F2CC 1C47CB Photobucket
+photocrowd F2CD 3DAD4B Photocrowd
+photon F2CE 004480 Photon
+photopea F2CF 18A497 Photopea
+php F2D0 777BB4 PHP
+phpbb F2D1 009BDF phpBB
+phpmyadmin F2D2 6C78AF phpMyAdmin
+phpstorm F2D3 000000 PhpStorm
+pi F2D4 000000 Pi
+pinetwork F2D5 F4AF47 Pi Network
+pihole F2D6 96060C Pi-hole
+piaggiogroup F2D7 000000 Piaggio Group
+piapro F2D8 E4007B Piapro
+picardsurgeles F2D9 2D4999 Picard Surgelés
+picartodottv F2DA 1DA456 Picarto.TV
+picnic F2DB E1171E Picnic
+picpay F2DC 21C25E PicPay
+picrew F2DD FFBD16 Picrew
+picsart F2DE C209C1 Picsart
+picxy F2DF 2E3192 Picxy
+pimcore F2E0 6428B4 Pimcore
+pinboard F2E1 0000FF Pinboard
+pinescript F2E2 00B453 Pine Script
+pingdom F2E3 FFF000 Pingdom
+pinia F2E4 FFD859 Pinia
+pino F2E5 687634 pino
+pinterest F2E6 BD081C Pinterest
+pioneerdj F2E7 1A1928 Pioneer DJ
+pipecat F2E8 000000 Pipecat
+piped F2E9 F84330 Piped
+pipx F2EA 2CFFAA pipx
+pivotaltracker F2EB 517A9E Pivotal Tracker
+piwigo F2EC FF7700 Piwigo
+pix F2ED 77B6A8 Pix
+pixabay F2EE 191B26 Pixabay
+pixelfed F2EF 6366F1 Pixelfed
+pixiv F2F0 0096FA pixiv
+pixlr F2F1 3EBBDF Pixlr
+pkgsrc F2F2 FF6600 pkgsrc
+plane F2F3 121212 Plane
+planet F2F4 009DB1 Planet
+planetscale F2F5 000000 PlanetScale
+plangrid F2F6 0085DE PlanGrid
+platformdotsh F2F7 1A182A Platform.sh
+platformio F2F8 F5822A PlatformIO
+platzi F2F9 98CA3F Platzi
+plausibleanalytics F2FA 5850EC Plausible Analytics
+playcanvas F2FB E05F2C PlayCanvas
+playerfm F2FC C8122A Player FM
+playerdotme F2FD C0379A Player.me
+playstation F2FE 0070D1 PlayStation
+playstation2 F2FF 003791 PlayStation 2
+playstation3 F300 003791 PlayStation 3
+playstation4 F301 003791 PlayStation 4
+playstation5 F302 003791 PlayStation 5
+playstationportable F303 003791 PlayStation Portable
+playstationvita F304 003791 PlayStation Vita
+pleroma F305 FBA457 Pleroma
+plesk F306 52BBE6 Plesk
+plex F307 EBAF00 Plex
+plotly F308 7A76FF Plotly
+plume F309 7C5CDF Plume
+pluralsight F30A F15B2A Pluralsight
+plurk F30B FF574D Plurk
+pm2 F30C 2B037A PM2
+pnpm F30D F69220 pnpm
+pocketcasts F30E F43E37 Pocket Casts
+pocketbase F30F B8DBE4 PocketBase
+podcastaddict F310 F4842D Podcast Addict
+podcastindex F311 F90000 Podcast Index
+podman F312 892CA0 Podman
+poe F313 5D5CDE Poe
+poetry F314 60A5FA Poetry
+polars F315 0075FF Polars
+polestar F316 000000 Polestar
+polkadot F317 E6007A Polkadot
+poly F318 EB3C00 Poly
+polygon F319 7B3FE4 Polygon
+polymerproject F31A FF4470 Polymer Project
+polywork F31B 543DE0 Polywork
+pomerium F31C 6F43E7 Pomerium
+pond5 F31D 000000 Pond5
+popos F31E 48B9C7 Pop!_OS
+porkbun F31F EF7878 Porkbun
+porsche F320 B12B28 Porsche
+portableappsdotcom F321 818F95 PortableApps.com
+portainer F322 13BEF9 Portainer
+portswigger F323 FF6633 PortSwigger
+posit F324 447099 Posit
+postcss F325 DD3A0A PostCSS
+postgresql F326 4169E1 PostgreSQL
+posthog F327 000000 PostHog
+postiz F328 612BD3 Postiz
+postman F329 FF6C37 Postman
+postmates F32A FFDF18 Postmates
+powers F32B E74536 POWERS
+prdotco F32C 0080FF pr.co
+precommit F32D FAB040 pre-commit
+preact F32E 673AB8 Preact
+prefect F32F 070E10 Prefect
+prek F330 F54327 prek
+premid F331 7289DA PreMiD
+premierleague F332 360D3A Premier League
+prepbytes F333 5A87C6 PrepBytes
+prestashop F334 DF0067 PrestaShop
+presto F335 5890FF Presto
+prettier F336 F7B93E Prettier
+pretzel F337 1BB3A4 Pretzel
+prevention F338 44C1C5 Prevention
+prezi F339 3181FF Prezi
+primefaces F33A 263238 PrimeFaces
+primeng F33B DD0031 PrimeNG
+primereact F33C 03C4E8 PrimeReact
+primevue F33D 41B883 PrimeVue
+printables F33E FA6831 Printables
+prisma F33F 2D3748 Prisma
+prismic F340 5163BA Prismic
+privatedivision F341 000000 Private Division
+privateinternetaccess F342 1E811F Private Internet Access
+protools F343 7ACB10 Pro Tools
+probot F344 00B0D8 Probot
+processingfoundation F345 006699 Processing Foundation
+processon F346 067BEF ProcessOn
+processwire F347 2480E6 ProcessWire
+producthunt F348 DA552F Product Hunt
+progate F349 380953 Progate
+progress F34A 5CE500 Progress
+prometheus F34B E6522C Prometheus
+pronounsdotpage F34C C71585 Pronouns.page
+prosemirror F34D 000000 ProseMirror
+prosieben F34E E6000F ProSieben
+proteus F34F 1C79B3 Proteus
+protodotio F350 34A7C1 Proto.io
+protocolsdotio F351 4D9FE7 protocols.io
+proton F352 6D4AFF Proton
+protoncalendar F353 50B0E9 Proton Calendar
+protondrive F354 EB508D Proton Drive
+protonmail F355 6D4AFF Proton Mail
+protonvpn F356 66DEB1 Proton VPN
+protondb F357 F50057 ProtonDB
+protractor F358 ED163A Protractor
+proxmox F359 E57000 Proxmox
+pterodactyl F35A 10539F Pterodactyl
+pubg F35B F4B942 PUBG
+publons F35C 336699 Publons
+pubmed F35D 326599 PubMed
+pug F35E A86454 Pug
+pulumi F35F 8A3391 Pulumi
+puma F360 242B2F Puma
+puppet F361 FFAE1A Puppet
+puppeteer F362 40B5A4 Puppeteer
+purescript F363 14161A PureScript
+purgecss F364 14161A PurgeCSS
+purism F365 2D2D2D Purism
+pushbullet F366 4AB367 Pushbullet
+pusher F367 300D4F Pusher
+pwa F368 5A0FC8 PWA
+pycharm F369 000000 PyCharm
+pycqa F36A 201B44 PyCQA
+pydantic F36B E92063 Pydantic
+pyg F36C 3C2179 PyG
+pypi F36D 3775A9 PyPI
+pypy F36E 193440 PyPy
+pyscaffold F36F 005CA0 PyScaffold
+pysyft F370 F1BF7A PySyft
+pytest F371 0A9EDC Pytest
+python F372 3776AB Python
+pythonanywhere F373 1D9FD7 PythonAnywhere
+pytorch F374 EE4C2C PyTorch
+pyup F375 9F55FF PyUp
+qantas F376 E40000 Qantas
+qase F377 4F46DC Qase
+qatarairways F378 5C0D34 Qatar Airways
+qbittorrent F379 2F67BA qbittorrent
+qdrant F37A DC244C Qdrant
+qemu F37B FF6600 QEMU
+qgis F37C 589632 QGIS
+qi F37D 000000 Qi
+qiita F37E 55C500 Qiita
+qiskit F37F 6929C4 Qiskit
+qiwi F380 FF8C00 QIWI
+qlik F381 009848 Qlik
+qlty F382 66FAEC Qlty
+qmk F383 333333 QMK
+qnap F384 0C2E82 QNAP
+qodo F385 7968FA Qodo
+qq F386 1EBAFC QQ
+qt F387 41CD52 Qt
+quad9 F388 DC205E Quad9
+qualcomm F389 3253DC Qualcomm
+qualtrics F38A 00B4EF Qualtrics
+qualys F38B ED2E26 Qualys
+quantcast F38C 000000 Quantcast
+quantconnect F38D F98309 QuantConnect
+quarkus F38E 4695EB Quarkus
+quarto F38F 39729E Quarto
+quasar F390 050A14 Quasar
+qubesos F391 3874D8 Qubes OS
+quest F392 FB4F14 Quest
+quickbooks F393 2CA01C QuickBooks
+quicklook F394 0078D3 QuickLook
+quicktime F395 1C69F0 QuickTime
+quicktype F396 159588 quicktype
+quizlet F397 4255FF Quizlet
+quora F398 B92B27 Quora
+qwant F399 282B2F Qwant
+qwen F39A 6950EF QWen
+qwik F39B AC7EF4 Qwik
+qwiklabs F39C F5CD0E Qwiklabs
+qzone F39D FECE00 Qzone
+r F39E 276DC3 R
+r3 F39F EC1D24 R3
+rabbitmq F3A0 FF6600 RabbitMQ
+racket F3A1 9F1D20 Racket
+radstudio F3A2 E62431 RAD Studio
+radar F3A3 007AFF Radar
+radarr F3A4 FFCB3D radarr
+radiantearth F3A5 469695 Radiant Earth
+radiofrance F3A6 2B00E7 Radio France
+radixui F3A7 161618 Radix UI
+railway F3A8 0B0D0E Railway
+rainmeter F3A9 19519B Rainmeter
+rainyun F3AA DAD9D9 RainYun
+rakuten F3AB BF0000 Rakuten
+rakutenkobo F3AC BF0000 Rakuten Kobo
+ram F3AD 000000 Ram
+rancher F3AE 0075A8 Rancher
+rapid F3AF 0055DA Rapid
+rarible F3B0 FEDA03 Rarible
+rasa F3B1 5A17EE Rasa
+raspberrypi F3B2 A22846 Raspberry Pi
+ratatui F3B3 000000 Ratatui
+ravelry F3B4 EE6E62 Ravelry
+ray F3B5 028CF0 Ray
+raycast F3B6 FF6363 Raycast
+raylib F3B7 000000 Raylib
+razer F3B8 00FF00 Razer
+razorpay F3B9 0C2451 Razorpay
+rclone F3BA 3F79AD Rclone
+react F3BB 61DAFB React
+reactbootstrap F3BC 41E0FD React Bootstrap
+reacthookform F3BD EC5990 React Hook Form
+reactquery F3BE FF4154 React Query
+reactrouter F3BF CA4245 React Router
+reacttable F3C0 FF4154 React Table
+reactiveresume F3C1 000000 Reactive Resume
+reactivex F3C2 B7178C ReactiveX
+reactos F3C3 0088CC ReactOS
+readthedocs F3C4 000000 Read the Docs
+readdotcv F3C5 111111 Read.cv
+readme F3C6 018EF5 ReadMe
+reason F3C7 DD4B39 Reason
+reasonstudios F3C8 FFFFFF Reason Studios
+recoil F3C9 3578E5 Recoil
+red F3CA B32629 Red
+redbull F3CB DB0A40 Red Bull
+redcandlegames F3CC D23735 Red Candle Games
+redhat F3CD EE0000 Red Hat
+redhatopenshift F3CE EE0000 Red Hat Open Shift
+redash F3CF FF7964 Redash
+redbubble F3D0 E41321 Redbubble
+reddit F3D1 FF4500 Reddit
+redis F3D2 FF4438 Redis
+redmine F3D3 B32024 Redmine
+redox F3D4 000000 Redox
+redragon F3D5 E60012 Redragon
+redsys F3D6 DC7C26 Redsys
+redux F3D7 764ABC Redux
+reduxsaga F3D8 999999 Redux-Saga
+redwoodjs F3D9 BF4722 RedwoodJS
+reebok F3DA E41D1B Reebok
+refine F3DB 14141F Refine
+refinedgithub F3DC 9E95B7 Refined GitHub
+reflex F3DD 6E56CF Reflex
+rekaui F3DE 16A353 Reka UI
+relay F3DF F26B00 Relay
+relianceindustrieslimited F3E0 D1AB66 Reliance Industries Limited
+remark F3E1 000000 remark
+remedyentertainment F3E2 D6001C Remedy Entertainment
+remix F3E3 000000 Remix
+removedotbg F3E4 54616C remove.bg
+renpy F3E5 FF7F7F Ren'Py
+renault F3E6 FFCC33 Renault
+render F3E7 000000 Render
+renovate F3E8 308BE3 Renovate
+renren F3E9 217DC6 Renren
+replicate F3EA 000000 Replicate
+replit F3EB F26207 Replit
+republicofgamers F3EC FF0029 Republic of Gamers
+rescript F3ED E6484F ReScript
+rescuetime F3EE 161A3B RescueTime
+researchgate F3EF 00CCBB ResearchGate
+resend F3F0 000000 Resend
+resharper F3F1 000000 ReSharper
+resurrectionremixos F3F2 000000 Resurrection Remix OS
+retool F3F3 3D3D3D Retool
+retroachievements F3F4 1065DF Retro Achievements
+retroarch F3F5 000000 RetroArch
+retropie F3F6 CC0000 RetroPie
+revanced F3F7 9ED5FF ReVanced
+revealdotjs F3F8 F2E142 reveal.js
+revenuecat F3F9 F2545B RevenueCat
+reverbnation F3FA E43526 ReverbNation
+revoltdotchat F3FB FF4655 Revolt.chat
+revolut F3FC 191C1F Revolut
+rewe F3FD CC071E REWE
+rezgo F3FE F76C00 Rezgo
+rhinoceros F3FF 801010 Rhinoceros
+rich F400 FAE742 Rich
+rider F401 000000 Rider
+rimacautomobili F402 0A222E Rimac Automobili
+rime F403 000000 Rime
+ring F404 1C9AD6 Ring
+riotgames F405 EB0029 Riot Games
+ripple F406 0085C0 Ripple
+riscv F407 283272 RISC-V
+riseup F408 FF0000 Riseup
+ritzcarlton F409 000000 Ritz Carlton
+rive F40A 1D1D1D Rive
+roadmapdotsh F40B 000000 roadmap.sh
+roamresearch F40C 343A40 Roam Research
+robinhood F40D CCFF00 Robinhood
+roblox F40E 000000 Roblox
+robloxstudio F40F 00A2FF Roblox Studio
+roboflow F410 6706CE Roboflow
+robotframework F411 000000 Robot Framework
+rocket F412 D33847 Rocket
+rocketdotchat F413 F5455C Rocket.Chat
+rocksdb F414 2A2A2A RocksDB
+rockstargames F415 FCAF17 Rockstar Games
+rockwellautomation F416 CD163F Rockwell Automation
+rockylinux F417 10B981 Rocky Linux
+roku F418 662D91 Roku
+roll20 F419 E10085 Roll20
+rollbar F41A 3569F3 Rollbar
+rolldown F41B FF4100 Rolldown
+rollsroyce F41C 281432 Rolls-Royce
+rollupdotjs F41D EC4A3F rollup.js
+rook F41E 2AC6EA Rook
+roon F41F 2039F3 Roon
+root F420 1ED3E4 ROOT
+rootme F421 000000 Root Me
+roots F422 525DDC Roots
+rootsbedrock F423 525DDC Roots Bedrock
+rootssage F424 525DDC Roots Sage
+ros F425 22314E ROS
+rossmann F426 C3002D Rossmann
+rotaryinternational F427 F7A81B Rotary International
+rottentomatoes F428 FA320A Rotten Tomatoes
+roundcube F429 37BEFF Roundcube
+rsocket F42A EF0092 RSocket
+rss F42B FFA500 RSS
+rstudioide F42C 75AADB RStudio IDE
+rte F42D 00A7B3 RTÉ
+rtl F42E FA002E RTL
+rtlzwei F42F 00BCF6 RTLZWEI
+rtm F430 36474F RTM
+rubocop F431 000000 RuboCop
+ruby F432 CC342D Ruby
+rubyonrails F433 D30001 Ruby on Rails
+rubysinatra F434 000000 Ruby Sinatra
+rubygems F435 E9573F RubyGems
+rubymine F436 000000 RubyMine
+ruff F437 D7FF64 Ruff
+rumahweb F438 2EB4E3 Rumahweb
+rumble F439 85C742 Rumble
+rundeck F43A F73F39 Rundeck
+runkeeper F43B 001E62 Runkeeper
+runkit F43C 491757 RunKit
+runrundotit F43D DB3729 Runrun.it
+rust F43E 000000 Rust
+rustdesk F43F 024EFF RustDesk
+rustfs F440 0196D0 RustFS
+rxdb F441 8D1F89 RxDB
+ryanair F442 073590 Ryanair
+rye F443 000000 Rye
+s7airlines F444 C4D600 S7 Airlines
+sabanci F445 004B93 Sabanci
+safari F446 006CFF Safari
+sage F447 00D639 Sage
+sagemath F448 3333FF SageMath
+sahibinden F449 FFE800 Sahibinden
+sailfishos F44A 053766 Sailfish OS
+sailsdotjs F44B 14ACC2 Sails.js
+salla F44C BAF3E6 Salla
+saltproject F44D 57BCAD Salt Project
+samsclub F44E 0067A0 Sam's Club
+samsung F44F 1428A0 Samsung
+samsungpay F450 1428A0 Samsung Pay
+sanfranciscomunicipalrailway F451 BA0C2F San Francisco Municipal Railway
+sanic F452 FF0D68 Sanic
+sanity F453 0D0E12 Sanity
+saopaulometro F454 004382 São Paulo Metro
+sap F455 0FAAFF SAP
+sartorius F456 FFED00 Sartorius
+sass F457 CC6699 Sass
+sat1 F458 047DA3 Sat.1
+satellite F459 000000 Satellite
+saturn F45A EB680B Saturn
+saucelabs F45B 3DDC91 Sauce Labs
+saudia F45C 026938 Saudia
+scala F45D DC322F Scala
+scalar F45E 1A1A1A Scalar
+scaleway F45F 4F0599 Scaleway
+scan F460 004C97 Scan
+scania F461 041E42 Scania
+schneiderelectric F462 3DCD58 Schneider Electric
+scikitlearn F463 F7931E scikit-learn
+scilab F464 CD1925 Scilab
+scipy F465 8CAAE6 SciPy
+scopus F466 E9711C Scopus
+scpfoundation F467 FFFFFF SCP Foundation
+scrapbox F468 06B632 Scrapbox
+scrapy F469 60A839 Scrapy
+scratch F46A 855CD6 Scratch
+screencastify F46B FF8282 Screencastify
+scrimba F46C 2B283A Scrimba
+scrollreveal F46D FFCB36 ScrollReveal
+scrumalliance F46E 009FDA Scrum Alliance
+scrutinizerci F46F 8A9296 Scrutinizer CI
+scylladb F470 6CD5E7 ScyllaDB
+seafile F471 FF9800 Seafile
+seagate F472 6EBE49 Seagate
+searxng F473 3050FF SearXNG
+seat F474 33302E SEAT
+seatgeek F475 FF5B49 SeatGeek
+securityscorecard F476 7033FD SecurityScorecard
+sefaria F477 212E50 Sefaria
+sega F478 0089CF Sega
+selenium F479 43B02A Selenium
+sellfy F47A 21B352 Sellfy
+semanticscholar F47B 1857B6 Semantic Scholar
+semanticui F47C 00B5AD Semantic UI
+semanticuireact F47D 35BDB2 Semantic UI React
+semanticweb F47E 005A9C Semantic Web
+semanticrelease F47F 494949 semantic-release
+semaphoreci F480 19A974 Semaphore CI
+semrush F481 FF642D Semrush
+semver F482 3F4551 SemVer
+sencha F483 86BC40 Sencha
+sennheiser F484 000000 Sennheiser
+sensu F485 89C967 Sensu
+sentry F486 362D59 Sentry
+sepa F487 2350A9 SEPA
+sequelize F488 52B0E7 Sequelize
+servbay F489 00103C ServBay
+serverfault F48A E7282D Server Fault
+serverless F48B FD5750 Serverless
+session F48C 000000 Session
+sessionize F48D 1AB394 Sessionize
+setapp F48E E6C3A5 Setapp
+setuptools F48F 336790 Setuptools
+sfml F490 8CC445 SFML
+shadcnui F491 000000 shadcn/ui
+shadow F492 0A0C0D Shadow
+shanghaimetro F493 EC1C24 Shanghai Metro
+sharex F494 2885F1 ShareX
+sharp F495 99CC00 sharp
+shazam F496 0088FF Shazam
+shell F497 FFD500 Shell
+shelly F498 4495D1 Shelly
+shenzhenmetro F499 009943 Shenzhen Metro
+shieldsdotio F49A 000000 Shields.io
+shikimori F49B 343434 Shikimori
+shopee F49C EE4D2D Shopee
+shopify F49D 7AB55C Shopify
+shopware F49E 189EFF Shopware
+shortcut F49F 494BCB Shortcut
+showpad F4A0 2D2E83 Showpad
+showtime F4A1 B10000 Showtime
+showwcase F4A2 0A0D14 Showwcase
+sidekiq F4A3 B1003E Sidekiq
+sidequest F4A4 101227 SideQuest
+siemens F4A5 009999 Siemens
+sifive F4A6 252323 SiFive
+signal F4A7 3B45FD Signal
+silverairways F4A8 D0006F Silver Airways
+similarweb F4A9 092540 Similarweb
+simkl F4AA 000000 Simkl
+simpleanalytics F4AB FF4F64 Simple Analytics
+simpleicons F4AC 111111 Simple Icons
+simpleiconscdn F4AD 111111 Simple Icons CDN
+simplelocalize F4AE 222B33 SimpleLocalize
+simplelogin F4AF EA319F SimpleLogin
+simplenote F4B0 3361CC Simplenote
+simplex F4B1 000000 SimpleX
+sinaweibo F4B2 E6162D Sina Weibo
+singaporeairlines F4B3 F99F1C Singapore Airlines
+singlestore F4B4 AA00FF SingleStore
+sitecore F4B5 EB1F1F Sitecore
+sitepoint F4B6 258AAF SitePoint
+siyuan F4B7 D23F31 SiYuan
+skaffold F4B8 2AA2D6 Skaffold
+skeleton F4B9 000000 Skeleton
+sketch F4BA F7B500 Sketch
+sketchfab F4BB 1CAAD9 Sketchfab
+sketchup F4BC 005F9E SketchUp
+skillshare F4BD 00FF84 Skillshare
+skoda F4BE 0E3A2F ŠKODA
+sky F4BF 0072C9 Sky
+skypack F4C0 3167FF Skypack
+slackware F4C1 000000 Slackware
+slashdot F4C2 026664 Slashdot
+slickpic F4C3 FF880F SlickPic
+slides F4C4 E4637C Slides
+slideshare F4C5 008ED2 SlideShare
+slint F4C6 2379F4 Slint
+smart F4C7 D7E600 smart
+smartthings F4C8 15BFFF SmartThings
+smashingmagazine F4C9 E85C33 Smashing Magazine
+smoothcomp F4CA 000000 Smoothcomp
+smrt F4CB EE2E24 SMRT
+smugmug F4CC 6DB944 SmugMug
+snapchat F4CD FFFC00 Snapchat
+snapcraft F4CE E95420 Snapcraft
+snapdragon F4CF C33139 Snapdragon
+sncf F4D0 CA0939 SNCF
+snort F4D1 F6A7AA Snort
+snowflake F4D2 29B5E8 Snowflake
+snowpack F4D3 2E5E82 Snowpack
+snyk F4D4 4C4A73 Snyk
+socialblade F4D5 B3382C Social Blade
+society6 F4D6 000000 Society6
+socket F4D7 C93CD7 Socket
+socketdotio F4D8 010101 Socket.io
+softcatala F4D9 BA2626 Softcatalà
+softpedia F4DA 002873 Softpedia
+sogou F4DB FB6022 Sogou
+solana F4DC 9945FF Solana
+solid F4DD 2C4F7C Solid
+solidity F4DE 363636 Solidity
+sololearn F4DF 149EF2 Sololearn
+solus F4E0 5294E2 Solus
+solveddotac F4E1 17CE3A solved.ac
+sonar F4E2 FD3456 Sonar
+sonarqubecloud F4E3 126ED3 SonarQube Cloud
+sonarqubeforide F4E4 126ED3 SonarQube for IDE
+sonarqubeserver F4E5 126ED3 SonarQube Server
+sonarr F4E6 2596BE sonarr
+sonatype F4E7 1B1C30 Sonatype
+songkick F4E8 F80046 Songkick
+songoda F4E9 FC494A Songoda
+sonicwall F4EA FF791A SonicWall
+sonos F4EB 000000 Sonos
+sony F4EC FFFFFF Sony
+soriana F4ED D52B1E Soriana
+soundcharts F4EE 0C1528 Soundcharts
+soundcloud F4EF FF5500 SoundCloud
+sourceengine F4F0 F79A10 Source Engine
+sourceforge F4F1 FF6600 SourceForge
+sourcehut F4F2 000000 SourceHut
+sourcetree F4F3 0052CC Sourcetree
+southwestairlines F4F4 304CB2 Southwest Airlines
+spacemacs F4F5 9266CC Spacemacs
+spaceship F4F6 394EFF Spaceship
+spacex F4F7 000000 SpaceX
+spacy F4F8 09A3D5 spaCy
+sparkar F4F9 FF5C83 Spark AR
+sparkasse F4FA FF0000 Sparkasse
+sparkfun F4FB E53525 SparkFun
+sparkpost F4FC FA6423 SparkPost
+spdx F4FD 4398CC SPDX
+speakerdeck F4FE 009287 Speaker Deck
+spectrum F4FF 7B16FF Spectrum
+speedtest F500 141526 Speedtest
+speedypage F501 1C71F9 SpeedyPage
+spoj F502 337AB7 Sphere Online Judge
+sphinx F503 000000 Sphinx
+spidermonkey F504 FFD681 SpiderMonkey
+spigotmc F505 ED8106 SpigotMC
+spine F506 FF4000 Spine
+spinnaker F507 139BB4 Spinnaker
+splunk F508 000000 Splunk
+spond F509 EE4353 Spond
+spotify F50A 1ED760 Spotify
+spotlight F50B 352A71 Spotlight
+spreadshirt F50C 00B2A5 Spreadshirt
+spreaker F50D F5C300 Spreaker
+spring F50E 6DB33F Spring
+spring_creators F50F 000000 Spring
+springboot F510 6DB33F Spring Boot
+springsecurity F511 6DB33F Spring Security
+spyderide F512 8C0000 Spyder IDE
+sqlalchemy F513 D71F00 SQLAlchemy
+sqlite F514 003B57 SQLite
+square F515 3E4348 Square
+squareenix F516 ED1C24 Square Enix
+squarespace F517 000000 Squarespace
+srgssr F518 AF001E SRG SSR
+ssrn F519 154881 SSRN
+sst F51A E27152 SST
+stackexchange F51B 1E5397 Stack Exchange
+stackoverflow F51C F58025 Stack Overflow
+stackbit F51D 207BEA Stackbit
+stackblitz F51E 1269D3 StackBlitz
+stackedit F51F 606060 StackEdit
+stackhawk F520 00CBC6 StackHawk
+stackshare F521 0690FA StackShare
+stadia F522 CD2640 Stadia
+staffbase F523 00A4FD Staffbase
+stagetimer F524 00A66C Stagetimer
+standardresume F525 2A3FFB Standard Resume
+standardjs F526 F3DF49 StandardJS
+startrek F527 FFE200 Star Trek
+starbucks F528 006241 Starbucks
+stardock F529 004B8D Stardock
+starlingbank F52A 6935D3 Starling Bank
+starship F52B DD0B78 Starship
+startdotgg F52C 2E75BA start.gg
+startpage F52D 6563FF Startpage
+starz F52E 082125 STARZ
+statamic F52F FF269E Statamic
+statista F530 001327 Statista
+statuspage F531 172B4D Statuspage
+statuspal F532 4934BF Statuspal
+steam F533 000000 Steam
+steamdeck F534 1A9FFF Steam Deck
+steamdb F535 000000 SteamDB
+steamworks F536 1E1E1E Steamworks
+steelseries F537 FF5200 Steelseries
+steem F538 171FC9 Steem
+steemit F539 06D6A9 Steemit
+steinberg F53A C90827 Steinberg
+stellar F53B FDDA24 Stellar
+stencil F53C 5530FF Stencil
+stencyl F53D 8E1C04 Stencyl
+stimulus F53E 77E8B9 Stimulus
+stmicroelectronics F53F 03234B STMicroelectronics
+stockx F540 006340 StockX
+stopstalk F541 536DFE StopStalk
+storyblok F542 09B3AF Storyblok
+storybook F543 FF4785 Storybook
+strapi F544 4945FF Strapi
+strava F545 FC4C02 Strava
+streamlabs F546 80F5D2 Streamlabs
+streamlit F547 FF4B4B Streamlit
+streamrunners F548 6644F8 StreamRunners
+stremio F549 685CEE Stremio
+stripe F54A 635BFF Stripe
+strongswan F54B E00033 strongSwan
+stryker F54C E74C3C Stryker
+stubhub F54D 003168 StubHub
+studio3t F54E 17AF66 Studio 3T
+styledcomponents F54F DB7093 styled-components
+stylelint F550 263238 stylelint
+styleshare F551 212121 StyleShare
+stylus F552 333333 Stylus
+subaru F553 013C74 Subaru
+sublimetext F554 FF9800 Sublime Text
+substack F555 FF6719 Substack
+subtitleedit F556 CC2424 Subtitle Edit
+subversion F557 809CC9 Subversion
+suckless F558 1177AA suckless
+sui F559 4DA2FF Sui
+suitest F55A F06060 Suitest
+sumologic F55B 000099 Sumo Logic
+sumup F55C 1E1C1C SumUp
+suno F55D 000000 Suno
+sunrise F55E DA291C Sunrise
+supabase F55F 3FCF8E Supabase
+superuser F560 38A1CE Super User
+supercell F561 FFFFFF Supercell
+supercrease F562 000000 Supercrease
+supermicro F563 151F6D Supermicro
+surfshark F564 1EBFBF Surfshark
+surrealdb F565 FF00A0 SurrealDB
+surveymonkey F566 00BF6F SurveyMonkey
+suse F567 0C322C SUSE
+suzuki F568 E30613 Suzuki
+svelte F569 FF3E00 Svelte
+svg F56A FFB13B SVG
+svgdotjs F56B FF0066 SVG.js
+svgo F56C 3E7FC1 SVGO
+svgtrace F56D F453C4 SvgTrace
+swagger F56E 85EA2D Swagger
+swarm F56F FFA633 Swarm
+sway F570 68751C Sway
+swc F571 F8C457 SWC
+swift F572 F05138 Swift
+swiggy F573 FC8019 Swiggy
+swiper F574 6332F6 Swiper
+swisscows F575 000000 Swisscows
+swr F576 000000 SWR
+symantec F577 FDB511 Symantec
+symbolab F578 DB3F59 Symbolab
+symfony F579 000000 Symfony
+symphony F57A 0098FF Symphony
+sympy F57B 3B5526 SymPy
+syncthing F57C 0891D1 Syncthing
+synology F57D B5B5B6 Synology
+system76 F57E 585048 System76
+tabelog F57F F2CC38 Tabelog
+tablecheck F580 7935D2 TableCheck
+tacobell F581 38096C Taco Bell
+tado F582 FFA900 tado°
+taichigraphics F583 000000 Taichi Graphics
+taichilang F584 000000 Taichi Lang
+tails F585 56347C Tails
+tailscale F586 242424 Tailscale
+tailwindcss F587 06B6D4 Tailwind CSS
+taipy F588 FF371A Taipy
+taketwointeractivesoftware F589 000000 Take-Two Interactive Software
+talend F58A FF6D70 Talend
+talenthouse F58B 000000 Talenthouse
+talos F58C FF7300 Talos
+tamiya F58D 000000 Tamiya
+tampermonkey F58E 00485B Tampermonkey
+tangled F58F 000000 Tangled
+tanstack F590 ECE8D1 TanStack
+taobao F591 E94F20 Taobao
+tapas F592 FFCE00 Tapas
+target F593 CC0000 Target
+tarom F594 003366 TAROM
+tarteaucitron F595 F7D917 Tarteaucitron
+task F596 29BEB0 Task
+tasmota F597 1FA3EC Tasmota
+tata F598 486AAE Tata
+tcs F599 EE3984 Tata Consultancy Services
+tauri F59A 24C8D8 Tauri
+taxbuzz F59B ED8B0B TaxBuzz
+teal F59C 005149 Teal
+teamcity F59D 000000 TeamCity
+teamspeak F59E 4B69B6 TeamSpeak
+teamviewer F59F 050A52 TeamViewer
+techcrunch F5A0 029F00 TechCrunch
+ted F5A1 E62B1E TED
+teepublic F5A2 4E64DF TeePublic
+teespring F5A3 ED2761 Teespring
+tekton F5A4 FD495C Tekton
+tele5 F5A5 FF00FF TELE 5
+telequebec F5A6 1343FB Télé-Québec
+telefonica F5A7 0066FF Telefónica
+telegram F5A8 26A5E4 Telegram
+telegraph F5A9 FAFAFA Telegraph
+telenor F5AA 00C8FF Telenor
+temporal F5AB 000000 Temporal
+tencenthy F5AC 0052D9 Tencent Hy
+tensorflow F5AD FF6F00 TensorFlow
+teradata F5AE F37440 Teradata
+teratail F5AF F4C51C teratail
+termius F5B0 000000 Termius
+terraform F5B1 844FBA Terraform
+tesco F5B2 00539F Tesco
+tesla F5B3 CC0000 Tesla
+testcafe F5B4 36B6E5 TestCafe
+testin F5B5 007DD7 Testin
+testinglibrary F5B6 E33332 Testing Library
+testrail F5B7 65C179 TestRail
+tether F5B8 50AF95 Tether
+textpattern F5B9 FFDA44 Textpattern
+textual F5BA FFFFFF Textual
+tga F5BB 0014FF TGA
+thangs F5BC FFBC00 Thangs
+thanos F5BD 6D41FF Thanos
+thealgorithms F5BE 00BCB4 The Algorithms
+theboringcompany F5BF 000000 The Boring Company
+theconversation F5C0 D8352A The Conversation
+thefinals F5C1 D31F3C THE FINALS
+theguardian F5C2 052962 The Guardian
+theirishtimes F5C3 000000 The Irish Times
+themighty F5C4 D0072A The Mighty
+themodelsresource F5C5 3A75BD The Models Resource
+themoviedatabase F5C6 01B4E4 The Movie Database
+thenorthface F5C7 000000 The North Face
+theodinproject F5C8 A9792B The Odin Project
+theplanetarysociety F5C9 000000 The Planetary Society
+theregister F5CA FF0000 The Register
+thesoundsresource F5CB 39BE6B The Sounds Resource
+thespritersresource F5CC BE3939 The Spriters Resource
+thestorygraph F5CD 000000 The StoryGraph
+thewashingtonpost F5CE 231F20 The Washington Post
+theweatherchannel F5CF 003399 The Weather Channel
+thingiverse F5D0 248BFB Thingiverse
+things F5D1 2473E7 Things
+thinkpad F5D2 EE2624 ThinkPad
+thirdweb F5D3 F213A4 thirdweb
+threadless F5D4 0099FF Threadless
+threads F5D5 000000 Threads
+threedotjs F5D6 000000 Three.js
+threema F5D7 3FE669 Threema
+thumbtack F5D8 009FD9 Thumbtack
+thunderbird F5D9 0A84FF Thunderbird
+thunderstore F5DA 23FFB0 Thunderstore
+thurgauerkantonalbank F5DB 006D41 Thurgauer Kantonalbank
+thymeleaf F5DC 005F0F Thymeleaf
+tickettailor F5DD 222432 Ticket Tailor
+ticketmaster F5DE 026CDF Ticketmaster
+ticktick F5DF 4772FA TickTick
+tidal F5E0 000000 TIDAL
+tidb F5E1 DC150B TiDB
+tiddlywiki F5E2 111111 TiddlyWiki
+tide F5E3 4050FB Tide
+tidyverse F5E4 1A162D Tidyverse
+tietoevry F5E5 063752 TietoEVRY
+tiktok F5E6 000000 TikTok
+tildapublishing F5E7 FFA282 Tilda Publishing
+tile F5E8 000000 Tile
+timescale F5E9 FDB515 Timescale
+tina F5EA EC4815 Tina
+tinder F5EB FF6B6B Tinder
+tindie F5EC 17AEB9 Tindie
+tinkercad F5ED 1477D1 Tinkercad
+tinygrad F5EE FFFFFF tinygrad
+tinyletter F5EF ED1C24 TinyLetter
+tistory F5F0 000000 Tistory
+tldraw F5F1 FAFAFA tldraw
+tmux F5F2 1BB91F tmux
+todoist F5F3 E44332 Todoist
+toggl F5F4 FFDE91 Toggl
+toggltrack F5F5 E57CD8 Toggl Track
+tokio F5F6 000000 Tokio
+tokyometro F5F7 149DD3 Tokyo Metro
+toll F5F8 007A68 Toll
+toml F5F9 9C4121 TOML
+tomorrowland F5FA 000000 Tomorrowland
+tomtom F5FB DF1B12 TomTom
+ton F5FC 0098EA TON
+topdotgg F5FD FF3366 Top.gg
+topcoder F5FE 29A7DF Topcoder
+toptal F5FF 3863A0 Toptal
+torbrowser F600 7D4698 Tor Browser
+torproject F601 7D4698 Tor Project
+torizon F602 FAAF00 Torizon
+toshiba F603 FF0000 Toshiba
+totvs F604 363636 TOTVS
+tourbox F605 231F20 TourBox
+tower F606 00CAF4 Tower
+toyota F607 EB0A1E Toyota
+tplink F608 4ACBD6 TP-Link
+tqdm F609 FFC107 tqdm
+traccar F60A 000000 Traccar
+tradingview F60B 131622 TradingView
+trae F60C 32F08C TRAE
+traefikmesh F60D 9D0FB0 Traefik Mesh
+traefikproxy F60E 24A1C1 Traefik Proxy
+trafficdotcv F60F 635BFF Traffic.cv
+trailforks F610 FFCD00 Trailforks
+trainerroad F611 DA291C TrainerRoad
+trakt F612 9F42C6 Trakt
+transifex F613 0064AB Transifex
+transmission F614 D70008 Transmission
+transportforireland F615 00B274 Transport for Ireland
+transportforlondon F616 113B92 Transport for London
+travisci F617 3EAAAF Travis CI
+traxsource F618 40A0FF Traxsource
+treehouse F619 5FCF80 Treehouse
+trello F61A 0052CC Trello
+trendmicro F61B D71921 Trend Micro
+tresorit F61C 00A9E2 Tresorit
+treyarch F61D 000000 Treyarch
+trezor F61E 141609 Trezor
+tricentis F61F 12438C Tricentis
+trilium F620 000000 Trilium
+triller F621 FF0089 Triller
+trillertv F622 E61414 TrillerTV
+trimble F623 0063A3 Trimble
+trino F624 DD00A1 Trino
+tripdotcom F625 287DFA Trip.com
+tripadvisor F626 34E0A1 Tripadvisor
+trivago F627 E32851 trivago
+trivy F628 1904DA Trivy
+trmnl F629 F8654B TRMNL
+trove F62A 2D004B Trove
+trpc F62B 2596BE tRPC
+truenas F62C 0095D5 TrueNAS
+trueup F62D 4E71DA TrueUp
+trulia F62E 0A0B09 trulia
+trustedshops F62F FFDC0F Trusted Shops
+trustpilot F630 00B67A Trustpilot
+tryitonline F631 303030 Try It Online
+tryhackme F632 212C42 TryHackMe
+tsnode F633 3178C6 ts-node
+tubi F634 7408FF Tubi
+tui F635 D40E14 TUI
+tumblr F636 36465D Tumblr
+turbo F637 5CD8E5 Turbo
+turborepo F638 FF1E56 Turborepo
+turbosquid F639 FF8135 TurboSquid
+turkishairlines F63A C70A0C Turkish Airlines
+turso F63B 4FF8D2 Turso
+tuta F63C 850122 Tuta
+tuxedocomputers F63D 000000 TUXEDO Computers
+tvtime F63E FFD400 TV Time
+tv4play F63F E0001C TV4 Play
+twenty F640 000000 Twenty
+twinkly F641 FCC15E Twinkly
+twinmotion F642 000000 Twinmotion
+twitch F643 9146FF Twitch
+ty F644 46EBE1 ty
+typeform F645 262627 Typeform
+typeorm F646 FE0803 TypeORM
+typer F647 000000 Typer
+typescript F648 3178C6 TypeScript
+typo3 F649 FF8700 TYPO3
+typst F64A 239DAD Typst
+udotsdotnews F64B 005EA6 U.S. News
+uber F64C 000000 Uber
+ubereats F64D 06C167 Uber Eats
+ubiquiti F64E 0559C9 Ubiquiti
+ubisoft F64F 000000 Ubisoft
+ublockorigin F650 800000 uBlock Origin
+ubuntu F651 E95420 Ubuntu
+ubuntumate F652 84A454 Ubuntu MATE
+udacity F653 02B3E4 Udacity
+udemy F654 A435F0 Udemy
+ufc F655 D20A0A UFC
+uikit F656 2396F3 UIkit
+uipath F657 FA4616 UiPath
+ukca F658 000000 UKCA
+ultralytics F659 111F68 Ultralytics
+ulule F65A 18A5D6 Ulule
+umami F65B 000000 Umami
+umbraco F65C 3544B1 Umbraco
+umbrel F65D 5351FB Umbrel
+uml F65E FABD14 UML
+unacademy F65F 08BD80 Unacademy
+underarmour F660 1D1D1D Under Armour
+underscoredotjs F661 0371B5 Underscore.js
+undertale F662 E71D29 Undertale
+unicode F663 5455FE Unicode
+unilever F664 1F36C7 Unilever
+uniqlo F665 FF0000 Uniqlo
+uniqlo_ja F666 FF0000 Uniqlo
+unitedairlines F667 002244 United Airlines
+unitednations F668 009EDB United Nations
+unity F669 FFFFFF Unity
+unjs F66A ECDC5A UnJS
+unlicense F66B 808080 Unlicense
+unocss F66C 333333 UnoCSS
+unpkg F66D 000000 unpkg
+unraid F66E F15A2C Unraid
+unrealengine F66F 0E1128 Unreal Engine
+unsplash F670 000000 Unsplash
+unstop F671 1C4980 Unstop
+untappd F672 FFC000 Untappd
+upcloud F673 7B00FF UpCloud
+uphold F674 49CC68 Uphold
+uplabs F675 3930D8 UpLabs
+upptime F676 1ABC9C Upptime
+ups F677 150400 UPS
+upstash F678 00E9A3 Upstash
+uptimekuma F679 5CDD8B Uptime Kuma
+upwork F67A 6FDA44 Upwork
+uservoice F67B FF6720 UserVoice
+usps F67C 333366 USPS
+utorrent F67D 76B83F uTorrent
+uv F67E DE5FE9 uv
+v F67F 5D87BF V
+v0 F680 000000 v0
+v2ex F681 1F1F1F V2EX
+v8 F682 4B8BF5 V8
+vaadin F683 00B4F0 Vaadin
+vagrant F684 1868F2 Vagrant
+vala F685 7239B3 Vala
+valorant F686 FA4454 Valorant
+valve F687 F74843 Valve
+vanillaextract F688 F786AD Vanilla Extract
+vapor F689 0D0D0D Vapor
+vault F68A FFEC6E Vault
+vaultwarden F68B 000000 Vaultwarden
+vauxhall F68C EB001E Vauxhall
+vbulletin F68D 184D66 vBulletin
+vectary F68E 6100FF Vectary
+vectorlogozone F68F 184D66 Vector Logo Zone
+vectorworks F690 000000 Vectorworks
+veeam F691 00B336 Veeam
+veed F692 B6FF60 VEED
+veepee F693 EC008C Veepee
+vega F694 2450B2 Vega
+vegas F695 1A1A1A VEGAS
+velocity F696 1BBAE0 Velocity
+velog F697 20C997 Velog
+vencord F698 EB7396 Vencord
+venmo F699 008CFF Venmo
+vercel F69A 000000 Vercel
+verdaccio F69B 4B5E40 Verdaccio
+veritas F69C B1181E Veritas
+verizon F69D CD040B Verizon
+vespa F69E 85B09A Vespa
+vestel F69F DD052B Vestel
+vexxhost F6A0 2A1659 VEXXHOST
+vfairs F6A1 EF4678 vFairs
+viadeo F6A2 F07355 Viadeo
+viaplay F6A3 FE365F Viaplay
+viber F6A4 7360F2 Viber
+viblo F6A5 5387C6 Viblo
+victoriametrics F6A6 621773 VictoriaMetrics
+victronenergy F6A7 0066B2 Victron Energy
+vikunja F6A8 196AFF Vikunja
+vim F6A9 019733 Vim
+vimeo F6AA 1AB7EA Vimeo
+vimeolivestream F6AB 0A0A20 Vimeo Livestream
+vinted F6AC 007782 Vinted
+virgin F6AD E10A0A Virgin
+virginatlantic F6AE DA0530 Virgin Atlantic
+virginmedia F6AF ED1A37 Virgin Media
+virtualbox F6B0 2F61B4 VirtualBox
+virustotal F6B1 394EFF VirusTotal
+visa F6B2 1A1F71 Visa
+visualparadigm F6B3 CC3333 Visual Paradigm
+visx F6B4 FF1231 visx
+vite F6B5 9135FF Vite
+vitepress F6B6 5C73E7 VitePress
+vitess F6B7 F16728 Vitess
+vitest F6B8 00FF74 Vitest
+vivawallet F6B9 1F263A Viva Wallet
+vivaldi F6BA EF3939 Vivaldi
+vivino F6BB A61A30 Vivino
+vivint F6BC 212721 Vivint
+vivo F6BD 415FFF vivo
+vk F6BE 0077FF VK
+vlcmediaplayer F6BF FF8800 VLC media player
+vllm F6C0 30A2FF vLLM
+vmware F6C1 607078 VMware
+vodafone F6C2 E60000 Vodafone
+voelkner F6C3 94C125 voelkner
+voidlinux F6C4 478061 Void Linux
+voipdotms F6C5 E1382D VoIP.ms
+volkswagen F6C6 151F5D Volkswagen
+volvo F6C7 003057 Volvo
+vonage F6C8 000000 Vonage
+vorondesign F6C9 ED3023 Voron Design
+vowpalwabbit F6CA FF81F9 Vowpal Wabbit
+vox F6CB DA074A VOX
+vrchat F6CC 000000 VRChat
+vsco F6CD 000000 VSCO
+vscodium F6CE 2F80ED VSCodium
+vtex F6CF ED125F VTEX
+vuedotjs F6D0 4FC08D Vue.js
+vuetify F6D1 1867C0 Vuetify
+vueuse F6D2 41B883 VueUse
+vulkan F6D3 A41E22 Vulkan
+vultr F6D4 007BFC Vultr
+vyond F6D5 D95E26 Vyond
+w3schools F6D6 04AA6D W3Schools
+wacom F6D7 000000 Wacom
+wagmi F6D8 000000 Wagmi
+wagtail F6D9 43B1B0 Wagtail
+wails F6DA DF0000 Wails
+wakatime F6DB 000000 WakaTime
+walkman F6DC 000000 WALKMAN
+wallabag F6DD 3F6184 Wallabag
+walletconnect F6DE 3B99FC WalletConnect
+wantedly F6DF 21BDDB Wantedly
+wappalyzer F6E0 4608AD Wappalyzer
+warp F6E1 01A4FF Warp
+wasabi F6E2 01CD3E Wasabi
+wasmcloud F6E3 00BC8E wasmCloud
+wasmer F6E4 4946DD Wasmer
+watchtower F6E5 416271 Watchtower
+wattpad F6E6 FF500A Wattpad
+wayland F6E7 FFBC00 Wayland
+waze F6E8 33CCFF Waze
+wazirx F6E9 3067F0 WazirX
+wearos F6EA 4285F4 Wear OS
+weasyl F6EB 990000 Weasyl
+webawesome F6EC F36944 Web Awesome
+webdotde F6ED FFD800 WEB.DE
+web3dotjs F6EE F16822 Web3.js
+webassembly F6EF 654FF0 WebAssembly
+webauthn F6F0 3423A6 WebAuthn
+webcomponentsdotorg F6F1 29ABE2 webcomponents.org
+webdriverio F6F2 EA5906 WebdriverIO
+webex F6F3 000000 Webex
+webflow F6F4 146EF5 Webflow
+webgl F6F5 990000 WebGL
+webgpu F6F6 005A9C WebGPU
+weblate F6F7 2ECCAA Weblate
+webmin F6F8 7DA0D0 Webmin
+webmoney F6F9 036CB5 WebMoney
+webpack F6FA 8DD6F9 Webpack
+webrtc F6FB 333333 WebRTC
+webstorm F6FC 000000 WebStorm
+webtoon F6FD 00D564 WEBTOON
+webtrees F6FE 2694E8 webtrees
+wechat F6FF 07C160 WeChat
+wegame F700 FAAB00 WeGame
+weightsandbiases F701 FFBE00 Weights & Biases
+welcometothejungle F702 FFCD00 Welcome to the Jungle
+wellfound F703 000000 Wellfound
+wellsfargo F704 D71E28 Wells Fargo
+wemo F705 72D44C WEMO
+weread F706 37A7FF WeRead
+westernunion F707 FFDD00 Western Union
+wetransfer F708 409FFF WeTransfer
+wezterm F709 4E49EE WezTerm
+wgpu F70A 40E0D0 wgpu
+what3words F70B E11F26 what3words
+whatsapp F70C 25D366 WhatsApp
+wheniwork F70D 51A33D When I Work
+wikidotgg F70E FF1985 wiki.gg
+wikidotjs F70F 1976D2 Wiki.js
+wikibooks F710 006699 Wikibooks
+wikidata F711 006699 Wikidata
+wikimediacommons F712 006699 Wikimedia Commons
+wikimediafoundation F713 000000 Wikimedia Foundation
+wikipedia F714 000000 Wikipedia
+wikiquote F715 006699 Wikiquote
+wikisource F716 006699 Wikisource
+wikiversity F717 00649A Wikiversity
+wikivoyage F718 006699 Wikivoyage
+winamp F719 F93821 Winamp
+windsurf F71A 0B100F Windsurf
+wine F71B 800000 Wine
+wipro F71C 341C53 Wipro
+wire F71D 000000 Wire
+wireguard F71E 88171A WireGuard
+wireshark F71F 1679A7 Wireshark
+wise F720 9FE870 Wise
+wish F721 32E476 Wish
+wistia F722 58B7FE Wistia
+wix F723 0C6EFC Wix
+wizzair F724 C6007E Wizz Air
+wolfram F725 DD1100 Wolfram
+wolframlanguage F726 DD1100 Wolfram Language
+wolframmathematica F727 DD1100 Wolfram Mathematica
+wondershare F728 000000 Wondershare
+wondersharefilmora F729 07273D Wondershare Filmora
+woo F72A 873EFF Woo
+woocommerce F72B 96588A WooCommerce
+wordpress F72C 21759B WordPress
+workplace F72D 4526CE Workplace
+worldhealthorganization F72E 0093D5 World Health Organization
+wpengine F72F 0ECAD4 WP Engine
+wprocket F730 F56640 WP Rocket
+wpexplorer F731 2563EB WPExplorer
+writedotas F732 5AC4EE Write.as
+wwe F733 000000 WWE
+wwise F734 00549F Wwise
+wxt F735 67D55E WXT
+wykop F736 367DA9 Wykop
+wyze F737 1DF0BB Wyze
+x F738 000000 X
+xdotorg F739 F28834 X.Org
+xampp F73A FB7A24 XAMPP
+xcode F73B 147EFB Xcode
+xdadevelopers F73C EA7100 XDA Developers
+xendit F73D 4573FF Xendit
+xero F73E 13B5EA Xero
+xfce F73F 2284F2 XFCE
+xiaohongshu F740 FF2442 Xiaohongshu
+xiaomi F741 FF6900 Xiaomi
+xing F742 006567 Xing
+xml F743 005FAD XML
+xmpp F744 002B5C XMPP
+xo F745 5ED9C7 XO
+xrp F746 25A768 XRP
+xsplit F747 0095DE XSplit
+xstate F748 2C3E50 XState
+xubuntu F749 0044AA Xubuntu
+xyflow F74A 1A192B xyflow
+ycombinator F74B F0652F Y Combinator
+yaak F74C 814EDF Yaak
+yabai F74D 00364B yabai
+yale F74E FFD900 Yale
+yamahacorporation F74F 4B1E78 Yamaha Corporation
+yamahamotorcorporation F750 E60012 Yamaha Motor Corporation
+yaml F751 CB171E YAML
+yandexcloud F752 5282FF Yandex Cloud
+yarn F753 2C8EBB Yarn
+yelp F754 FF1A1A Yelp
+yeti F755 00263C Yeti
+yew F756 009A5B Yew
+yii F757 40B3D8 Yii
+yoast F758 A61E69 Yoast
+yolo F759 111F68 YOLO
+youhodler F75A 546DF9 YouHodler
+youtube F75B FF0000 YouTube
+youtubegaming F75C FF0000 YouTube Gaming
+youtubekids F75D FF0000 YouTube Kids
+youtubemusic F75E FF0000 YouTube Music
+youtubeshorts F75F FF0000 YouTube Shorts
+youtubestudio F760 FF0000 YouTube Studio
+youtubetv F761 FF0000 YouTube TV
+yr F762 00B9F1 Yr
+yubico F763 84BD00 Yubico
+yunohost F764 000000 YunoHost
+zdotai F765 2D2D2D Z.ai
+zabka F766 006420 Żabka
+zaim F767 50A135 Zaim
+zalando F768 FF6900 Zalando
+zalo F769 0068FF Zalo
+zap F76A 00549E ZAP
+zapier F76B FF4F00 Zapier
+zara F76C 000000 Zara
+zazzle F76D 212121 Zazzle
+zcash F76E F3B724 Zcash
+zcool F76F FFF200 ZCOOL
+zdf F770 FA7D19 ZDF
+zebpay F771 2072EF ZebPay
+zebratechnologies F772 000000 Zebra Technologies
+zectrix F773 000000 ZecTrix
+zedindustries F774 084CCF Zed Industries
+zelle F775 6D1ED4 Zelle
+zenbrowser F776 F76F53 Zen Browser
+zend F777 0679EA Zend
+zendesk F778 03363D Zendesk
+zenn F779 3EA8FF Zenn
+zenodo F77A 1682D4 Zenodo
+zensar F77B 000000 Zensar
+zensical F77C FFA656 Zensical
+zerodha F77D 387ED1 Zerodha
+zerotier F77E FFB441 ZeroTier
+zettlr F77F 1CB27E Zettlr
+zhihu F780 0084FF Zhihu
+zig F781 F7A41D Zig
+zigbee F782 EB0443 Zigbee
+zigbee2mqtt F783 FFC135 Zigbee2MQTT
+ziggo F784 F48C00 Ziggo
+zilch F785 00D287 Zilch
+zilliz F786 2858FF Zilliz
+zillow F787 006AFF Zillow
+zincsearch F788 5BA37F ZincSearch
+zingat F789 009CFB Zingat
+zod F78A 408AFF Zod
+zoho F78B E42527 Zoho
+zoiper F78C F47920 Zoiper
+zola F78D EAE7D6 Zola
+zomato F78E E23744 Zomato
+zoom F78F 0B5CFF Zoom
+zorin F790 15A6F0 Zorin
+zotero F791 CC2936 Zotero
+zsh F792 F15A24 Zsh
+zulip F793 6492FE Zulip
+zx F794 F11A7B zx
+zyte F795 B02CCE Zyte
