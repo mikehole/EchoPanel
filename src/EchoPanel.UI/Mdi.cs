@@ -22,6 +22,11 @@ public static class Mdi
              : Map.Value.GetValueOrDefault("help-circle-outline", "?");
     }
 
+    /// <summary>Every icon name the font has, in alphabetical order.</summary>
+    public static IReadOnlyList<string> Names => names.Value;
+
+    static readonly Lazy<string[]> names = new(() => Map.Value.Keys.Order(StringComparer.Ordinal).ToArray());
+
     static Dictionary<string, string> Load()
     {
         var map = new Dictionary<string, string>(8000, StringComparer.Ordinal);

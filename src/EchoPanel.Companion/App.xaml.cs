@@ -9,5 +9,5 @@ public partial class App : Application
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
-		=> new(new AppShell()) { Title = "EchoPanel Companion", Width = 900, Height = 560 };
+		=> new(new AppShell()) { Title = "EchoPanel Companion", Width = 1080, Height = 860 };
 }

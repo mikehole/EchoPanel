@@ -15,6 +15,15 @@ public partial class PanelView : ContentView
     /// <summary>How long the panel waits on another page before sliding back home; never when null.</summary>
     public TimeSpan? ReturnHomeAfter { get; set; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>In the designer a tap selects a tile instead of working it.</summary>
+    public bool EditMode { get; set; }
+
+    /// <summary>A tile was tapped while <see cref="EditMode"/> is on.</summary>
+    public event EventHandler<TileState>? TileSelected;
+
+    /// <summary>The carousel moved to another page, by a swipe or by <see cref="ShowPage"/>.</summary>
+    public event EventHandler<int>? PageShown;
+
     readonly IDispatcherTimer returnHome;
 
     public PanelView()
@@ -25,8 +34,37 @@ public partial class PanelView : ContentView
         returnHome.Tick += (_, _) => Carousel.ScrollTo(0, animate: true);
     }
 
+    public int CurrentPage => Carousel.Position;
+
+    public void ShowPage(int index, bool animate)
+    {
+        if (Pages is not { Count: > 0 } pages) return;
+        index = Math.Clamp(index, 0, pages.Count - 1);
+        Go();
+        // On Windows, straight after its items are replaced the carousel ignores the request or
+        // stops a few pixels short, and setting Position alone moves the dots but not the view; so
+        // an unanimated move is made again once it has laid the items out.
+        // How long it takes depends on what else is happening (a dialog closing delays it), so
+        // the move is repeated a few times rather than once.
+        if (!animate)
+            foreach (var ms in (int[])[120, 350, 700])
+                Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ms), () =>
+                {
+                    if (ReferenceEquals(Pages, pages)) Go();
+                });
+
+        void Go()
+        {
+            Carousel.ScrollTo(index, position: ScrollToPosition.Center, animate: animate);
+            Carousel.Position = index;
+        }
+    }
+
+    internal void OnTileTapped(TileState tile) => TileSelected?.Invoke(this, tile);
+
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
+        PageShown?.Invoke(this, e.CurrentPosition);
         returnHome.Stop();
         if (e.CurrentPosition == 0 || ReturnHomeAfter is not { } after) return;
         returnHome.Interval = after;

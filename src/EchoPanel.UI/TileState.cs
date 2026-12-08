@@ -8,12 +8,27 @@ namespace EchoPanel.UI;
 public sealed class TileState(TileDefinition definition) : INotifyPropertyChanged
 {
     bool isOn;
+    TileDefinition definition = definition;
 
-    public TileDefinition Definition { get; } = definition;
+    /// <summary>Replaced in place by the designer as a tile is edited, so the preview follows without being rebuilt.</summary>
+    public TileDefinition Definition
+    {
+        get => definition;
+        set
+        {
+            if (definition == value) return;
+            definition = value;
+            foreach (var name in (string[])[nameof(Definition), nameof(Label), nameof(Icon), nameof(Kind), nameof(Accent),
+                                            nameof(State), nameof(Background), nameof(IconColor), nameof(StateColor)])
+                Changed(name);
+        }
+    }
+
+    public string Id => Definition.Id;
     public string Label => Definition.Label;
     public string Icon => Definition.Icon;
     public TileKind Kind => Definition.Kind;
-    public Color Accent { get; } = Theme.Accent(definition.Accent);
+    public Color Accent => Theme.Accent(Definition.Accent);
 
     public bool IsOn
     {
@@ -30,6 +45,23 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
         }
     }
 
+    bool isSelected;
+
+    /// <summary>Picked in the designer: drawn with an outline. Never set on the panel itself.</summary>
+    public bool IsSelected
+    {
+        get => isSelected;
+        set
+        {
+            if (isSelected == value) return;
+            isSelected = value;
+            Changed();
+            Changed(nameof(Outline));
+        }
+    }
+
+    public Color Outline => IsSelected ? Theme.Text : Colors.Transparent;
+
     public string State => Kind == TileKind.Sensor || IsOn ? Definition.OnText ?? "On" : Definition.OffText ?? "Off";
     public Color Background => IsOn ? Theme.Tint(Accent) : Theme.TileOff;
     public Color IconColor => IsOn || Kind == TileKind.Sensor ? Accent : Theme.TextMuted;
@@ -40,9 +72,25 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
 }
 
 /// <summary>A page as drawn.</summary>
-public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState> tiles)
+public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState> tiles) : INotifyPropertyChanged
 {
-    public PageDefinition Definition { get; } = definition;
+    PageDefinition definition = definition;
+
+    /// <summary>Replaced in place by the designer when only the title changes.</summary>
+    public PageDefinition Definition
+    {
+        get => definition;
+        set
+        {
+            if (definition == value) return;
+            definition = value;
+            PropertyChanged?.Invoke(this, new(nameof(Definition)));
+            PropertyChanged?.Invoke(this, new(nameof(Title)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Title => Definition.Title;
     public bool IsHome => Definition.Style == PageStyle.Home;
     public IReadOnlyList<TileState> Tiles { get; } = tiles;

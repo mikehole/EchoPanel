@@ -28,6 +28,13 @@ public static class TrayIcon
             ToolTipText = "EchoPanel Companion",
             LeftClickCommand = showHide,
             NoLeftClickDelay = true,
+            // It is a view in the page's grid; at full size it would sit over whatever shares its
+            // cell and swallow the clicks meant for it.
+            WidthRequest = 0,
+            HeightRequest = 0,
+            InputTransparent = true,
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.Start,
         };
         FlyoutBase.SetContextFlyout(icon, menu);
         return icon;

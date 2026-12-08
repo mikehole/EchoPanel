@@ -14,6 +14,13 @@ public partial class TileView : ContentView
         await Card.ScaleToAsync(0.94, 70, Easing.CubicOut);
         _ = Card.ScaleToAsync(1, 160, Easing.SpringOut);
 
+        // In the designer a tap picks the tile to edit rather than working it.
+        if (FindPanel() is { EditMode: true } panel)
+        {
+            panel.OnTileTapped(tile);
+            return;
+        }
+
         switch (tile.Kind)
         {
             case TileKind.Toggle:
@@ -26,5 +33,12 @@ public partial class TileView : ContentView
                 tile.IsOn = false;
                 break;
         }
+    }
+
+    PanelView? FindPanel()
+    {
+        for (var e = Parent; e is not null; e = e.Parent)
+            if (e is PanelView panel) return panel;
+        return null;
     }
 }

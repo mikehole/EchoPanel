@@ -8,17 +8,116 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="#16191D">
 
-    <!-- The designer's window. For now it shows the preview only: the layout, drawn by the same
-         views as the Show, at the Show's size. The editing tools come next. -->
-    <Grid x:Name="Root" RowDefinitions="Auto,*" Padding="24" RowSpacing="16">
-        <Label Text="Preview" FontFamily="OpenSansSemibold" FontSize="18" TextColor="{x:Static ui:Theme.Text}" />
+    <ContentPage.Resources>
+        <Style x:Key="Heading" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+        </Style>
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.TextSecondary}" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="MinimumHeightRequest" Value="32" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BackgroundColor" Value="#262D35" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+        </Style>
+    </ContentPage.Resources>
 
-        <!-- The Show 5 is 960×480 pixels at a density of about 1.22: 787×393 device-independent
-             units, which is what the panel lays out in. -->
-        <Border Grid.Row="1" WidthRequest="787" HeightRequest="393" StrokeThickness="0"
-                HorizontalOptions="Center" VerticalOptions="Start">
-            <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
-            <v:PanelView x:Name="Preview" />
-        </Border>
+    <!-- Pages down the left; the preview, drawn by the same views as the Show at the Show's size,
+         with the selected tile's editor beneath it. -->
+    <Grid x:Name="Root" ColumnDefinitions="210,Auto" Padding="20" ColumnSpacing="20">
+
+        <!-- Pages -->
+        <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
+            <Label Text="Pages" Style="{StaticResource Heading}" />
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout x:Name="PageList" Spacing="4" />
+            </ScrollView>
+            <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+                <Button x:Name="AddPageButton" Text="Add" Clicked="OnAddPage" />
+                <Button x:Name="DeletePageButton" Grid.Column="1" Text="Delete" Clicked="OnDeletePage" />
+                <Button x:Name="PageUpButton" Grid.Row="1" Text="Move up" Clicked="OnPageUp" />
+                <Button x:Name="PageDownButton" Grid.Row="1" Grid.Column="1" Text="Move down" Clicked="OnPageDown" />
+            </Grid>
+            <VerticalStackLayout Grid.Row="3" Spacing="6" Margin="0,10,0,0">
+                <Label Text="Title" Style="{StaticResource Caption}" />
+                <Entry x:Name="PageTitle" TextChanged="OnPageTitleChanged" />
+                <Label Text="Style" Style="{StaticResource Caption}" />
+                <Picker x:Name="PageStylePicker" SelectedIndexChanged="OnPageStyleChanged" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Preview and tile editor -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10" WidthRequest="787">
+            <!-- The Show 5 is 960×480 pixels at a density of about 1.22: 787×393 device-independent
+                 units, which is what the panel lays out in. -->
+            <Border WidthRequest="787" HeightRequest="393" StrokeThickness="0">
+                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                <v:PanelView x:Name="Preview" />
+            </Border>
+
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
+                <Button x:Name="AddTileButton" Text="Add tile" Clicked="OnAddTile" />
+                <Button x:Name="TileEarlierButton" Grid.Column="1" Text="Move earlier" Clicked="OnTileEarlier" />
+                <Button x:Name="TileLaterButton" Grid.Column="2" Text="Move later" Clicked="OnTileLater" />
+                <Button x:Name="DeleteTileButton" Grid.Column="3" Text="Delete tile" Clicked="OnDeleteTile" />
+                <HorizontalStackLayout Grid.Column="5" Spacing="2" VerticalOptions="Center">
+                    <CheckBox x:Name="ShowOn" IsChecked="True" CheckedChanged="OnShowOnChanged" Color="{x:Static ui:Theme.Amber}" />
+                    <Label Text="Show tiles on" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Grid>
+
+            <Label x:Name="Status" Grid.Row="2" Style="{StaticResource Caption}" />
+
+            <!-- The selected tile -->
+            <Grid x:Name="TileEditor" Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="20" IsVisible="False">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Label" Style="{StaticResource Caption}" />
+                    <Entry x:Name="TileLabel" TextChanged="OnTileLabelChanged" />
+                    <Label Text="Kind" Style="{StaticResource Caption}" />
+                    <Picker x:Name="TileKindPicker" SelectedIndexChanged="OnTileKindChanged" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="6">
+                            <Label x:Name="OnTextCaption" Text="On text" Style="{StaticResource Caption}" />
+                            <Entry x:Name="TileOnText" Placeholder="On" TextChanged="OnTileOnTextChanged" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout x:Name="OffTextField" Grid.Column="1" Spacing="6">
+                            <Label Text="Off text" Style="{StaticResource Caption}" />
+                            <Entry x:Name="TileOffText" Placeholder="Off" TextChanged="OnTileOffTextChanged" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Label Text="Colour" Style="{StaticResource Caption}" />
+                    <HorizontalStackLayout x:Name="AccentSwatches" Spacing="8" />
+                </VerticalStackLayout>
+
+                <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                    <Label x:Name="IconCaption" Text="Icon" Style="{StaticResource Caption}" />
+                    <Entry x:Name="IconSearch" Grid.Row="1" Placeholder="Search icons" TextChanged="OnIconSearchChanged" />
+                    <CollectionView x:Name="IconResults" Grid.Row="2" SelectionMode="Single"
+                                    SelectionChanged="OnIconPicked">
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout Orientation="Vertical" Span="8" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Grid HeightRequest="42" ToolTipProperties.Text="{Binding .}">
+                                    <Label Text="{Binding ., Converter={x:Static ui:MdiGlyphConverter.Instance}}"
+                                           FontFamily="MDI" FontSize="26" TextColor="{x:Static ui:Theme.Text}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+            </Grid>
+
+            <Label x:Name="NoTile" Grid.Row="3" Style="{StaticResource Caption}"
+                   Text="Click a tile in the preview to edit it." />
+        </Grid>
     </Grid>
 </ContentPage>
