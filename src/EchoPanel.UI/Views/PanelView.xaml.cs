@@ -114,8 +114,11 @@ public partial class PanelView : ContentView
     }
 }
 
-/// <summary>What was dropped on <see cref="Target"/>, as the drag's own properties.</summary>
-public sealed record TileDrop(TileState Target, IReadOnlyDictionary<string, object> Properties);
+/// <summary>
+/// What was dropped on <see cref="Target"/>, as the drag's own properties, and which of the target's
+/// cells it was dropped on, counted from its top-left.
+/// </summary>
+public sealed record TileDrop(TileState Target, IReadOnlyDictionary<string, object> Properties, EchoPanel.Core.GridCell At);
 
 /// <summary>What was dropped on the free cell <see cref="Cell"/>, as the drag's own properties.</summary>
 public sealed record CellDrop(EchoPanel.Core.GridCell Cell, IReadOnlyDictionary<string, object> Properties);

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel.Companion"
              xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
              xmlns:v="clr-namespace:EchoPanel.UI.Views;assembly=EchoPanel.UI"
              x:Class="EchoPanel.Companion.LayoutPage"
@@ -47,9 +48,9 @@
         <!-- Pages -->
         <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
             <Label Text="Pages" Style="{StaticResource Heading}" />
-            <ScrollView Grid.Row="1">
+            <local:ScrollArea Grid.Row="1">
                 <VerticalStackLayout x:Name="PageList" Spacing="4" />
-            </ScrollView>
+            </local:ScrollArea>
             <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
                 <Button x:Name="AddPageButton" Text="Add" Clicked="OnAddPage" />
                 <Button x:Name="DeletePageButton" Grid.Column="1" Text="Delete" Clicked="OnDeletePage" />
@@ -114,9 +115,9 @@
                 <Label Text="Tiles" Style="{StaticResource Heading}" />
                 <Label Grid.Row="1" Style="{StaticResource Caption}"
                        Text="Drag one onto the page, or click it to add it. Drag a tile from the page back here to take it off." />
-                <ScrollView Grid.Row="2" Margin="0,4,0,0">
+                <local:ScrollArea Grid.Row="2" Margin="0,4,0,0">
                     <VerticalStackLayout x:Name="Palette" Spacing="1" />
-                </ScrollView>
+                </local:ScrollArea>
             </Grid>
         </Border>
     </Grid>

@@ -44,8 +44,15 @@ public partial class TileView : ContentView
     TileSize size = TileSize.Tile;
 
     /// <summary>
+    /// The drag property saying which of a dragged tile's cells it was picked up by, as a
+    /// <see cref="EchoPanel.Core.GridCell"/> counted from its top-left: the tile lands with that cell under the pointer.
+    /// </summary>
+    public const string GrabbedCell = "echopanel.grabbed";
+
+    /// <summary>
     /// In the designer a tile can be dragged to another place, and things can be dropped on it. Only
-    /// there: on the Show a long press is a hold, and must stay one.
+    /// there: on the Show a long press is a hold, and must stay one. A tile may be dropped on itself,
+    /// a cell or more along, which moves it by that much: that is how one is nudged into the middle.
     /// </summary>
     void AllowDragging()
     {
@@ -56,21 +63,37 @@ public partial class TileView : ContentView
         {
             if (BindingContext is not TileState tile) { e.Cancel = true; return; }
             e.Data.Properties[DraggedTile] = tile;
+            e.Data.Properties[GrabbedCell] = CellAt(e.GetPosition(Card));
             e.Data.Text = tile.Label;
         };
         var drop = new DropGestureRecognizer { AllowDrop = true };
-        drop.DragOver += (_, e) => { e.AcceptedOperation = DataPackageOperation.Copy; Card.Scale = 0.93; };
+        drop.DragOver += (_, e) =>
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            if (!IsThisTile(e.Data.Properties)) Card.Scale = 0.93;
+        };
         drop.DragLeave += (_, _) => Card.Scale = 1;
         drop.Drop += (_, e) =>
         {
             Card.Scale = 1;
             if (BindingContext is not TileState target) return;
             var properties = e.Data.Properties.ToDictionary(p => p.Key, p => p.Value);
-            if (properties.TryGetValue(DraggedTile, out var dragged) && ReferenceEquals(dragged, target)) return;
-            FindPanel()?.OnTileDropped(new TileDrop(target, properties));
+            FindPanel()?.OnTileDropped(new TileDrop(target, properties, CellAt(e.GetPosition(Card))));
         };
         Card.GestureRecognizers.Add(drag);
         Card.GestureRecognizers.Add(drop);
+    }
+
+    bool IsThisTile(DataPackagePropertySet properties) =>
+        properties.TryGetValue(DraggedTile, out var dragged) && ReferenceEquals(dragged, BindingContext);
+
+    /// <summary>Which of this tile's cells <paramref name="point"/> (on its card) is in, from its top-left; the first when unknown.</summary>
+    EchoPanel.Core.GridCell CellAt(Point? point)
+    {
+        if (point is not { } p || Card.Width <= 0 || Card.Height <= 0) return new(0, 0);
+        return new(
+            Math.Clamp((int)(p.X / Card.Width * size.Width), 0, size.Width - 1),
+            Math.Clamp((int)(p.Y / Card.Height * size.Height), 0, size.Height - 1));
     }
 
     /// <summary>How long a press lasts before it is a hold rather than a tap.</summary>

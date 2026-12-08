@@ -108,8 +108,9 @@ public class LayoutEditsTests
     {
         var layout = Empty().AddTile(0, out _, "a")!.AddTile(0, out _, "b")!;
         Assert.Equal("aabb..../aabb..../......../........", Drawn(layout));
-        // Dropped part-way into a tile's space, it lines up with the tiles.
-        Assert.Equal("aabb..../aabb..../....cc../....cc..", Drawn(layout.AddTile(0, out _, "c", at: new GridCell(5, 3))!));
+        // It goes exactly where it is dropped, kept on the grid.
+        Assert.Equal("aabb..../aabb..../.....cc./.....cc.", Drawn(layout.AddTile(0, out _, "c", at: new GridCell(5, 3))!));
+        Assert.Equal("aabb.cc./aabb.cc./......../........", Drawn(layout.AddTile(0, out _, "c", at: new GridCell(5, 0))!));
         // Dropped on a tile, it goes in the first free place.
         Assert.Equal("aabbcc../aabbcc../......../........", Drawn(layout.AddTile(0, out _, "c", at: new GridCell(1, 0))!));
         Assert.Equal("aabb..../aabb..../......cc/......cc", Drawn(layout.AddTile(0, out _, "c", at: new GridCell(40, 9))!)); // kept on the grid
@@ -148,11 +149,11 @@ public class LayoutEditsTests
     public void A_tile_moves_to_a_free_place_or_swaps_with_the_one_there()
     {
         var layout = With("abc");
-        Assert.Equal("..bbcc../..bbcc../....aa../....aa..", Drawn(layout.MoveTileTo(0, Id(layout, "a"), new GridCell(5, 3))!));
+        Assert.Equal("..bbcc../..bbcc../.....aa./.....aa.", Drawn(layout.MoveTileTo(0, Id(layout, "a"), new GridCell(5, 3))!));
         Assert.Equal("ccbbaa../ccbbaa../......../........", Drawn(layout.MoveTileTo(0, Id(layout, "a"), new GridCell(4, 0))!));
-        Assert.Equal("bbaacc../bbaacc../......../........", Drawn(layout.MoveTileTo(0, Id(layout, "b"), new GridCell(1, 1))!));
+        Assert.Equal("bbaacc../bbaacc../......../........", Drawn(layout.MoveTileTo(0, Id(layout, "b"), new GridCell(0, 0))!));
         Assert.Equal("..bbccaa/..bbccaa/......../........", Drawn(layout.MoveTileTo(0, Id(layout, "a"), new GridCell(40, 0))!)); // kept on the grid
-        Assert.Null(layout.MoveTileTo(0, Id(layout, "a"), new GridCell(1, 1)));   // snaps back to where it is
+        Assert.Null(layout.MoveTileTo(0, Id(layout, "a"), new GridCell(0, 0)));   // already there
         Assert.Null(layout.MoveTileTo(0, "nope", new GridCell(1, 1)));
     }
 
@@ -190,11 +191,21 @@ public class LayoutEditsTests
     }
 
     [Fact]
-    public void A_button_grown_back_to_a_tile_lines_up_with_the_tiles()
+    public void A_tile_can_go_between_the_tiles_so_one_sits_in_the_middle()
+    {
+        var layout = With("abc");
+        layout = layout.MoveTileTo(0, Id(layout, "c"), new GridCell(6, 0))!;
+        Assert.Equal("aabb..cc/aabb..cc/......../........", Drawn(layout));
+        Assert.Equal("aa.bb.cc/aa.bb.cc/......../........", Drawn(layout.MoveTileTo(0, Id(layout, "b"), new GridCell(3, 0))!));
+        Assert.Equal("aa....cc/aa.bb.cc/...bb.../........", Drawn(layout.MoveTileTo(0, Id(layout, "b"), new GridCell(3, 1))!));
+    }
+
+    [Fact]
+    public void A_button_grown_to_a_tile_grows_from_where_it_is()
     {
         var layout = With("ab");
         layout = layout.ResizeTile(0, Id(layout, "b"), TileSize.Button)!.MoveTileTo(0, Id(layout, "b"), new GridCell(3, 1))!;
-        Assert.Equal("aabb..../aabb..../......../........", Drawn(layout.ResizeTile(0, Id(layout, "b"), TileSize.Tile)!));
+        Assert.Equal("aa....../aa.bb.../...bb.../........", Drawn(layout.ResizeTile(0, Id(layout, "b"), TileSize.Tile)!));
     }
 
     [Fact]

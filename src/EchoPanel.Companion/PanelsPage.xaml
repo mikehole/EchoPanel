@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel.Companion"
              xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
              x:Class="EchoPanel.Companion.PanelsPage"
              Title="Panels"
@@ -38,16 +39,16 @@
 
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
             <Label Text="Panels" Style="{StaticResource Heading}" />
-            <ScrollView Grid.Row="1">
+            <local:ScrollArea Grid.Row="1">
                 <VerticalStackLayout x:Name="PanelList" Spacing="4" />
-            </ScrollView>
+            </local:ScrollArea>
             <Label x:Name="PairHint" Grid.Row="2" Style="{StaticResource Caption}"
                    Text="To add a Show: on its screen, choose this PC, then approve the code here." />
         </Grid>
 
         <Label x:Name="NoPanel" Grid.Column="1" Style="{StaticResource Caption}" />
 
-        <ScrollView x:Name="Editor" Grid.Column="1" IsVisible="False">
+        <local:ScrollArea x:Name="Editor" Grid.Column="1" IsVisible="False">
             <VerticalStackLayout WidthRequest="480" HorizontalOptions="Start" Spacing="8">
                 <Label x:Name="Heading" FontFamily="OpenSansSemibold" FontSize="20" TextColor="{x:Static ui:Theme.Text}" />
                 <Label x:Name="Connection" FontSize="12" Margin="0,0,0,12" />
@@ -98,6 +99,6 @@
                 <Label Text="Forgetting this Show stops it getting the layout until it is paired again." Style="{StaticResource Caption}" />
                 <Button Text="Forget this Show" Clicked="OnForget" HorizontalOptions="Start" />
             </VerticalStackLayout>
-        </ScrollView>
+        </local:ScrollArea>
     </Grid>
 </ContentPage>

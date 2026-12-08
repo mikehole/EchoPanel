@@ -48,7 +48,7 @@ public static class LayoutEdits
     /// <summary>
     /// A new tile using <paramref name="uses"/>, tile-sized where there is room and a button where
     /// only a button's space is left. Dropped on cell <paramref name="at"/>: a tile there if one fits
-    /// (<see cref="PageGrid.Snap"/>), else a button on that very cell, else wherever there is room.
+    /// with its top-left cell there, else a button on that very cell, else wherever there is room.
     /// Null when the page has no free cell at all.
     /// </summary>
     public static PanelLayout? AddTile(this PanelLayout layout, int pageIndex, out string tileId, string? uses = null, string label = "New tile", GridCell? at = null)
@@ -60,8 +60,8 @@ public static class LayoutEdits
         GridCell? cell = null;
         if (at is { } dropped)
         {
-            var snapped = PageGrid.Snap(dropped, TileSize.Tile, columns, rows);
-            if (PageGrid.Fits(page, snapped, TileSize.Tile)) cell = snapped;
+            var spot = PageGrid.KeepOn(dropped, TileSize.Tile, columns, rows);
+            if (PageGrid.Fits(page, spot, TileSize.Tile)) cell = spot;
             else if (PageGrid.Fits(page, dropped, TileSize.Button)) (cell, size) = (dropped, TileSize.Button);
         }
         if (cell is null && !PageGrid.HasRoom(page, TileSize.Tile)) size = TileSize.Button;
@@ -81,8 +81,9 @@ public static class LayoutEdits
         layout.UpdatePage(pageIndex, p => p with { Tiles = p.Tiles.Where(t => t.Id != tileId).ToList() })!;
 
     /// <summary>
-    /// Moves a tile so its top-left cell is <paramref name="to"/>, snapped and kept on the grid (<see cref="PageGrid.Snap"/>). A tile in the way
-    /// takes the moved tile's old place if it fits there, as dropping one tile on another swaps them,
+    /// Moves a tile so its top-left cell is <paramref name="to"/>, on any column or row, kept on the grid.
+    /// A tile in the way takes the moved tile's old place, lined up for its own size (<see cref="PageGrid.Snap"/>),
+    /// if it fits there, as dropping one tile on another swaps them,
     /// and otherwise the first free cell. Null when it wouldn't move, or something then fits nowhere.
     /// </summary>
     public static PanelLayout? MoveTileTo(this PanelLayout layout, int pageIndex, string tileId, GridCell to)
@@ -91,7 +92,7 @@ public static class LayoutEdits
         var placed = PageGrid.Place(page);
         if (placed.FirstOrDefault(p => p.Tile.Id == tileId) is not { Tile: not null } mover) return null;
         var (columns, rows) = PageGrid.Size(page.Style);
-        var at = PageGrid.Snap(to, new TileSize(mover.Width, mover.Height), columns, rows);
+        var at = PageGrid.KeepOn(to, new TileSize(mover.Width, mover.Height), columns, rows);
         if (at == mover.Cell) return null;
 
         var moved = mover with { Column = at.Column, Row = at.Row };
@@ -107,8 +108,8 @@ public static class LayoutEdits
     }
 
     /// <summary>
-    /// Makes a tile <paramref name="size"/>, growing right and down from where it is (snapped, so a
-    /// button grown to a tile lines up with the tiles), or back from the edge where there isn't room. Tiles it now covers move to the first free cells. Null when the
+    /// Makes a tile <paramref name="size"/>, growing right and down from where it is, or back from the
+    /// edge where there isn't room. Tiles it now covers move to the first free cells. Null when the
     /// size is the same, or something then fits nowhere.
     /// </summary>
     public static PanelLayout? ResizeTile(this PanelLayout layout, int pageIndex, string tileId, TileSize size)
@@ -118,7 +119,7 @@ public static class LayoutEdits
         if (placed.FirstOrDefault(p => p.Tile.Id == tileId) is not { Tile: not null } tile) return null;
         if (PageGrid.SizeOf(tile.Tile) == size) return null;
         var (columns, rows) = PageGrid.Size(page.Style);
-        var at = PageGrid.Snap(tile.Cell, size, columns, rows);
+        var at = PageGrid.KeepOn(tile.Cell, size, columns, rows);
         var tiles = new List<TileDefinition> { (tile.Tile with { Column = at.Column, Row = at.Row }).Sized(size) };
         tiles.AddRange(placed.Where(p => p.Tile.Id != tileId).Select(p => p.Tile with { Column = p.Column, Row = p.Row }));
         return layout.UpdatePage(pageIndex, p => p with { Tiles = tiles });

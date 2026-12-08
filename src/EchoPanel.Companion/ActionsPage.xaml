@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:EchoPanel.Companion"
              xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
              xmlns:v="clr-namespace:EchoPanel.UI.Views;assembly=EchoPanel.UI"
              xmlns:ha="clr-namespace:EchoPanel.Core.HomeAssistant;assembly=EchoPanel.Core"
@@ -39,11 +40,11 @@
          built-in parts and meetings, the PC's built-in parts and shortcuts. The node picked is edited on the right. Tiles are added in Layout. -->
     <Grid ColumnDefinitions="300,*" Padding="20" ColumnSpacing="24">
 
-        <ScrollView x:Name="TreeScroll">
+        <local:ScrollArea x:Name="TreeScroll">
             <VerticalStackLayout x:Name="Tree" Spacing="1" />
-        </ScrollView>
+        </local:ScrollArea>
 
-        <ScrollView x:Name="EditorScroll" Grid.Column="1">
+        <local:ScrollArea x:Name="EditorScroll" Grid.Column="1">
             <Grid ColumnDefinitions="*,200" ColumnSpacing="28" Padding="0,0,12,20">
                 <VerticalStackLayout Spacing="8">
                     <Label x:Name="KindLine" Style="{StaticResource Caption}" />
@@ -186,6 +187,6 @@
                     <Label x:Name="PreviewNote" Style="{StaticResource Caption}" WidthRequest="190" HorizontalOptions="Start" />
                 </VerticalStackLayout>
             </Grid>
-        </ScrollView>
+        </local:ScrollArea>
     </Grid>
 </ContentPage>

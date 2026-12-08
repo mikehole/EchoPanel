@@ -117,9 +117,18 @@ public static class PageGrid
     }
 
     /// <summary>
-    /// The cell a tile of <paramref name="size"/> is put on when it is dropped on <paramref name="cell"/>:
-    /// a tile two or more cells across starts on an even column, and one two or more down on an even
-    /// row, so tiles line up with each other and four buttons fill a tile's space; and it is kept on the grid.
+    /// <paramref name="cell"/> moved back from the edges as far as a tile of <paramref name="size"/>
+    /// needs to stay on the grid. Where a tile is dropped or resized, this is all that is done to the
+    /// place it was given: it goes exactly there, on any column, so it can be centred.
+    /// </summary>
+    public static GridCell KeepOn(GridCell cell, TileSize size, int columns, int rows) =>
+        new(Math.Clamp(cell.Column, 0, Math.Max(0, columns - size.Width)), Math.Clamp(cell.Row, 0, Math.Max(0, rows - size.Height)));
+
+    /// <summary>
+    /// The cell a tile of <paramref name="size"/> lines up on near <paramref name="cell"/>, for a place the
+    /// app picks rather than the person: a tile two or more cells across starts on an even column, and
+    /// one two or more down on an even row, so tiles line up with each other and four buttons fill a
+    /// tile's space; and it is kept on the grid.
     /// </summary>
     public static GridCell Snap(GridCell cell, TileSize size, int columns, int rows)
     {

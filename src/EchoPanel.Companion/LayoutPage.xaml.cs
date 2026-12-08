@@ -653,9 +653,10 @@ public partial class LayoutPage : ContentPage
     }
 
     /// <summary>
-    /// Something dropped on a tile: a tile swaps places with it; something from the list goes on the
-    /// first free cell. The change waits for the drag to finish: replacing the preview's pages while
-    /// the drag is still going on leaves its carousel between two pages.
+    /// Something dropped on a tile, on one of its cells. A tile dragged there lands with the cell it
+    /// was picked up by on that cell, swapping with what is in the way; something from the list goes
+    /// there if it fits, or on the first free place. The change waits for the drag to finish:
+    /// replacing the preview's pages while the drag is still going on leaves its carousel between two pages.
     /// </summary>
     void OnTileDropped(TileDrop drop)
     {
@@ -663,7 +664,7 @@ public partial class LayoutPage : ContentPage
         Dispatcher.Dispatch(() =>
         {
             if (PageGrid.Place(Page).FirstOrDefault(p => p.Tile?.Id == drop.Target.Id) is not { Tile: not null } target) return;
-            Dropped(drop.Properties, target.Cell);
+            Dropped(drop.Properties, new GridCell(target.Column + drop.At.Column, target.Row + drop.At.Row));
         });
     }
 
@@ -674,10 +675,15 @@ public partial class LayoutPage : ContentPage
         Dispatcher.Dispatch(() => Dropped(drop.Properties, drop.Cell));
     }
 
+    /// <summary>Something dropped with the pointer on <paramref name="cell"/>.</summary>
     void Dropped(IReadOnlyDictionary<string, object> properties, GridCell cell)
     {
         if (properties.TryGetValue(PaletteItem, out var item) && item is string uses) AddFromPalette(uses, cell);
-        else if (properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile) MoveTo(tile.Id, cell);
+        else if (properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile)
+        {
+            var grabbed = properties.TryGetValue(TileView.GrabbedCell, out var g) && g is GridCell at ? at : new GridCell(0, 0);
+            MoveTo(tile.Id, new GridCell(cell.Column - grabbed.Column, cell.Row - grabbed.Row));
+        }
     }
 
     /// <summary>A tile or cell took the drop, so the preview behind it, which hears it too, leaves it alone.</summary>
@@ -689,6 +695,10 @@ public partial class LayoutPage : ContentPage
 
     void MoveTo(string id, GridCell cell)
     {
+        // Dropped where it already is (on itself, by the cell it was picked up by): nothing to do, and nothing to refuse.
+        var (columns, rows) = PageGrid.Size(Page.Style);
+        if (PageGrid.Place(Page).FirstOrDefault(p => p.Tile?.Id == id) is { Tile: not null } now
+            && PageGrid.KeepOn(cell, new TileSize(now.Width, now.Height), columns, rows) == now.Cell) return;
         if (!Apply(layout.MoveTileTo(pageIndex, id, cell), "No room there: the tiles in the way would not all fit elsewhere.")) return;
         tileId = id;
         RebuildPreview();
