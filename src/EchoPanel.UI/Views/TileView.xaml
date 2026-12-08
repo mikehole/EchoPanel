@@ -18,12 +18,12 @@
         </Border.GestureRecognizers>
 
         <Grid RowDefinitions="*,Auto,Auto">
-            <Label Text="{Binding Icon, Converter={x:Static local:MdiGlyphConverter.Instance}}"
+            <Label x:Name="IconText" Text="{Binding Icon, Converter={x:Static local:MdiGlyphConverter.Instance}}"
                    FontFamily="MDI" FontSize="30" TextColor="{Binding IconColor}"
                    VerticalOptions="Start" />
-            <Label Grid.Row="1" Text="{Binding Label}" FontSize="15"
+            <Label x:Name="LabelText" Grid.Row="1" Text="{Binding Label}" FontSize="15"
                    TextColor="{x:Static local:Theme.Text}" LineBreakMode="TailTruncation" />
-            <Label Grid.Row="2" Text="{Binding State}" FontSize="13"
+            <Label x:Name="StateText" Grid.Row="2" Text="{Binding State}" FontSize="13"
                    TextColor="{Binding StateColor}" LineBreakMode="TailTruncation" />
         </Grid>
     </Border>

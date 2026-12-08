@@ -13,7 +13,17 @@ public class LayoutRulesTests
         var tiles = Enumerable.Range(0, 7).Select(i => new TileDefinition { Id = $"t{i}", Label = "T", Icon = "lamp" }).ToList();
         var layout = new PanelLayout { Pages = [new PageDefinition { Id = "home", Title = "Home", Style = PageStyle.Home, Tiles = tiles }] };
 
-        Assert.Contains(LayoutRules.Problems(layout), p => p.Contains("7 tiles"));
+        Assert.Contains(LayoutRules.Problems(layout), p => p.Contains("1 doesn't fit"));
+    }
+
+    [Fact]
+    public void Big_tiles_count_by_the_cells_they_cover()
+    {
+        var tiles = Enumerable.Range(0, 3).Select(i => new TileDefinition { Id = $"t{i}", Label = "T", Icon = "lamp", Width = 4, Height = 4 }).ToList();
+        var layout = new PanelLayout { Pages = [new PageDefinition { Id = "p", Title = "P", Tiles = tiles }] };
+
+        Assert.Contains(LayoutRules.Problems(layout), p => p.Contains("1 doesn't fit"));
+        Assert.Empty(LayoutRules.Problems(layout with { Pages = [layout.Pages[0] with { Tiles = tiles[..2] }] }));
     }
 
     [Fact]
@@ -54,9 +64,10 @@ public class LayoutRulesTests
     }
 
     [Theory]
-    [InlineData(PageStyle.Home, 6)]
-    [InlineData(PageStyle.Grid, 8)]
-    public void Capacity_matches_what_each_page_draws(PageStyle style, int tiles) => Assert.Equal(tiles, LayoutRules.Capacity(style));
+    [InlineData(PageStyle.Home, 6, 4)]
+    [InlineData(PageStyle.Grid, 8, 4)]
+    public void Each_page_style_has_the_grid_it_draws(PageStyle style, int columns, int rows) =>
+        Assert.Equal((columns, rows), PageGrid.Size(style));
 }
 
 public sealed class LayoutStoreTests : IDisposable

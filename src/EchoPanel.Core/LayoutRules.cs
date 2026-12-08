@@ -3,9 +3,6 @@ namespace EchoPanel.Core;
 /// <summary>What a layout may hold, decided once here so the designer and the panel agree.</summary>
 public static class LayoutRules
 {
-    /// <summary>How many tiles a page of this style can show: the home page's 3×2, a grid page's 4×2.</summary>
-    public static int Capacity(PageStyle style) => style == PageStyle.Home ? 6 : 8;
-
     /// <summary>Only the first page can be the home page; it is the one the panel returns to.</summary>
     public static bool MayBeHome(int pageIndex) => pageIndex == 0;
 
@@ -31,8 +28,9 @@ public static class LayoutRules
             var page = layout.Pages[i];
             if (!ids.Add(page.Id)) problems.Add($"Page id '{page.Id}' is used twice.");
             if (page.Style == PageStyle.Home && !MayBeHome(i)) problems.Add($"'{page.Title}' is a home page but isn't first.");
-            if (page.Tiles.Count > Capacity(page.Style))
-                problems.Add($"'{page.Title}' has {page.Tiles.Count} tiles; a {page.Style.ToString().ToLowerInvariant()} page shows {Capacity(page.Style)}.");
+            var left = page.Tiles.Count - PageGrid.Place(page).Count;
+            if (left > 0)
+                problems.Add($"'{page.Title}' has more tiles than its grid holds: {left} {(left == 1 ? "doesn't" : "don't")} fit.");
             foreach (var tile in page.Tiles)
                 if (!ids.Add(tile.Id)) problems.Add($"Tile id '{tile.Id}' is used twice.");
         }

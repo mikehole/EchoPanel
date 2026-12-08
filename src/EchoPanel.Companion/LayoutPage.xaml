@@ -76,12 +76,12 @@
                 <v:PanelView x:Name="Preview" />
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
+            <!-- Tiles are moved by dragging them; the selected one is sized here. -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
                 <Button x:Name="AddTileButton" Text="Add tile" Clicked="OnAddTile" />
-                <Button x:Name="TileEarlierButton" Grid.Column="1" Text="Move earlier" Clicked="OnTileEarlier" />
-                <Button x:Name="TileLaterButton" Grid.Column="2" Text="Move later" Clicked="OnTileLater" />
-                <Button x:Name="DeleteTileButton" Grid.Column="3" Text="Delete tile" Clicked="OnDeleteTile" />
-                <HorizontalStackLayout Grid.Column="5" Spacing="2" VerticalOptions="Center">
+                <HorizontalStackLayout x:Name="SizeButtons" Grid.Column="1" Spacing="2" Margin="10,0" />
+                <Button x:Name="DeleteTileButton" Grid.Column="2" Text="Delete tile" Clicked="OnDeleteTile" />
+                <HorizontalStackLayout Grid.Column="4" Spacing="2" VerticalOptions="Center">
                     <CheckBox x:Name="ShowOn" IsChecked="True" CheckedChanged="OnShowOnChanged" Color="{x:Static ui:Theme.Amber}" />
                     <Label Text="Show tiles on" Style="{StaticResource Caption}" VerticalOptions="Center" />
                 </HorizontalStackLayout>

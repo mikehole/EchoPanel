@@ -16,6 +16,34 @@ public partial class TileView : ContentView
     bool draggable;
 
     /// <summary>
+    /// The tile's size on the grid. A button is its icon alone, centred, the colour of its card
+    /// saying whether it is on; a large tile has a bigger icon and type, and a tall or wide one a
+    /// little bigger, so the extra room reads as a bigger tile rather than an emptier one.
+    /// </summary>
+    public TileSize Size
+    {
+        get => size;
+        set
+        {
+            size = value;
+            var button = value == TileSize.Button;
+            LabelText.IsVisible = StateText.IsVisible = !button;
+            IconText.HorizontalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
+            IconText.VerticalOptions = button ? LayoutOptions.Center : LayoutOptions.Start;
+            Grid.SetRowSpan(IconText, button ? 3 : 1);
+            Card.Padding = button ? new Thickness(4) : new Thickness(14, 12);
+            Card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = button ? 12 : 16 };
+
+            var scale = value == TileSize.Large ? 1.6 : value == TileSize.Tile || button ? 1.0 : 1.25;
+            IconText.FontSize = 30 * scale;
+            LabelText.FontSize = 15 * Math.Min(scale, 1.35);
+            StateText.FontSize = 13 * Math.Min(scale, 1.35);
+        }
+    }
+
+    TileSize size = TileSize.Tile;
+
+    /// <summary>
     /// In the designer a tile can be dragged to another place, and things can be dropped on it. Only
     /// there: on the Show a long press is a hold, and must stay one.
     /// </summary>

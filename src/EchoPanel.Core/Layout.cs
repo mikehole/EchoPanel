@@ -16,9 +16,9 @@ public sealed record PanelLayout
 
 public enum PageStyle
 {
-    /// <summary>The clock on the left, six tiles on the right.</summary>
+    /// <summary>The clock on the left, a grid of six tiles' space on the right.</summary>
     Home,
-    /// <summary>A title along the top and eight tiles below.</summary>
+    /// <summary>A title along the top and a grid of eight tiles' space below.</summary>
     Grid,
 }
 
@@ -51,6 +51,26 @@ public sealed record TileDefinition
     /// </summary>
     public string? Uses { get; init; }
     public required string Label { get; init; }
+
+    /// <summary>
+    /// The grid column of the tile's top-left cell, from 0 (<see cref="PageGrid"/>; a cell is a button's
+    /// space, a tile 2 × 2 of them). With <see cref="Row"/>, absent on a layout made before tiles had
+    /// places: such a tile takes the first free place, in order.
+    /// </summary>
+    public int? Column { get; init; }
+
+    /// <summary>The grid row of the tile's top-left cell, from 0.</summary>
+    public int? Row { get; init; }
+
+    /// <summary>
+    /// How many cells wide the tile is: 1 for a button, 2 for a tile, 4 for a wide or large one.
+    /// Absent means 2, a tile as it always was, so an older panel, which reads neither this nor the
+    /// place, draws the same thing.
+    /// </summary>
+    public int? Width { get; init; }
+
+    /// <summary>How many cells tall the tile is, 1, 2 or 4; absent means 2.</summary>
+    public int? Height { get; init; }
 
     /// <summary>A Material Design Icons name as Home Assistant writes it: "mdi:lightbulb" or "lightbulb".</summary>
     public required string Icon { get; init; }

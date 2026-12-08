@@ -52,6 +52,7 @@ public partial class LayoutPage : ContentPage
         Preview.EditMode = true;
         Preview.TileSelected += (_, tile) => SelectTile(tile.Id);
         Preview.TileDropped += (_, drop) => OnTileDropped(drop);
+        Preview.CellDropped += (_, drop) => OnCellDropped(drop);
         Preview.PageShown += (_, index) =>
         {
             if (!rebuilding && index != pageIndex) SelectPage(index, scroll: false);
@@ -315,7 +316,7 @@ public partial class LayoutPage : ContentPage
                         new Label { Text = page.Title, FontSize = 14, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation },
                         new Label
                         {
-                            Text = $"{page.Style} · {page.Tiles.Count} of {LayoutRules.Capacity(page.Style)} tiles",
+                            Text = Summary(page),
                             FontSize = 11, TextColor = Theme.TextMuted,
                         },
                     },
@@ -335,7 +336,41 @@ public partial class LayoutPage : ContentPage
         DeletePageButton.IsEnabled = layout.Pages.Count > 1;
         PageUpButton.IsEnabled = layout.MovePage(pageIndex, -1) is not null;
         PageDownButton.IsEnabled = layout.MovePage(pageIndex, 1) is not null;
-        AddTileButton.IsEnabled = Page.Tiles.Count < LayoutRules.Capacity(Page.Style);
+        AddTileButton.IsEnabled = PageGrid.HasRoom(Page, TileSize.Button);
+    }
+
+    /// <summary>
+    /// A page in a line for the list: "Grid · 3 tiles · room for 5 more", counted in tiles, and in
+    /// buttons once there is no room left for a tile.
+    /// </summary>
+    static string Summary(PageDefinition page)
+    {
+        var tiles = page.Tiles.Count == 1 ? "1 tile" : $"{page.Tiles.Count} tiles";
+        var room = Room(page, TileSize.Tile);
+        var buttons = Room(page, TileSize.Button);
+        var free = room > 0 ? $"room for {room} more" : buttons == 1 ? "room for 1 button" : buttons > 0 ? $"room for {buttons} buttons" : "full";
+        return $"{page.Style} · {tiles} · {free}";
+    }
+
+    /// <summary>How many more of <paramref name="size"/> the page has room for, as many as adding them one by one would place.</summary>
+    static int Room(PageDefinition page, TileSize size)
+    {
+        var count = 0;
+        var tiles = page.Tiles.ToList();
+        while (true)
+        {
+            var next = page with { Tiles = [.. tiles, new TileDefinition { Id = $"room-{count}", Label = "", Icon = "" }.Sized(size)] };
+            if (PageGrid.Place(next).Count < next.Tiles.Count) return count;
+            tiles = next.Tiles.ToList();
+            count++;
+        }
+    }
+
+    /// <summary>Why a page style is refused: its grid has no room for the page's tiles.</summary>
+    static string Full(PageStyle style)
+    {
+        var (columns, rows) = PageGrid.Size(style);
+        return $"No room: a {style.ToString().ToLowerInvariant()} page's grid is {columns} × {rows}, and its tiles would not all fit.";
     }
 
     void SelectPage(int index, bool scroll)
@@ -407,7 +442,7 @@ public partial class LayoutPage : ContentPage
 
         var refusal = style == PageStyle.Home && !LayoutRules.MayBeHome(pageIndex)
             ? "Only the first page can be a home page."
-            : $"A {style.ToString().ToLowerInvariant()} page shows {LayoutRules.Capacity(style)} tiles; delete {Page.Tiles.Count - LayoutRules.Capacity(style)} first.";
+            : Full(style) + " Make some smaller or delete some first.";
         if (!Apply(layout.UpdatePage(pageIndex, p => p with { Style = style }), refusal))
         {
             populating = true;
@@ -444,10 +479,8 @@ public partial class LayoutPage : ContentPage
         var tile = Tile;
         TileEditor.IsVisible = tile is not null;
         NoTile.IsVisible = tile is null;
-        var index = tile is null ? -1 : Page.Tiles.ToList().IndexOf(tile);
-        TileEarlierButton.IsEnabled = index > 0;
-        TileLaterButton.IsEnabled = index >= 0 && index < Page.Tiles.Count - 1;
         DeleteTileButton.IsEnabled = tile is not null;
+        RefreshSizeButtons(tile);
         if (tile is null) return;
 
         var choices = Choices();
@@ -525,8 +558,7 @@ public partial class LayoutPage : ContentPage
         var choice = choices.FirstOrDefault(c => c.Text == picked);
         if (choice.Id is null) return;
 
-        var refusal = $"This page is full: a {Page.Style.ToString().ToLowerInvariant()} page shows {LayoutRules.Capacity(Page.Style)} tiles.";
-        if (!Apply(layout.AddTile(pageIndex, out var id, uses: choice.Id, label: host.Catalog.NameOf(choice.Id) ?? "Tile"), refusal)) return;
+        if (!Apply(layout.AddTile(pageIndex, out var id, uses: choice.Id, label: host.Catalog.NameOf(choice.Id) ?? "Tile"), "This page is full.")) return;
         tileId = id;
         RebuildPreview();
         RefreshPages();
@@ -610,11 +642,10 @@ public partial class LayoutPage : ContentPage
         return row;
     }
 
-    /// <summary>A tile made from <paramref name="uses"/>, at place <paramref name="at"/> on the page or at the end.</summary>
-    void AddFromPalette(string uses, int? at)
+    /// <summary>A tile made from <paramref name="uses"/>, on cell <paramref name="at"/> if it is free, or the first free one.</summary>
+    void AddFromPalette(string uses, GridCell? at)
     {
-        var refusal = $"This page is full: a {Page.Style.ToString().ToLowerInvariant()} page shows {LayoutRules.Capacity(Page.Style)} tiles.";
-        if (!Apply(layout.AddTile(pageIndex, out var id, uses: uses, label: host.Catalog.NameOf(uses) ?? "Tile", at: at), refusal)) return;
+        if (!Apply(layout.AddTile(pageIndex, out var id, uses: uses, label: host.Catalog.NameOf(uses) ?? "Tile", at: at), "This page is full.")) return;
         tileId = id;
         RebuildPreview();
         RefreshPages();
@@ -622,27 +653,46 @@ public partial class LayoutPage : ContentPage
     }
 
     /// <summary>
-    /// Dropped on a tile. The change waits for the drag to finish: replacing the preview's pages while
+    /// Something dropped on a tile: a tile swaps places with it; something from the list goes on the
+    /// first free cell. The change waits for the drag to finish: replacing the preview's pages while
     /// the drag is still going on leaves its carousel between two pages.
     /// </summary>
     void OnTileDropped(TileDrop drop)
     {
-        dropTaken = true;
-        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => dropTaken = false);
+        TakeDrop();
         Dispatcher.Dispatch(() =>
         {
-            var index = Page.Tiles.ToList().FindIndex(t => t.Id == drop.Target.Id);
-            if (index < 0) return;
-            if (drop.Properties.TryGetValue(PaletteItem, out var item) && item is string uses) AddFromPalette(uses, index);
-            else if (drop.Properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile) MoveTo(tile.Id, index);
+            if (PageGrid.Place(Page).FirstOrDefault(p => p.Tile?.Id == drop.Target.Id) is not { Tile: not null } target) return;
+            Dropped(drop.Properties, target.Cell);
         });
     }
 
-    void MoveTo(string id, int index)
+    /// <summary>Something dropped on a free cell: it goes there.</summary>
+    void OnCellDropped(CellDrop drop)
     {
-        if (!Apply(layout.MoveTileTo(pageIndex, id, index))) return;
+        TakeDrop();
+        Dispatcher.Dispatch(() => Dropped(drop.Properties, drop.Cell));
+    }
+
+    void Dropped(IReadOnlyDictionary<string, object> properties, GridCell cell)
+    {
+        if (properties.TryGetValue(PaletteItem, out var item) && item is string uses) AddFromPalette(uses, cell);
+        else if (properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile) MoveTo(tile.Id, cell);
+    }
+
+    /// <summary>A tile or cell took the drop, so the preview behind it, which hears it too, leaves it alone.</summary>
+    void TakeDrop()
+    {
+        dropTaken = true;
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => dropTaken = false);
+    }
+
+    void MoveTo(string id, GridCell cell)
+    {
+        if (!Apply(layout.MoveTileTo(pageIndex, id, cell), "No room there: the tiles in the way would not all fit elsewhere.")) return;
         tileId = id;
         RebuildPreview();
+        RefreshPages();
         RefreshTileEditor();
     }
 
@@ -650,7 +700,7 @@ public partial class LayoutPage : ContentPage
 
     void OnPreviewDragOver(object? sender, DragEventArgs e) => Accept(e, DataPackageOperation.Copy);
 
-    /// <summary>Dropped on the page but not on a tile: something from the list goes at the end, and so does a tile.</summary>
+    /// <summary>Dropped on the page but not on a tile or a free cell: something from the list goes on the first free cell.</summary>
     void OnPreviewDrop(object? sender, DropEventArgs e)
     {
         var properties = e.Data.Properties.ToDictionary(p => p.Key, p => p.Value);
@@ -658,7 +708,6 @@ public partial class LayoutPage : ContentPage
         {
             if (dropTaken) return;
             if (properties.TryGetValue(PaletteItem, out var item) && item is string uses) AddFromPalette(uses, at: null);
-            else if (properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile) MoveTo(tile.Id, int.MaxValue);
         });
     }
 
@@ -690,13 +739,32 @@ public partial class LayoutPage : ContentPage
         RefreshTileEditor();
     }
 
-    void OnTileEarlier(object? sender, EventArgs e) => MoveTile(-1);
-    void OnTileLater(object? sender, EventArgs e) => MoveTile(1);
-
-    void MoveTile(int by)
+    /// <summary>Button, Tile, Wide, Tall and Large for the selected tile, its own size lit.</summary>
+    void RefreshSizeButtons(TileDefinition? tile)
     {
-        if (tileId is null || !Apply(layout.MoveTile(pageIndex, tileId, by))) return;
+        SizeButtons.Children.Clear();
+        foreach (var size in TileSize.All)
+        {
+            var current = tile is not null && PageGrid.SizeOf(tile) == size;
+            var button = new Button { Text = size.Name, IsEnabled = tile is not null };
+            if (current) { button.BackgroundColor = Theme.Amber; button.TextColor = Colors.Black; }
+            ToolTipProperties.SetText(button,
+                size == TileSize.Button ? "An icon to press: four fit in a tile's space"
+                : size == TileSize.Tile ? "The usual tile"
+                : size == TileSize.Wide ? "Two tiles across"
+                : size == TileSize.Tall ? "Two tiles high"
+                : "Two tiles across and two high");
+            button.Clicked += (_, _) => Resize(size);
+            SizeButtons.Children.Add(button);
+        }
+    }
+
+    void Resize(TileSize size)
+    {
+        if (tileId is null || Tile is not { } tile || PageGrid.SizeOf(tile) == size) return;
+        if (!Apply(layout.ResizeTile(pageIndex, tileId, size), $"No room for a {size.Name.ToLowerInvariant()} tile here: the others would not all fit.")) return;
         RebuildPreview();
+        RefreshPages();
         RefreshTileEditor();
     }
 }

@@ -99,6 +99,11 @@ public partial class PanelView : ContentView
 
     internal void OnTileDropped(TileDrop drop) => TileDropped?.Invoke(this, drop);
 
+    /// <summary>Something was dropped on a free cell of a page's grid while <see cref="EditMode"/> is on.</summary>
+    public event EventHandler<CellDrop>? CellDropped;
+
+    internal void OnCellDropped(CellDrop drop) => CellDropped?.Invoke(this, drop);
+
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
         PageShown?.Invoke(this, e.CurrentPosition);
@@ -111,3 +116,6 @@ public partial class PanelView : ContentView
 
 /// <summary>What was dropped on <see cref="Target"/>, as the drag's own properties.</summary>
 public sealed record TileDrop(TileState Target, IReadOnlyDictionary<string, object> Properties);
+
+/// <summary>What was dropped on the free cell <see cref="Cell"/>, as the drag's own properties.</summary>
+public sealed record CellDrop(EchoPanel.Core.GridCell Cell, IReadOnlyDictionary<string, object> Properties);
