@@ -78,4 +78,24 @@ public class LayoutEditsTests
         Assert.Equal("fan", layout.Pages[1].Tiles[2].Icon);
         Assert.Equal(Sample.Pages[1].Tiles[3], layout.Pages[1].Tiles[3]);
     }
+
+    [Fact]
+    public void A_tile_dropped_on_another_goes_where_that_one_was()
+    {
+        var layout = new PanelLayout { Pages = [new PageDefinition { Id = "p", Title = "P", Style = PageStyle.Grid }] };
+        layout = layout.AddTile(0, out var a, "x")!.AddTile(0, out var b, "y")!.AddTile(0, out var c, "z")!;
+        string Order(PanelLayout l) => string.Join(",", l.Pages[0].Tiles.Select(t => t.Uses));
+
+        Assert.Equal("x,y,z", Order(layout));
+        Assert.Equal("w,x,y,z", Order(layout.AddTile(0, out _, "w", at: 0)!));
+        Assert.Equal("x,w,y,z", Order(layout.AddTile(0, out _, "w", at: 1)!));
+        Assert.Equal("x,y,z,w", Order(layout.AddTile(0, out _, "w", at: 99)!));
+        Assert.Equal("w,x,y,z", Order(layout.AddTile(0, out _, "w", at: -3)!));
+
+        Assert.Equal("z,x,y", Order(layout.MoveTileTo(0, c, 0)!));
+        Assert.Equal("y,z,x", Order(layout.MoveTileTo(0, a, 2)!));
+        Assert.Equal("y,z,x", Order(layout.MoveTileTo(0, a, 40)!));
+        Assert.Null(layout.MoveTileTo(0, b, 1));
+        Assert.Null(layout.MoveTileTo(0, "nope", 0));
+    }
 }

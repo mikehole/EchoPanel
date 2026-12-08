@@ -29,11 +29,12 @@
     </ContentPage.Resources>
 
     <!-- Which layout is being edited along the top; its pages down the left; the preview, drawn by
-         the same views as the Show at the Show's size, with the selected tile's editor beneath it. -->
-    <Grid x:Name="Root" ColumnDefinitions="210,Auto" RowDefinitions="Auto,*" Padding="20" ColumnSpacing="20" RowSpacing="16">
+         the same views as the Show at the Show's size, with the selected tile's editor beneath it; and
+         down the right, what tiles can show, to drag onto the page. -->
+    <Grid x:Name="Root" ColumnDefinitions="210,Auto,*" RowDefinitions="Auto,*" Padding="20" ColumnSpacing="20" RowSpacing="16">
 
         <!-- The layout being edited -->
-        <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="8">
+        <HorizontalStackLayout Grid.ColumnSpan="3" Spacing="8">
             <Picker x:Name="LayoutPicker" WidthRequest="240" SelectedIndexChanged="OnLayoutPicked" VerticalOptions="Center" />
             <Label x:Name="UsedBy" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" Margin="4,0,16,0" />
             <Button Text="New layout" Clicked="OnNewLayout" VerticalOptions="Center" />
@@ -69,6 +70,9 @@
                  units, which is what the panel lays out in. -->
             <Border WidthRequest="787" HeightRequest="393" StrokeThickness="0">
                 <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <DropGestureRecognizer AllowDrop="True" DragOver="OnPreviewDragOver" Drop="OnPreviewDrop" />
+                </Border.GestureRecognizers>
                 <v:PanelView x:Name="Preview" />
             </Border>
 
@@ -97,5 +101,23 @@
             <Label x:Name="NoTile" Grid.Row="3" Style="{StaticResource Caption}"
                    Text="Click a tile in the preview to choose what it shows." />
         </Grid>
+
+        <!-- What tiles can show: drag one onto the page, or click it to add it at the end; drag a tile
+             from the page back here to take it off. -->
+        <Border Grid.Row="1" Grid.Column="2" WidthRequest="260" HorizontalOptions="Start" VerticalOptions="Fill"
+                StrokeThickness="1" Stroke="#262D35" BackgroundColor="#1A1E23" Padding="12,12,8,12">
+            <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+            <Border.GestureRecognizers>
+                <DropGestureRecognizer AllowDrop="True" DragOver="OnPaletteDragOver" Drop="OnPaletteDrop" />
+            </Border.GestureRecognizers>
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                <Label Text="Tiles" Style="{StaticResource Heading}" />
+                <Label Grid.Row="1" Style="{StaticResource Caption}"
+                       Text="Drag one onto the page, or click it to add it. Drag a tile from the page back here to take it off." />
+                <ScrollView Grid.Row="2" Margin="0,4,0,0">
+                    <VerticalStackLayout x:Name="Palette" Spacing="1" />
+                </ScrollView>
+            </Grid>
+        </Border>
     </Grid>
 </ContentPage>

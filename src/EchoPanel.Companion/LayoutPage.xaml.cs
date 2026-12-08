@@ -2,6 +2,7 @@ using EchoPanel.Core;
 using EchoPanel.Core.Pc;
 using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
+using EchoPanel.UI.Views;
 
 namespace EchoPanel.Companion;
 
@@ -50,6 +51,7 @@ public partial class LayoutPage : ContentPage
         Preview.ReturnHomeAfter = null; // the designer stays on the page being worked on
         Preview.EditMode = true;
         Preview.TileSelected += (_, tile) => SelectTile(tile.Id);
+        Preview.TileDropped += (_, drop) => OnTileDropped(drop);
         Preview.PageShown += (_, index) =>
         {
             if (!rebuilding && index != pageIndex) SelectPage(index, scroll: false);
@@ -65,6 +67,7 @@ public partial class LayoutPage : ContentPage
         RebuildPreview();
         RefreshPages();
         RefreshTileEditor();
+        RefreshPalette();
     }
 
     protected override void OnDisappearing()
@@ -83,6 +86,7 @@ public partial class LayoutPage : ContentPage
         RebuildPreview();
         RefreshPages();
         RefreshTileEditor();
+        RefreshPalette();
     }
 
     /// <summary>A tile as the Show draws it: filled in from its widget or action, with the entity's state where known.</summary>
@@ -527,6 +531,153 @@ public partial class LayoutPage : ContentPage
         RebuildPreview();
         RefreshPages();
         RefreshTileEditor();
+    }
+
+    // ---- Dragging tiles: from the list on the right onto the page, around the page, and back off it
+
+    /// <summary>The drag property a row of the list carries: the id of what a tile made from it uses.</summary>
+    const string PaletteItem = "echopanel.uses";
+
+    /// <summary>A tile took the drop, so the preview behind it, which hears it too, leaves it alone.</summary>
+    bool dropTaken;
+
+    void RefreshPalette()
+    {
+        var catalog = host.Catalog;
+        Palette.Children.Clear();
+        void Group(string title, IEnumerable<(string Id, string Name, string Icon, string Accent)> items)
+        {
+            var list = items.ToList();
+            if (list.Count == 0) return;
+            Palette.Children.Add(new Label
+            {
+                Text = title, FontFamily = "OpenSansSemibold", FontSize = 12, TextColor = Theme.TextSecondary,
+                Margin = new Thickness(2, Palette.Children.Count == 0 ? 0 : 10, 0, 2),
+            });
+            foreach (var item in list) Palette.Children.Add(PaletteRow(item.Id, item.Name, item.Icon, item.Accent));
+        }
+        Group("Home Assistant", catalog.Widgets.Select(w => (w.Id, w.Name, w.Icon, w.Accent))
+            .Concat(catalog.Actions.Select(a => (a.Id, a.Name, a.Icon, a.Accent))));
+        Group("Zoom", catalog.Zoom.Select(ZoomParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
+            .Concat(catalog.Meetings.Select(m => (m.Id, m.Name, MeetingDefinition.Icon, MeetingDefinition.Accent))));
+        Group("PC", catalog.Pc.Select(PcParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
+            .Concat(catalog.Shortcuts.Select(x => (x.Id, x.Name, x.Icon, x.Accent))));
+        if (Palette.Children.Count == 0)
+            Palette.Children.Add(new Label
+            {
+                Text = "Nothing to add yet: make a widget, or switch parts of Zoom or the PC on, in Actions and widgets.",
+                FontSize = 13, TextColor = Theme.TextMuted,
+            });
+    }
+
+    View PaletteRow(string id, string name, string icon, string accent)
+    {
+        var row = new Border
+        {
+            StrokeThickness = 0,
+            Padding = new Thickness(6, 6),
+            BackgroundColor = Colors.Transparent,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = Mdi.Glyph(icon), FontFamily = Mdi.FontFamily, FontSize = 20, TextColor = Theme.Accent(accent),
+                        VerticalOptions = LayoutOptions.Center, WidthRequest = 24, HorizontalTextAlignment = TextAlignment.Center,
+                    },
+                    new Label { Text = name, FontSize = 14, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation },
+                },
+            },
+        };
+        ToolTipProperties.SetText(row, "Drag onto the page, or click to add");
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) => AddFromPalette(id, at: null);
+        var drag = new DragGestureRecognizer();
+        drag.DragStarting += (_, e) =>
+        {
+            e.Data.Properties[PaletteItem] = id;
+            e.Data.Text = name;
+        };
+        var hover = new PointerGestureRecognizer();
+        hover.PointerEntered += (_, _) => row.BackgroundColor = Color.FromArgb("#262D35");
+        hover.PointerExited += (_, _) => row.BackgroundColor = Colors.Transparent;
+        row.GestureRecognizers.Add(tap);
+        row.GestureRecognizers.Add(drag);
+        row.GestureRecognizers.Add(hover);
+        return row;
+    }
+
+    /// <summary>A tile made from <paramref name="uses"/>, at place <paramref name="at"/> on the page or at the end.</summary>
+    void AddFromPalette(string uses, int? at)
+    {
+        var refusal = $"This page is full: a {Page.Style.ToString().ToLowerInvariant()} page shows {LayoutRules.Capacity(Page.Style)} tiles.";
+        if (!Apply(layout.AddTile(pageIndex, out var id, uses: uses, label: host.Catalog.NameOf(uses) ?? "Tile", at: at), refusal)) return;
+        tileId = id;
+        RebuildPreview();
+        RefreshPages();
+        RefreshTileEditor();
+    }
+
+    /// <summary>
+    /// Dropped on a tile. The change waits for the drag to finish: replacing the preview's pages while
+    /// the drag is still going on leaves its carousel between two pages.
+    /// </summary>
+    void OnTileDropped(TileDrop drop)
+    {
+        dropTaken = true;
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), () => dropTaken = false);
+        Dispatcher.Dispatch(() =>
+        {
+            var index = Page.Tiles.ToList().FindIndex(t => t.Id == drop.Target.Id);
+            if (index < 0) return;
+            if (drop.Properties.TryGetValue(PaletteItem, out var item) && item is string uses) AddFromPalette(uses, index);
+            else if (drop.Properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile) MoveTo(tile.Id, index);
+        });
+    }
+
+    void MoveTo(string id, int index)
+    {
+        if (!Apply(layout.MoveTileTo(pageIndex, id, index))) return;
+        tileId = id;
+        RebuildPreview();
+        RefreshTileEditor();
+    }
+
+    static void Accept(DragEventArgs e, DataPackageOperation operation) => e.AcceptedOperation = operation;
+
+    void OnPreviewDragOver(object? sender, DragEventArgs e) => Accept(e, DataPackageOperation.Copy);
+
+    /// <summary>Dropped on the page but not on a tile: something from the list goes at the end, and so does a tile.</summary>
+    void OnPreviewDrop(object? sender, DropEventArgs e)
+    {
+        var properties = e.Data.Properties.ToDictionary(p => p.Key, p => p.Value);
+        Dispatcher.Dispatch(() =>
+        {
+            if (dropTaken) return;
+            if (properties.TryGetValue(PaletteItem, out var item) && item is string uses) AddFromPalette(uses, at: null);
+            else if (properties.TryGetValue(TileView.DraggedTile, out var dragged) && dragged is TileState tile) MoveTo(tile.Id, int.MaxValue);
+        });
+    }
+
+    void OnPaletteDragOver(object? sender, DragEventArgs e) =>
+        Accept(e, e.Data.Properties.ContainsKey(TileView.DraggedTile) ? DataPackageOperation.Copy : DataPackageOperation.None);
+
+    /// <summary>A tile dragged off the page onto the list is taken off the page; what it showed stays in the list.</summary>
+    void OnPaletteDrop(object? sender, DropEventArgs e)
+    {
+        if (!e.Data.Properties.TryGetValue(TileView.DraggedTile, out var dragged) || dragged is not TileState tile) return;
+        Dispatcher.Dispatch(() =>
+        {
+            if (Page.Tiles.All(t => t.Id != tile.Id)) return;
+            Apply(layout.DeleteTile(pageIndex, tile.Id));
+            if (tileId == tile.Id) tileId = null;
+            RebuildPreview();
+            RefreshPages();
+            RefreshTileEditor();
+        });
     }
 
     void OnDeleteTile(object? sender, EventArgs e)

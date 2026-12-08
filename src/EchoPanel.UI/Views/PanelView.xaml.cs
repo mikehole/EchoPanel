@@ -50,11 +50,14 @@ public partial class PanelView : ContentView
         // the move is repeated a few times rather than once.
         // An animated move can stop part-way too, leaving two pages half in view; once the slide has had
         // time to finish it is snapped into place, unless a swipe or another move has gone elsewhere since.
-        var again = animate ? (int[])[450, 900] : [120, 350, 700];
+        // An unanimated move is a rebuild, not a swipe, and is made again wherever the carousel says it
+        // is: replaced in the middle of a drag and drop, it drifts toward the first page and reports the
+        // page it drifted to.
+        var again = animate ? (int[])[450, 900] : [120, 350, 700, 1200];
         foreach (var ms in again)
             Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ms), () =>
             {
-                if (ReferenceEquals(Pages, pages) && Carousel.Position == index && latest == index) Snap();
+                if (ReferenceEquals(Pages, pages) && latest == index && (!animate || Carousel.Position == index)) Snap();
             });
         latest = index;
 
@@ -88,6 +91,14 @@ public partial class PanelView : ContentView
 
     internal void OnTileHeld(TileState tile) => TileHeld?.Invoke(this, tile);
 
+    /// <summary>
+    /// Something was dropped on a tile while <see cref="EditMode"/> is on: another tile dragged there
+    /// (<see cref="TileView.DraggedTile"/> in the properties) or something from outside the panel.
+    /// </summary>
+    public event EventHandler<TileDrop>? TileDropped;
+
+    internal void OnTileDropped(TileDrop drop) => TileDropped?.Invoke(this, drop);
+
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
         PageShown?.Invoke(this, e.CurrentPosition);
@@ -97,3 +108,6 @@ public partial class PanelView : ContentView
         returnHome.Start();
     }
 }
+
+/// <summary>What was dropped on <see cref="Target"/>, as the drag's own properties.</summary>
+public sealed record TileDrop(TileState Target, IReadOnlyDictionary<string, object> Properties);

@@ -4,7 +4,46 @@ namespace EchoPanel.UI.Views;
 
 public partial class TileView : ContentView
 {
-    public TileView() => InitializeComponent();
+    /// <summary>The drag property a tile carries when it is dragged in the designer: its <see cref="TileState"/>.</summary>
+    public const string DraggedTile = "echopanel.tile";
+
+    public TileView()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => AllowDragging();
+    }
+
+    bool draggable;
+
+    /// <summary>
+    /// In the designer a tile can be dragged to another place, and things can be dropped on it. Only
+    /// there: on the Show a long press is a hold, and must stay one.
+    /// </summary>
+    void AllowDragging()
+    {
+        if (draggable || FindPanel() is not { EditMode: true }) return;
+        draggable = true;
+        var drag = new DragGestureRecognizer();
+        drag.DragStarting += (_, e) =>
+        {
+            if (BindingContext is not TileState tile) { e.Cancel = true; return; }
+            e.Data.Properties[DraggedTile] = tile;
+            e.Data.Text = tile.Label;
+        };
+        var drop = new DropGestureRecognizer { AllowDrop = true };
+        drop.DragOver += (_, e) => { e.AcceptedOperation = DataPackageOperation.Copy; Card.Scale = 0.93; };
+        drop.DragLeave += (_, _) => Card.Scale = 1;
+        drop.Drop += (_, e) =>
+        {
+            Card.Scale = 1;
+            if (BindingContext is not TileState target) return;
+            var properties = e.Data.Properties.ToDictionary(p => p.Key, p => p.Value);
+            if (properties.TryGetValue(DraggedTile, out var dragged) && ReferenceEquals(dragged, target)) return;
+            FindPanel()?.OnTileDropped(new TileDrop(target, properties));
+        };
+        Card.GestureRecognizers.Add(drag);
+        Card.GestureRecognizers.Add(drop);
+    }
 
     /// <summary>How long a press lasts before it is a hold rather than a tap.</summary>
     static readonly TimeSpan HoldTime = TimeSpan.FromMilliseconds(450);

@@ -42,12 +42,15 @@ public static class LayoutEdits
         return layout with { Pages = layout.Pages.SetAt(index, page) };
     }
 
-    /// <summary>A new tile at the end of the page, using <paramref name="uses"/>; null when the page is full.</summary>
-    public static PanelLayout? AddTile(this PanelLayout layout, int pageIndex, out string tileId, string? uses = null, string label = "New tile")
+    /// <summary>
+    /// A new tile using <paramref name="uses"/>, at <paramref name="at"/> on the page (the tile there and
+    /// those after it move along) or at the end; null when the page is full.
+    /// </summary>
+    public static PanelLayout? AddTile(this PanelLayout layout, int pageIndex, out string tileId, string? uses = null, string label = "New tile", int? at = null)
     {
         tileId = LayoutRules.NewId("tile", layout.Ids());
         var tile = new TileDefinition { Id = tileId, Label = label, Icon = "gesture-tap", Uses = uses };
-        return layout.UpdatePage(pageIndex, p => p with { Tiles = p.Tiles.Insert(p.Tiles.Count, tile) });
+        return layout.UpdatePage(pageIndex, p => p with { Tiles = p.Tiles.Insert(Math.Clamp(at ?? p.Tiles.Count, 0, p.Tiles.Count), tile) });
     }
 
     public static PanelLayout DeleteTile(this PanelLayout layout, int pageIndex, string tileId) =>
@@ -61,6 +64,14 @@ public static class LayoutEdits
         var to = from + by;
         if (from < 0 || to < 0 || to >= tiles.Count || by == 0) return null;
         return layout.UpdatePage(pageIndex, p => p with { Tiles = tiles.Move(from, to) });
+    }
+
+    /// <summary>Moves a tile to place <paramref name="to"/> on its page, as dropping it on the tile there does; null when it wouldn't move.</summary>
+    public static PanelLayout? MoveTileTo(this PanelLayout layout, int pageIndex, string tileId, int to)
+    {
+        var from = layout.Pages[pageIndex].Tiles.IndexOf(tileId);
+        if (from < 0) return null;
+        return layout.MoveTile(pageIndex, tileId, Math.Clamp(to, 0, layout.Pages[pageIndex].Tiles.Count - 1) - from);
     }
 
     public static PanelLayout UpdateTile(this PanelLayout layout, int pageIndex, string tileId, Func<TileDefinition, TileDefinition> change) =>
