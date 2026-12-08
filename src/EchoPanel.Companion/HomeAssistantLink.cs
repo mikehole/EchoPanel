@@ -51,7 +51,19 @@ public sealed class HomeAssistantLink
     public State Status { get; private set; } = State.NotSet;
     public string? Problem { get; private set; }
     public HaConfig? Config { get; private set; }
-    public int? Entities { get; private set; }
+    public int? Entities => States.Count == 0 && Status != State.Connected ? null : States.Count;
+
+    /// <summary>Every entity as last read, sorted by name; empty until connected.</summary>
+    public IReadOnlyList<HaEntity> States { get; private set; } = [];
+
+    /// <summary>Each domain's services as last read; empty until connected.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Services { get; private set; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    public HaEntity? Entity(string? entityId) => entityId is null ? null : States.FirstOrDefault(e => e.EntityId == entityId);
+
+    /// <summary>The services of an entity's domain: for light.kitchen, light's.</summary>
+    public IReadOnlyList<string> ServicesFor(string? entityId) =>
+        entityId is not null && Services.TryGetValue(entityId.Split('.')[0], out var names) ? names : [];
     public Uri? Address => saved.Address;
     public bool HasSignIn => saved.RefreshToken is not null || saved.LongLivedToken is not null;
     public bool SigningIn => signIn is not null;
@@ -154,7 +166,8 @@ public sealed class HomeAssistantLink
             var api = new HaApi(http, address);
             var token = await Access(api);
             Config = await api.GetConfig(token);
-            Entities = await api.CountEntities(token);
+            States = (await api.GetStates(token)).OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            Services = await api.GetServices(token);
             Status = State.Connected;
             Problem = null;
         }
@@ -173,7 +186,8 @@ public sealed class HomeAssistantLink
         Status = State.NotSet;
         Problem = null;
         Config = null;
-        Entities = null;
+        States = [];
+        Services = new Dictionary<string, IReadOnlyList<string>>();
         Raise();
     }
 

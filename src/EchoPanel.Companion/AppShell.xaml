@@ -7,7 +7,7 @@
     xmlns:local="clr-namespace:EchoPanel.Companion"
     Title="EchoPanel Companion"
     FlyoutBehavior="Locked"
-    FlyoutWidth="188"
+    FlyoutWidth="236"
     FlyoutBackgroundColor="#101418">
 
     <!-- One screen per job, chosen from the bar down the left. -->
@@ -47,6 +47,13 @@
             <FontImageSource FontFamily="MDI" Glyph="{ui:Icon home-assistant}" Color="{x:Static ui:Theme.Text}" Size="20" />
         </FlyoutItem.Icon>
         <ShellContent ContentTemplate="{DataTemplate local:HomeAssistantPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Actions and widgets" Route="actions">
+        <FlyoutItem.Icon>
+            <FontImageSource FontFamily="MDI" Glyph="{ui:Icon widgets-outline}" Color="{x:Static ui:Theme.Text}" Size="20" />
+        </FlyoutItem.Icon>
+        <ShellContent ContentTemplate="{DataTemplate local:ActionsPage}" />
     </FlyoutItem>
 
 </Shell>

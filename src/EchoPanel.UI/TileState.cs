@@ -62,7 +62,10 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
 
     public Color Outline => IsSelected ? Theme.Text : Colors.Transparent;
 
-    public string State => Kind == TileKind.Sensor || IsOn ? Definition.OnText ?? "On" : Definition.OffText ?? "Off";
+    /// <summary>A sensor with no reading yet shows a dash rather than claiming to be on.</summary>
+    public string State => Kind == TileKind.Sensor ? Definition.OnText ?? "—"
+        : IsOn ? Definition.OnText ?? (Kind == TileKind.Action ? "Running" : "On")
+        : Definition.OffText ?? (Kind == TileKind.Action ? "Tap to run" : "Off");
     public Color Background => IsOn ? Theme.Tint(Accent) : Theme.TileOff;
     public Color IconColor => IsOn || Kind == TileKind.Sensor ? Accent : Theme.TextMuted;
     public Color StateColor => IsOn ? Theme.Soft(Accent) : Theme.TextMuted;

@@ -14,21 +14,6 @@ public partial class LayoutPage : ContentPage
 {
     static readonly string[] StyleNames = ["Home: clock and 6 tiles", "Grid: title and 8 tiles"];
     static readonly PageStyle[] Styles = [PageStyle.Home, PageStyle.Grid];
-    static readonly string[] KindNames = ["Toggle: on or off", "Action: runs something", "Sensor: shows a reading"];
-    static readonly TileKind[] Kinds = [TileKind.Toggle, TileKind.Action, TileKind.Sensor];
-
-    /// <summary>Shown in the icon picker before anything is typed.</summary>
-    static readonly string[] CommonIcons =
-    [
-        "lightbulb", "lightbulb-group", "lamp", "floor-lamp", "ceiling-light", "led-strip-variant", "desk-lamp", "string-lights",
-        "television", "speaker", "music", "play-pause", "skip-next", "volume-high", "cast", "remote-tv",
-        "thermometer", "radiator", "fan", "air-conditioner", "water-percent", "snowflake", "fire", "weather-partly-cloudy",
-        "lock", "door", "garage", "cctv", "bell", "shield-home", "motion-sensor", "window-shutter",
-        "power", "power-plug", "monitor", "laptop", "desktop-tower", "gamepad-variant", "printer", "console",
-        "home", "sofa", "bed", "silverware-fork-knife", "washing-machine", "robot-vacuum", "fridge", "coffee",
-        "weather-night", "white-balance-sunny", "movie-open", "book-open-variant", "car", "flower", "dog", "gesture-tap",
-    ];
-
     /// <summary>The layout to open when the page next appears, set by Home.</summary>
     public static string? Requested { get; set; }
 
@@ -54,7 +39,6 @@ public partial class LayoutPage : ContentPage
         saveTimer.Tick += (_, _) => Save();
 
         PageStylePicker.ItemsSource = StyleNames;
-        TileKindPicker.ItemsSource = KindNames;
 
         Preview.ReturnHomeAfter = null; // the designer stays on the page being worked on
         Preview.EditMode = true;
@@ -68,11 +52,45 @@ public partial class LayoutPage : ContentPage
         layout = host.Layouts.Default.Layout;
         Status.Text = host.LinkProblem ?? host.LoadMessage;
         host.PanelsChanged += (_, _) => RefreshLayoutBar();
+        host.CatalogSaved += (_, _) => OnCatalogSaved();
+        host.HomeAssistant.Changed += (_, _) => RefreshPreviewTiles();
         RefreshLayoutBar();
         RebuildPreview();
         RefreshPages();
         RefreshTileEditor();
-        ShowIcons("");
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        Flush();
+    }
+
+    /// <summary>A widget or action changed: redraw what uses it, and pick up tiles taken off with a deleted one.</summary>
+    void OnCatalogSaved()
+    {
+        layout = host.Layouts.For(layoutId).Layout;
+        pageIndex = Math.Min(pageIndex, layout.Pages.Count - 1);
+        if (Tile is null) tileId = null;
+        RebuildPreview();
+        RefreshPages();
+        RefreshTileEditor();
+    }
+
+    /// <summary>A tile as the Show draws it: filled in from its widget or action, with the entity's state where known.</summary>
+    TileDefinition Drawn(TileDefinition tile) =>
+        host.Catalog.Resolve(tile, StateText) ?? tile with { Label = "Missing", Icon = "help-circle-outline", Kind = TileKind.Sensor, OnText = null };
+
+    string? StateText(string entityId) => host.HomeAssistant.Entity(entityId)?.StateText;
+
+    /// <summary>Entity states came in: the preview's readings follow without a rebuild.</summary>
+    void RefreshPreviewTiles()
+    {
+        if (Preview.Pages is not { } pages) return;
+        for (var i = 0; i < pages.Count && i < layout.Pages.Count; i++)
+            foreach (var state in pages[i].Tiles)
+                if (layout.Pages[i].Tiles.FirstOrDefault(t => t.Id == state.Id) is { } tile)
+                    state.Definition = Drawn(tile);
     }
 
     protected override void OnAppearing()
@@ -232,7 +250,10 @@ public partial class LayoutPage : ContentPage
     void RebuildPreview()
     {
         rebuilding = true;
-        Preview.Pages = PageState.From(layout, LitTiles());
+        Preview.Pages = PageState.From(layout with
+        {
+            Pages = layout.Pages.Select(p => p with { Tiles = p.Tiles.Select(Drawn).ToList() }).ToList(),
+        }, LitTiles());
         Preview.ShowPage(pageIndex, animate: false);
         if (PreviewTile is { } tile) tile.IsSelected = true;
         // The carousel settles after the call returns; until then its position reports aren't swipes.
@@ -382,6 +403,12 @@ public partial class LayoutPage : ContentPage
         RefreshTileEditor();
     }
 
+    /// <summary>The widgets and actions a tile can show, in the order the picker lists them.</summary>
+    List<(string Id, string Text)> Choices() =>
+        host.Catalog.Widgets.Select(w => (w.Id, $"{w.Name} · widget"))
+            .Concat(host.Catalog.Actions.Select(a => (a.Id, $"{a.Name} · action")))
+            .ToList();
+
     void RefreshTileEditor()
     {
         var tile = Tile;
@@ -393,82 +420,74 @@ public partial class LayoutPage : ContentPage
         DeleteTileButton.IsEnabled = tile is not null;
         if (tile is null) return;
 
+        var choices = Choices();
         populating = true;
-        TileLabel.Text = tile.Label;
-        TileKindPicker.SelectedIndex = Array.IndexOf(Kinds, tile.Kind);
-        TileOnText.Text = tile.OnText ?? "";
-        TileOffText.Text = tile.OffText ?? "";
+        TileUsesPicker.ItemsSource = choices.Select(c => c.Text).ToList();
+        TileUsesPicker.SelectedIndex = choices.FindIndex(c => c.Id == tile.Uses);
         populating = false;
-        RefreshKindFields(tile.Kind);
-        RefreshSwatches(tile.Accent);
-        IconCaption.Text = $"Icon: {tile.Icon}";
+        TileUsesDetail.Text = Describe(tile.Uses);
     }
 
-    void RefreshKindFields(TileKind kind)
+    /// <summary>What a widget or action is linked to, in a line.</summary>
+    string Describe(string? id)
     {
-        // A sensor shows its reading all the time; there is no off line to write.
-        OnTextCaption.Text = kind == TileKind.Sensor ? "Reading" : "On text";
-        TileOnText.Placeholder = kind == TileKind.Sensor ? "e.g. 21°" : "On";
-        OffTextField.IsVisible = kind != TileKind.Sensor;
-    }
-
-    void RefreshSwatches(string selected)
-    {
-        AccentSwatches.Children.Clear();
-        foreach (var name in Accents.All)
+        var catalog = host.Catalog;
+        if (catalog.FindWidget(id) is { } widget)
         {
-            var swatch = new Border
+            var shows = widget.EntityId is { } entity ? $"shows {host.HomeAssistant.Entity(entity)?.Name ?? entity}" : "not linked to Home Assistant yet";
+            var tap = widget.Tap switch
             {
-                WidthRequest = 30, HeightRequest = 30,
-                BackgroundColor = Theme.Accent(name),
-                Stroke = name == selected ? Theme.Text : Colors.Transparent,
-                StrokeThickness = 3,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                WidgetTap.Toggle => " · tap toggles it",
+                WidgetTap.RunAction => $" · tap runs {catalog.NameOf(widget.ActionId)}",
+                _ => "",
             };
-            ToolTipProperties.SetText(swatch, name);
-            var tap = new TapGestureRecognizer();
-            tap.Tapped += (_, _) => EditTile(t => t with { Accent = name }, then: () => RefreshSwatches(name));
-            swatch.GestureRecognizers.Add(tap);
-            AccentSwatches.Children.Add(swatch);
+            return $"Widget · {shows}{tap}";
         }
+        if (catalog.FindAction(id) is { } action)
+            return action.Service is { } service && action.EntityId is { } target
+                ? $"Action · runs {service} on {host.HomeAssistant.Entity(target)?.Name ?? target}"
+                : "Action · not linked to Home Assistant yet";
+        return "Shows nothing that exists any more: choose a widget or action, or delete the tile.";
     }
 
-    /// <summary>An edit to the selected tile that leaves the layout's shape alone, so the preview updates in place.</summary>
-    void EditTile(Func<TileDefinition, TileDefinition> change, Action? then = null, bool soon = false)
+    void OnTileUsesChanged(object? sender, EventArgs e)
     {
-        if (populating || tileId is null) return;
-        if (!Apply(layout.UpdateTile(pageIndex, tileId, change), soon: soon)) return;
-        if (PreviewTile is { } preview) preview.Definition = Tile!;
-        then?.Invoke();
+        if (populating || tileId is null || TileUsesPicker.SelectedIndex < 0) return;
+        var (id, _) = Choices()[TileUsesPicker.SelectedIndex];
+        var name = host.Catalog.NameOf(id) ?? "Tile";
+        if (!Apply(layout.UpdateTile(pageIndex, tileId, t => t with { Uses = id, Label = name }))) return;
+        if (PreviewTile is { } preview) preview.Definition = Drawn(Tile!);
+        TileUsesDetail.Text = Describe(id);
     }
 
-    void OnTileLabelChanged(object? sender, TextChangedEventArgs e) =>
-        EditTile(t => t with { Label = e.NewTextValue ?? "" }, soon: true);
-
-    void OnTileOnTextChanged(object? sender, TextChangedEventArgs e) =>
-        EditTile(t => t with { OnText = NullIfBlank(e.NewTextValue) }, soon: true);
-
-    void OnTileOffTextChanged(object? sender, TextChangedEventArgs e) =>
-        EditTile(t => t with { OffText = NullIfBlank(e.NewTextValue) }, soon: true);
-
-    void OnTileKindChanged(object? sender, EventArgs e)
+    async void OnEditUses(object? sender, EventArgs e)
     {
-        if (TileKindPicker.SelectedIndex < 0) return;
-        var kind = Kinds[TileKindPicker.SelectedIndex];
-        EditTile(t => t with { Kind = kind }, then: () => RefreshKindFields(kind));
+        if (Tile?.Uses is not { } id || !host.Catalog.Contains(id)) return;
+        ActionsPage.Requested = id;
+        await Shell.Current.GoToAsync("//actions");
     }
 
-    static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
-
-    void OnAddTile(object? sender, EventArgs e)
+    /// <summary>Adds a tile showing one of the catalog's widgets or actions; with none defined there is nothing to add.</summary>
+    async void OnAddTile(object? sender, EventArgs e)
     {
+        var choices = Choices();
+        if (choices.Count == 0)
+        {
+            if (await DisplayAlertAsync("Nothing to add yet",
+                    "A tile shows a widget or runs an action. Make one in Actions and widgets first.", "Go there", "Cancel"))
+                await Shell.Current.GoToAsync("//actions");
+            return;
+        }
+        var picked = await DisplayActionSheetAsync("Add a tile that shows", "Cancel", null, choices.Select(c => c.Text).ToArray());
+        var choice = choices.FirstOrDefault(c => c.Text == picked);
+        if (choice.Id is null) return;
+
         var refusal = $"This page is full: a {Page.Style.ToString().ToLowerInvariant()} page shows {LayoutRules.Capacity(Page.Style)} tiles.";
-        if (!Apply(layout.AddTile(pageIndex, out var id), refusal)) return;
+        if (!Apply(layout.AddTile(pageIndex, out var id, uses: choice.Id, label: host.Catalog.NameOf(choice.Id) ?? "Tile"), refusal)) return;
         tileId = id;
         RebuildPreview();
         RefreshPages();
         RefreshTileEditor();
-        TileLabel.Focus();
     }
 
     void OnDeleteTile(object? sender, EventArgs e)
@@ -489,35 +508,5 @@ public partial class LayoutPage : ContentPage
         if (tileId is null || !Apply(layout.MoveTile(pageIndex, tileId, by))) return;
         RebuildPreview();
         RefreshTileEditor();
-    }
-
-    // ---- Icons
-
-    void OnIconSearchChanged(object? sender, TextChangedEventArgs e) => ShowIcons(e.NewTextValue ?? "");
-
-    void ShowIcons(string query)
-    {
-        var words = query.Trim().ToLowerInvariant().Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries);
-        IReadOnlyList<string> found = words.Length == 0
-            ? CommonIcons
-            : Mdi.Names
-                .Where(n => words.All(n.Contains))
-                .OrderBy(n => n.StartsWith(words[0], StringComparison.Ordinal) ? 0 : 1)
-                .ThenBy(n => n.Length)
-                .Take(160)
-                .ToList();
-        populating = true;
-        IconResults.SelectedItem = null;
-        IconResults.ItemsSource = found;
-        populating = false;
-    }
-
-    void OnIconPicked(object? sender, SelectionChangedEventArgs e)
-    {
-        if (populating || e.CurrentSelection.FirstOrDefault() is not string icon) return;
-        EditTile(t => t with { Icon = icon }, then: () => IconCaption.Text = $"Icon: {icon}");
-        populating = true;
-        IconResults.SelectedItem = null;
-        populating = false;
     }
 }

@@ -85,50 +85,17 @@
 
             <Label x:Name="Status" Grid.Row="2" Style="{StaticResource Caption}" />
 
-            <!-- The selected tile -->
-            <Grid x:Name="TileEditor" Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="20" IsVisible="False">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="Label" Style="{StaticResource Caption}" />
-                    <Entry x:Name="TileLabel" TextChanged="OnTileLabelChanged" />
-                    <Label Text="Kind" Style="{StaticResource Caption}" />
-                    <Picker x:Name="TileKindPicker" SelectedIndexChanged="OnTileKindChanged" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <VerticalStackLayout Spacing="6">
-                            <Label x:Name="OnTextCaption" Text="On text" Style="{StaticResource Caption}" />
-                            <Entry x:Name="TileOnText" Placeholder="On" TextChanged="OnTileOnTextChanged" />
-                        </VerticalStackLayout>
-                        <VerticalStackLayout x:Name="OffTextField" Grid.Column="1" Spacing="6">
-                            <Label Text="Off text" Style="{StaticResource Caption}" />
-                            <Entry x:Name="TileOffText" Placeholder="Off" TextChanged="OnTileOffTextChanged" />
-                        </VerticalStackLayout>
-                    </Grid>
-                    <Label Text="Colour" Style="{StaticResource Caption}" />
-                    <HorizontalStackLayout x:Name="AccentSwatches" Spacing="8" />
-                </VerticalStackLayout>
-
-                <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="6">
-                    <Label x:Name="IconCaption" Text="Icon" Style="{StaticResource Caption}" />
-                    <Entry x:Name="IconSearch" Grid.Row="1" Placeholder="Search icons" TextChanged="OnIconSearchChanged" />
-                    <CollectionView x:Name="IconResults" Grid.Row="2" SelectionMode="Single"
-                                    SelectionChanged="OnIconPicked">
-                        <CollectionView.ItemsLayout>
-                            <GridItemsLayout Orientation="Vertical" Span="8" />
-                        </CollectionView.ItemsLayout>
-                        <CollectionView.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Grid HeightRequest="42" ToolTipProperties.Text="{Binding .}">
-                                    <Label Text="{Binding ., Converter={x:Static ui:MdiGlyphConverter.Instance}}"
-                                           FontFamily="MDI" FontSize="26" TextColor="{x:Static ui:Theme.Text}"
-                                           HorizontalOptions="Center" VerticalOptions="Center" />
-                                </Grid>
-                            </DataTemplate>
-                        </CollectionView.ItemTemplate>
-                    </CollectionView>
-                </Grid>
-            </Grid>
+            <!-- The selected tile: which widget or action it shows. What that looks like and does is
+                 set in Actions and widgets, for every tile that uses it. -->
+            <VerticalStackLayout x:Name="TileEditor" Grid.Row="3" Spacing="6" IsVisible="False" MaximumWidthRequest="420" HorizontalOptions="Start">
+                <Label Text="Shows" Style="{StaticResource Caption}" />
+                <Picker x:Name="TileUsesPicker" SelectedIndexChanged="OnTileUsesChanged" WidthRequest="420" />
+                <Label x:Name="TileUsesDetail" Style="{StaticResource Caption}" FontSize="13" />
+                <Button Text="Edit in Actions and widgets" Clicked="OnEditUses" HorizontalOptions="Start" Margin="0,6,0,0" />
+            </VerticalStackLayout>
 
             <Label x:Name="NoTile" Grid.Row="3" Style="{StaticResource Caption}"
-                   Text="Click a tile in the preview to edit it." />
+                   Text="Click a tile in the preview to choose what it shows." />
         </Grid>
     </Grid>
 </ContentPage>

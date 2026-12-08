@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
+             xmlns:v="clr-namespace:EchoPanel.UI.Views;assembly=EchoPanel.UI"
+             xmlns:ha="clr-namespace:EchoPanel.Core.HomeAssistant;assembly=EchoPanel.Core"
+             x:Class="EchoPanel.Companion.ActionsPage"
+             Title="Actions and widgets"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="#16191D">
+
+    <ContentPage.Resources>
+        <Style x:Key="Heading" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+        </Style>
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.TextSecondary}" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="MinimumHeightRequest" Value="32" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BackgroundColor" Value="#262D35" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+            <Setter Property="HorizontalOptions" Value="Start" />
+        </Style>
+        <Style TargetType="Entry">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+            <Setter Property="PlaceholderColor" Value="{x:Static ui:Theme.TextMuted}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- The widgets and actions tiles are made from, down the left; the one picked, on the right.
+         The layout designer adds only what is defined here. -->
+    <Grid ColumnDefinitions="290,*" Padding="20" ColumnSpacing="24">
+
+        <Grid RowDefinitions="Auto,*" RowSpacing="12">
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="+ Widget" Clicked="OnAddWidget" />
+                <Button Text="+ Action" Clicked="OnAddAction" />
+            </HorizontalStackLayout>
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout x:Name="List" Spacing="4" />
+            </ScrollView>
+        </Grid>
+
+        <Label x:Name="Nothing" Grid.Column="1" Style="{StaticResource Caption}" FontSize="14" MaximumWidthRequest="520"
+               HorizontalOptions="Start" VerticalOptions="Start" Margin="0,6,0,0"
+               Text="Nothing here yet. A widget shows one thing in Home Assistant, such as a light or a temperature, and can do something when tapped. An action does one thing, such as running a scene. Make one, then add it to a layout as a tile." />
+
+        <ScrollView x:Name="EditorScroll" Grid.Column="1" IsVisible="False">
+            <Grid ColumnDefinitions="*,200" ColumnSpacing="28" Padding="0,0,12,20">
+                <VerticalStackLayout Spacing="8">
+                    <Label x:Name="KindLine" Style="{StaticResource Caption}" />
+                    <Label Text="Name" Style="{StaticResource Caption}" />
+                    <Entry x:Name="NameEntry" TextChanged="OnNameChanged" MaxLength="40" />
+
+                    <!-- Home Assistant: the entity, and for an action the service -->
+                    <Label x:Name="EntityCaption" Text="Shows" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                    <Label x:Name="EntityLine" FontSize="14" TextColor="{x:Static ui:Theme.Text}" />
+                    <VerticalStackLayout x:Name="NotConnected" Spacing="6" IsVisible="False">
+                        <Label Style="{StaticResource Caption}" FontSize="13"
+                               Text="Connect the companion to Home Assistant to choose an entity." />
+                        <Button Text="Go to Home Assistant" Clicked="OnGoToHomeAssistant" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="EntityChooser" Spacing="6">
+                        <Entry x:Name="EntitySearch" TextChanged="OnEntitySearchChanged" />
+                        <CollectionView x:Name="EntityResults" HeightRequest="200" SelectionMode="Single"
+                                        SelectionChanged="OnEntityPicked">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="ha:HaEntity">
+                                    <Grid ColumnDefinitions="*,Auto" Padding="8,5" ColumnSpacing="12">
+                                        <VerticalStackLayout>
+                                            <Label Text="{Binding Name}" FontSize="13" TextColor="{x:Static ui:Theme.Text}" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding EntityId}" FontSize="11" TextColor="{x:Static ui:Theme.TextMuted}" LineBreakMode="TailTruncation" />
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding StateText}" FontSize="12" TextColor="{x:Static ui:Theme.TextSecondary}"
+                                               VerticalOptions="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout x:Name="ServiceField" Spacing="6">
+                        <Label Text="Service" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                        <Picker x:Name="ServicePicker" SelectedIndexChanged="OnServicePicked" WidthRequest="320" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+
+                    <!-- A widget's tap -->
+                    <VerticalStackLayout x:Name="TapField" Spacing="6">
+                        <Label Text="When tapped" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Button x:Name="TapNothing" Text="Nothing" Clicked="OnTapNothing" />
+                            <Button x:Name="TapToggle" Text="Toggle it" Clicked="OnTapToggle" />
+                            <Button x:Name="TapAction" Text="Run an action" Clicked="OnTapAction" />
+                        </HorizontalStackLayout>
+                        <Label x:Name="TapNote" Style="{StaticResource Caption}" IsVisible="False" />
+                        <Picker x:Name="TapActionPicker" SelectedIndexChanged="OnTapActionPicked" WidthRequest="320"
+                                HorizontalOptions="Start" IsVisible="False" />
+                    </VerticalStackLayout>
+
+                    <!-- Looks -->
+                    <Label Text="Colour" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                    <HorizontalStackLayout x:Name="AccentSwatches" Spacing="8" />
+                    <Label x:Name="IconCaption" Text="Icon" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                    <Entry x:Name="IconSearch" Placeholder="Search icons" TextChanged="OnIconSearchChanged" />
+                    <CollectionView x:Name="IconResults" HeightRequest="190" SelectionMode="Single" SelectionChanged="OnIconPicked">
+                        <CollectionView.ItemsLayout>
+                            <GridItemsLayout Orientation="Vertical" Span="10" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Grid HeightRequest="42" ToolTipProperties.Text="{Binding .}">
+                                    <Label Text="{Binding ., Converter={x:Static ui:MdiGlyphConverter.Instance}}"
+                                           FontFamily="MDI" FontSize="26" TextColor="{x:Static ui:Theme.Text}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Label x:Name="UsedOn" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                    <Button x:Name="DeleteButton" Text="Delete" Clicked="OnDelete" />
+                    <Label x:Name="Status" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+
+                <!-- The tile as a Show draws it, a grid page's tile at its size -->
+                <VerticalStackLayout Grid.Column="1" Spacing="8">
+                    <Label Text="On the Show" Style="{StaticResource Caption}" />
+                    <v:TileView x:Name="PreviewTile" WidthRequest="176" HeightRequest="144" HorizontalOptions="Start" />
+                    <Label x:Name="PreviewNote" Style="{StaticResource Caption}" WidthRequest="190" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Grid>
+        </ScrollView>
+    </Grid>
+</ContentPage>

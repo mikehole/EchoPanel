@@ -42,11 +42,11 @@ public static class LayoutEdits
         return layout with { Pages = layout.Pages.SetAt(index, page) };
     }
 
-    /// <summary>A new tile at the end of the page; null when the page is full.</summary>
-    public static PanelLayout? AddTile(this PanelLayout layout, int pageIndex, out string tileId)
+    /// <summary>A new tile at the end of the page, using <paramref name="uses"/>; null when the page is full.</summary>
+    public static PanelLayout? AddTile(this PanelLayout layout, int pageIndex, out string tileId, string? uses = null, string label = "New tile")
     {
         tileId = LayoutRules.NewId("tile", layout.Ids());
-        var tile = new TileDefinition { Id = tileId, Label = "New tile", Icon = "gesture-tap" };
+        var tile = new TileDefinition { Id = tileId, Label = label, Icon = "gesture-tap", Uses = uses };
         return layout.UpdatePage(pageIndex, p => p with { Tiles = p.Tiles.Insert(p.Tiles.Count, tile) });
     }
 

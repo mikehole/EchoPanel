@@ -22,6 +22,7 @@ public partial class HomePage : ContentPage
 
         host.PanelsChanged += (_, _) => { RefreshShows(); RefreshLayouts(); RefreshConnection(); };
         host.LayoutSaved += (_, _) => { RefreshShows(); RefreshLayouts(); };
+        host.CatalogSaved += (_, _) => RefreshLayouts();
         RefreshShows();
         RefreshLayouts();
         RefreshConnection();
@@ -131,7 +132,8 @@ public partial class HomePage : ContentPage
         var problems = LayoutRules.Problems(layout);
 
         // The panel's own views at 30%: 787×393 is what the Show lays out in.
-        var preview = new PanelView { ReturnHomeAfter = null, Pages = PageState.From(layout, layout.Ids().ToHashSet()) };
+        var drawn = host.Catalog.Resolve(layout, e => host.HomeAssistant.Entity(e)?.StateText);
+        var preview = new PanelView { ReturnHomeAfter = null, Pages = PageState.From(drawn, drawn.Ids().ToHashSet()) };
         var frame = new AbsoluteLayout { WidthRequest = 236, HeightRequest = 118, IsClippedToBounds = true };
         var scaled = new Border
         {

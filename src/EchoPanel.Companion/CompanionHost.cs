@@ -13,6 +13,7 @@ public sealed class CompanionHost
     public static CompanionHost Instance { get; } = new();
 
     readonly LayoutLibraryStore layoutStore = LayoutLibraryStore.Default();
+    readonly TileCatalogStore catalogStore = TileCatalogStore.Default();
 #if WINDOWS
     Platforms.Windows.MdnsAdvertiser? advertiser;
 #endif
@@ -21,6 +22,75 @@ public sealed class CompanionHost
     {
         Layouts = LoadLayouts();
         if (layoutStore.ExistingPath is { } file) LastSaved = File.GetLastWriteTime(file);
+        Catalog = LoadCatalog();
+
+        // Tiles from before the catalog become widgets and actions of their own, so no layout loses one.
+        if (Catalog.Adopt(Layouts) is { } adopted)
+        {
+            Catalog = adopted.Catalog;
+            Layouts = adopted.Library.Normalised();
+            try
+            {
+                catalogStore.Save(Catalog);
+                layoutStore.Save(Layouts);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                LoadMessage = $"Couldn't save {catalogStore.Path}: {e.Message}";
+            }
+        }
+    }
+
+    /// <summary>The widgets and actions that tiles are made from.</summary>
+    public TileCatalog Catalog { get; private set; }
+
+    /// <summary>The catalog was saved. Raised on the main thread.</summary>
+    public event EventHandler? CatalogSaved;
+
+    TileCatalog LoadCatalog()
+    {
+        try
+        {
+            return catalogStore.Load() ?? new TileCatalog();
+        }
+        catch (LayoutException e)
+        {
+            var aside = Path.ChangeExtension(catalogStore.Path, ".unreadable.json");
+            File.Move(catalogStore.Path, aside, overwrite: true);
+            LoadMessage = $"{e.Message} It was kept as {aside}.";
+            return new TileCatalog();
+        }
+    }
+
+    /// <summary>The layouts as the Shows draw them, every tile filled in from its widget or action.</summary>
+    public LayoutLibrary Resolved => Catalog.Resolve(Layouts);
+
+    /// <summary>
+    /// Saves the catalog, and the layouts too when a change to it changed them (a deleted widget's
+    /// tiles taken off), then sends each connected Show its layout if that changed what it draws.
+    /// </summary>
+    /// <returns>A status line saying what happened.</returns>
+    public string SaveCatalog(TileCatalog catalog, LayoutLibrary? layouts = null)
+    {
+        Catalog = catalog;
+        if (layouts is not null) Layouts = layouts.Normalised();
+        Server?.Publish(Resolved);
+        try
+        {
+            catalogStore.Save(Catalog);
+            if (layouts is not null) layoutStore.Save(Layouts);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"Couldn't save {catalogStore.Path}: {e.Message}";
+        }
+        CatalogSaved?.Invoke(this, EventArgs.Empty);
+        if (layouts is not null)
+        {
+            LastSaved = DateTime.Now;
+            LayoutSaved?.Invoke(this, EventArgs.Empty);
+        }
+        return $"Saved {DateTime.Now:HH:mm:ss}";
     }
 
     public LayoutLibrary Layouts { get; private set; }
@@ -77,14 +147,14 @@ public sealed class CompanionHost
         var states = CompanionStateStore.Default();
         try
         {
-            Server = new CompanionServer(states, Layouts);
+            Server = new CompanionServer(states, Resolved);
         }
         catch (LayoutException e)
         {
             // An unreadable state file is kept aside; panels paired with it will need pairing again.
             File.Move(states.Path, Path.ChangeExtension(states.Path, ".unreadable.json"), overwrite: true);
             LinkProblem = $"{e.Message} Panels will need pairing again.";
-            Server = new CompanionServer(states, Layouts);
+            Server = new CompanionServer(states, Resolved);
         }
 
         Server.PairingRequested += (_, request) => dispatcher.Dispatch(() => PairingRequested?.Invoke(this, request));
@@ -139,7 +209,7 @@ public sealed class CompanionHost
     public string Save(LayoutLibrary layouts, string? edited = null)
     {
         Layouts = layouts.Normalised();
-        Server?.Publish(Layouts);
+        Server?.Publish(Resolved);
         string sent = "";
         if (edited is not null)
         {

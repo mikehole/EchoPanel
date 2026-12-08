@@ -289,6 +289,33 @@ public sealed class HaApiTests
         Assert.All(fake.Seen, s => Assert.Equal("Bearer A", s.Request.Headers.Authorization!.ToString()));
     }
 
+    [Fact]
+    public async Task Entities_and_services_are_read_leaving_out_what_is_malformed()
+    {
+        var fake = new Fake(r => r.RequestUri!.AbsolutePath switch
+        {
+            "/api/states" => Json("""
+                [{"entity_id":"sensor.outside","state":"4.5","attributes":{"friendly_name":"Outside","unit_of_measurement":"°C"}},
+                 {"entity_id":"light.lamp","state":"on","attributes":{}},
+                 {"entity_id":"sensor.gone","state":"unavailable","attributes":{"unit_of_measurement":"°C"}},
+                 {"state":"on"}, 42]
+                """),
+            "/api/services" => Json("""[{"domain":"light","services":{"turn_on":{},"toggle":{},"turn_off":{}}},{"domain":"broken"}]"""),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+        var api = new HaApi(new HttpClient(fake), Ha);
+
+        var states = await api.GetStates("A");
+        Assert.Equal(["sensor.outside", "light.lamp", "sensor.gone"], states.Select(e => e.EntityId));
+        Assert.Equal(("Outside", "4.5 °C", "sensor"), (states[0].Name, states[0].StateText, states[0].Domain));
+        Assert.Equal(("light.lamp", "On"), (states[1].Name, states[1].StateText)); // no friendly name: its id
+        Assert.Equal("Unavailable", states[2].StateText); // no unit on a state that isn't a reading
+
+        var services = await api.GetServices("A");
+        Assert.Equal(["toggle", "turn_off", "turn_on"], services["light"]);
+        Assert.False(services.ContainsKey("broken"));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "/api/config", true)]
     [InlineData(HttpStatusCode.BadRequest, "/auth/token", true)] // an expired or revoked refresh token

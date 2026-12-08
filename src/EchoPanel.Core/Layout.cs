@@ -43,6 +43,13 @@ public enum TileKind
 public sealed record TileDefinition
 {
     public required string Id { get; init; }
+
+    /// <summary>
+    /// The widget or action in the companion's catalog this tile shows (<see cref="TileCatalog"/>).
+    /// The companion fills in the label, icon, colour and kind from it before sending the layout, so
+    /// the panel draws a tile without knowing the catalog.
+    /// </summary>
+    public string? Uses { get; init; }
     public required string Label { get; init; }
 
     /// <summary>A Material Design Icons name as Home Assistant writes it: "mdi:lightbulb" or "lightbulb".</summary>

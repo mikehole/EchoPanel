@@ -18,6 +18,21 @@ public sealed record HaConfig(
     [property: JsonPropertyName("location_name")] string? LocationName,
     [property: JsonPropertyName("version")] string? Version);
 
+/// <summary>An entity as /api/states gives it, with only what the companion shows.</summary>
+public sealed record HaEntity(string EntityId, string State, string? FriendlyName, string? Unit)
+{
+    /// <summary>The part before the dot: "light" for light.kitchen.</summary>
+    public string Domain => EntityId.Split('.')[0];
+
+    /// <summary>Its friendly name, or its id when it has none.</summary>
+    public string Name => string.IsNullOrWhiteSpace(FriendlyName) ? EntityId : FriendlyName;
+
+    /// <summary>Its state as a person reads it: "21.5 °C", "On", "Unavailable".</summary>
+    public string StateText => Unit is { Length: > 0 } unit && State is not ("unavailable" or "unknown")
+        ? $"{State} {unit}"
+        : State.Length == 0 ? State : char.ToUpperInvariant(State[0]) + State[1..].Replace('_', ' ');
+}
+
 /// <summary>Something went wrong talking to Home Assistant; <see cref="Exception.Message"/> says what, in plain words.</summary>
 public sealed class HaException(string message, bool signInAgain = false, Exception? inner = null) : Exception(message, inner)
 {
@@ -99,6 +114,55 @@ public sealed class HaApi(HttpClient http, Uri address)
         await using var body = await response.Content.ReadAsStreamAsync(ct);
         using var json = await JsonDocument.ParseAsync(body, cancellationToken: ct);
         return json.RootElement.ValueKind == JsonValueKind.Array ? json.RootElement.GetArrayLength() : 0;
+    }
+
+    /// <summary>Every entity, from /api/states.</summary>
+    public async Task<IReadOnlyList<HaEntity>> GetStates(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await Send(() => new HttpRequestMessage(HttpMethod.Get, new Uri(Address, "api/states")), accessToken, ct);
+        await using var body = await response.Content.ReadAsStreamAsync(ct);
+        using var json = await ParseJson(body, ct);
+        var entities = new List<HaEntity>();
+        if (json.RootElement.ValueKind != JsonValueKind.Array) return entities;
+        foreach (var item in json.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("entity_id", out var id) || id.ValueKind != JsonValueKind.String)
+                continue;
+            var state = item.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()! : "";
+            string? name = null, unit = null;
+            if (item.TryGetProperty("attributes", out var attributes) && attributes.ValueKind == JsonValueKind.Object)
+            {
+                if (attributes.TryGetProperty("friendly_name", out var n) && n.ValueKind == JsonValueKind.String) name = n.GetString();
+                if (attributes.TryGetProperty("unit_of_measurement", out var u) && u.ValueKind == JsonValueKind.String) unit = u.GetString();
+            }
+            entities.Add(new HaEntity(id.GetString()!, state, name, unit));
+        }
+        return entities;
+    }
+
+    /// <summary>The services of each domain, from /api/services: "light" to turn_on, turn_off, toggle.</summary>
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> GetServices(string accessToken, CancellationToken ct = default)
+    {
+        using var response = await Send(() => new HttpRequestMessage(HttpMethod.Get, new Uri(Address, "api/services")), accessToken, ct);
+        await using var body = await response.Content.ReadAsStreamAsync(ct);
+        using var json = await ParseJson(body, ct);
+        var services = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        if (json.RootElement.ValueKind != JsonValueKind.Array) return services;
+        foreach (var item in json.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object ||
+                !item.TryGetProperty("domain", out var domain) || domain.ValueKind != JsonValueKind.String ||
+                !item.TryGetProperty("services", out var names) || names.ValueKind != JsonValueKind.Object)
+                continue;
+            services[domain.GetString()!] = names.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToList();
+        }
+        return services;
+    }
+
+    static async Task<JsonDocument> ParseJson(Stream body, CancellationToken ct)
+    {
+        try { return await JsonDocument.ParseAsync(body, cancellationToken: ct); }
+        catch (JsonException e) { throw new HaException("Home Assistant's answer wasn't what was expected.", inner: e); }
     }
 
     async Task<HaTokens> Token(Dictionary<string, string> form, CancellationToken ct)
