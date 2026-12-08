@@ -70,9 +70,29 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
         "", "off", "closed", "idle", "paused", "standby", "locked", "not_home", "docked", "unavailable", "unknown",
     };
 
+    int? brightness;
+
+    /// <summary>A dimmable light's level, 1–100, while it is on; null otherwise.</summary>
+    public int? Brightness
+    {
+        get => brightness;
+        private set
+        {
+            if (brightness == value) return;
+            brightness = value;
+            Changed();
+            Changed(nameof(State));
+        }
+    }
+
+    /// <summary>The tile's light has a level to set: holding the tile offers a slider.</summary>
+    public bool Dimmable { get; private set; }
+
     /// <summary>Shows the state Home Assistant reports for the tile's entity; null forgets it.</summary>
     public void Show(HaEntity? entity)
     {
+        Dimmable = entity?.Dimmable == true;
+        Brightness = entity?.Dimmable == true ? entity.BrightnessPercent : null;
         if (entity is null)
         {
             LiveText = null;
@@ -107,7 +127,7 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
     /// <summary>A sensor with no reading yet shows a dash rather than claiming to be on.</summary>
     public string State => Kind == TileKind.Sensor ? LiveText ?? Definition.OnText ?? "—"
         : LiveText is { } live ? live
-        : IsOn ? Definition.OnText ?? (Kind == TileKind.Action ? "Running" : "On")
+        : IsOn ? Definition.OnText ?? (Kind == TileKind.Action ? "Running" : Brightness is { } level ? $"On · {level}%" : "On")
         : Definition.OffText ?? (Kind == TileKind.Action ? "Tap to run" : "Off");
     public Color Background => IsOn ? Theme.Tint(Accent) : Theme.TileOff;
     public Color IconColor => IsOn || Kind == TileKind.Sensor ? Accent : Theme.TextMuted;

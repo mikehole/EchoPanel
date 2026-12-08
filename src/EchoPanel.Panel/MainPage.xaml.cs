@@ -39,6 +39,12 @@ public partial class MainPage : ContentPage
             if (tile.Definition.TapService is { } service && !await homeAssistant.Run(service, tile.Definition.TapEntityId))
                 tile.Show(homeAssistant.State(tile.Definition.EntityId)); // put back what Home Assistant last said
         };
+        Panel.TileHeld += (_, tile) => Brightness.Open(tile);
+        Brightness.LevelChosen += async (tile, percent) =>
+        {
+            if (tile.Definition.EntityId is { } id && !await homeAssistant.SetBrightness(id, percent))
+                tile.Show(homeAssistant.State(id));
+        };
         _ = homeAssistant.Start();
     }
 
@@ -91,6 +97,7 @@ public partial class MainPage : ContentPage
         Panel.Pages = layout is null
             ? PageState.From(SampleLayout.Create(), SampleLayout.InitiallyOn) // the sample until a companion sends one
             : PageState.From(layout);
+        Brightness.Close(); // its tile may be gone
         ShowStates();
         if (at > 0) Panel.ShowPage(at, animate: false);
     }

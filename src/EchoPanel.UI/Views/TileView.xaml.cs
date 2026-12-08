@@ -6,10 +6,104 @@ public partial class TileView : ContentView
 {
     public TileView() => InitializeComponent();
 
-    async void OnTapped(object? sender, TappedEventArgs e)
+    /// <summary>How long a press lasts before it is a hold rather than a tap.</summary>
+    static readonly TimeSpan HoldTime = TimeSpan.FromMilliseconds(450);
+
+    /// <summary>How far a finger may wander and still be holding: further, and it is swiping between pages.</summary>
+    const double HoldSlop = 14;
+
+    IDispatcherTimer? holding;
+    Point? pressedAt;
+    bool held;
+
+    /// <summary>
+    /// Held, waiting for the finger to lift before the tile's sheet opens: opened while the finger is
+    /// still down, the sheet takes its release as a tap of its own (on Android), and sets a level.
+    /// </summary>
+    TileState? opening;
+
+    /// <summary>
+    /// Android reports a tap about 30 ms after the finger lands, before it can be known whether the
+    /// press will become a hold. On a tile that can be held, that tap waits here for the finger to
+    /// lift, and is dropped if it was held or slid away.
+    /// </summary>
+    bool tapWaiting;
+
+    void OnPressed(object? sender, PointerEventArgs e)
+    {
+        held = false;
+        tapWaiting = false;
+        pressedAt = e.GetPosition(this);
+        if (BindingContext is not TileState { Dimmable: true } || FindPanel() is not { EditMode: false }) return;
+        holding ??= Dispatcher.CreateTimer();
+        holding.IsRepeating = false;
+        holding.Interval = HoldTime;
+        holding.Tick -= OnHeld;
+        holding.Tick += OnHeld;
+        holding.Start();
+    }
+
+    void OnMoved(object? sender, PointerEventArgs e)
+    {
+        if (pressedAt is not { } start || e.GetPosition(this) is not { } now) return;
+        if (Math.Abs(now.X - start.X) > HoldSlop || Math.Abs(now.Y - start.Y) > HoldSlop)
+        {
+            holding?.Stop();
+            tapWaiting = false; // a swipe between pages, not a tap
+        }
+    }
+
+    void OnReleased(object? sender, PointerEventArgs e)
+    {
+        holding?.Stop();
+        pressedAt = null;
+        if (opening is not null) Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(120), OpenHeld);
+        if (tapWaiting && !held && BindingContext is TileState tile)
+        {
+            tapWaiting = false;
+            Work(tile);
+        }
+        tapWaiting = false;
+    }
+
+    async void OnHeld(object? sender, EventArgs e)
     {
         if (BindingContext is not TileState tile) return;
+        held = true;
+        opening = tile;
+        // Should the release never be reported, open anyway.
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(1500), OpenHeld);
+        await Card.ScaleToAsync(0.96, 90, Easing.CubicOut);
+        _ = Card.ScaleToAsync(1, 160, Easing.SpringOut);
+    }
 
+    void OpenHeld()
+    {
+        if (opening is not { } tile) return;
+        opening = null;
+        FindPanel()?.OnTileHeld(tile);
+    }
+
+    void OnTapped(object? sender, TappedEventArgs e)
+    {
+        if (BindingContext is not TileState tile) return;
+        // The end of a hold is not a tap as well.
+        if (held)
+        {
+            held = false;
+            return;
+        }
+        // The finger is still down on a tile that could yet be held: decide when it lifts.
+        if (pressedAt is not null && holding?.IsRunning == true)
+        {
+            tapWaiting = true;
+            return;
+        }
+        Work(tile);
+    }
+
+    async void Work(TileState tile)
+    {
         // A quick press-in and spring back, so a tap on glass feels like it landed.
         await Card.ScaleToAsync(0.94, 70, Easing.CubicOut);
         _ = Card.ScaleToAsync(1, 160, Easing.SpringOut);

@@ -19,8 +19,21 @@ public sealed record HaConfig(
     [property: JsonPropertyName("version")] string? Version);
 
 /// <summary>An entity as /api/states gives it, with only what the companion shows.</summary>
-public sealed record HaEntity(string EntityId, string State, string? FriendlyName, string? Unit)
+/// <summary>
+/// An entity's state. <paramref name="Brightness"/> is a light's level, 0–255, while it is on;
+/// <paramref name="Dimmable"/> says whether it has a level to set at all.
+/// </summary>
+public sealed record HaEntity(string EntityId, string State, string? FriendlyName, string? Unit, int? Brightness = null, bool Dimmable = false)
 {
+    /// <summary>The brightness as a percentage, as Home Assistant's own slider shows it: 1–100 while on, else null.</summary>
+    public int? BrightnessPercent => Brightness is { } b and > 0 ? Math.Clamp((int)Math.Round(b * 100 / 255.0), 1, 100) : null;
+
+    /// <summary>
+    /// Colour modes in which a light has no level (developers.home-assistant.io, "Light entity"): every
+    /// other mode (brightness, color_temp, hs, xy, rgb, rgbw, rgbww, white) has one.
+    /// </summary>
+    static readonly HashSet<string> LevelLessModes = new(StringComparer.Ordinal) { "onoff", "unknown" };
+
     /// <summary>The part before the dot: "light" for light.kitchen.</summary>
     public string Domain => EntityId.Split('.')[0];
 
@@ -39,12 +52,26 @@ public sealed record HaEntity(string EntityId, string State, string? FriendlyNam
             return null;
         var state = item.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()! : "";
         string? name = null, unit = null;
+        int? brightness = null;
+        var dimmable = false;
+        var entityId = id.GetString()!;
         if (item.TryGetProperty("attributes", out var attributes) && attributes.ValueKind == JsonValueKind.Object)
         {
             if (attributes.TryGetProperty("friendly_name", out var n) && n.ValueKind == JsonValueKind.String) name = n.GetString();
             if (attributes.TryGetProperty("unit_of_measurement", out var u) && u.ValueKind == JsonValueKind.String) unit = u.GetString();
+            if (entityId.StartsWith("light.", StringComparison.Ordinal))
+            {
+                // A number, or null while the light is off; HA has sent it as a float on some integrations.
+                if (attributes.TryGetProperty("brightness", out var b) && b.ValueKind == JsonValueKind.Number && b.TryGetDouble(out var level))
+                    brightness = Math.Clamp((int)Math.Round(level), 0, 255);
+                // supported_color_modes is listed even while the light is off, so it says whether it can dim.
+                if (attributes.TryGetProperty("supported_color_modes", out var modes) && modes.ValueKind == JsonValueKind.Array)
+                    dimmable = modes.EnumerateArray().Any(m => m.ValueKind == JsonValueKind.String && !LevelLessModes.Contains(m.GetString()!));
+                else
+                    dimmable = brightness is not null; // an integration from before colour modes
+            }
         }
-        return new HaEntity(id.GetString()!, state, name, unit);
+        return new HaEntity(entityId, state, name, unit, brightness, dimmable);
     }
 }
 

@@ -61,10 +61,23 @@ public sealed class HomeAssistantConnection
     /// <summary>Runs a tile's service. False if there is no connection to run it on, or Home Assistant refused.</summary>
     public async Task<bool> Run(string service, string? entityId)
     {
+        Log($"run {service} on {entityId}");
         if (socket is not { } s) return false;
         try { await s.CallService(service, entityId); return true; }
         catch (Exception e) when (e is HaException or ArgumentException) { return false; }
     }
+
+    /// <summary>Sets a light's brightness, 0–100 (0 turns it off). False if it couldn't be sent or was refused.</summary>
+    public async Task<bool> SetBrightness(string entityId, int percent)
+    {
+        Log($"brightness {percent}% on {entityId}");
+        if (socket is not { } s) return false;
+        try { await s.SetBrightness(entityId, percent); return true; }
+        catch (HaException) { return false; }
+    }
+
+    /// <summary>Every command the Show sends, in logcat under the EchoPanel tag, so what a touch did can be checked.</summary>
+    static void Log(string message) => Android.Util.Log.Info("EchoPanel", message);
 
     void Restart()
     {

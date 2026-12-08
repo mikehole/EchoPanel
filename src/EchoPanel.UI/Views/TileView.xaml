@@ -13,6 +13,8 @@
         </Border.StrokeShape>
         <Border.GestureRecognizers>
             <TapGestureRecognizer Tapped="OnTapped" />
+            <PointerGestureRecognizer PointerPressed="OnPressed" PointerMoved="OnMoved"
+                                      PointerReleased="OnReleased" PointerExited="OnReleased" />
         </Border.GestureRecognizers>
 
         <Grid RowDefinitions="*,Auto,Auto">

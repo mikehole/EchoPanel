@@ -67,6 +67,11 @@ public partial class PanelView : ContentView
 
     internal void OnTileWorked(TileState tile) => TileWorked?.Invoke(this, tile);
 
+    /// <summary>A dimmable tile was held on the panel: offer its brightness.</summary>
+    public event EventHandler<TileState>? TileHeld;
+
+    internal void OnTileHeld(TileState tile) => TileHeld?.Invoke(this, tile);
+
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
         PageShown?.Invoke(this, e.CurrentPosition);

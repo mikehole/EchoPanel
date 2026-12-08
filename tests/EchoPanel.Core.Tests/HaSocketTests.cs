@@ -171,6 +171,35 @@ public sealed class HaSocketTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_lights_level_and_whether_it_can_dim_are_read_from_its_colour_modes()
+    {
+        answer = c => c["type"]!.GetValue<string>() == "get_states"
+            ? [Ok(c, "[" + string.Join(",",
+                """{"entity_id":"light.lamp","state":"on","attributes":{"brightness":153,"supported_color_modes":["brightness"]}}""",
+                """{"entity_id":"light.bulb","state":"off","attributes":{"brightness":null,"supported_color_modes":["color_temp","xy"]}}""",
+                """{"entity_id":"light.relay","state":"on","attributes":{"supported_color_modes":["onoff"]}}""",
+                """{"entity_id":"light.old","state":"on","attributes":{"brightness":255.0}}""",
+                """{"entity_id":"light.dim","state":"on","attributes":{"brightness":1,"supported_color_modes":["brightness"]}}""",
+                """{"entity_id":"sensor.level","state":"9","attributes":{"brightness":200}}""") + "]")]
+            : [Ok(c, "null")];
+        await using var ha = await HaSocket.Connect(address, "good");
+        var states = (await ha.GetStates()).ToDictionary(s => s.EntityId);
+
+        Assert.Equal((true, 60), (states["light.lamp"].Dimmable, states["light.lamp"].BrightnessPercent!.Value));
+        Assert.Equal((true, (int?)null), (states["light.bulb"].Dimmable, states["light.bulb"].BrightnessPercent)); // off, but can dim
+        Assert.False(states["light.relay"].Dimmable);
+        Assert.Equal((true, 100), (states["light.old"].Dimmable, states["light.old"].BrightnessPercent!.Value)); // from before colour modes
+        Assert.Equal(1, states["light.dim"].BrightnessPercent); // the lowest level still reads as on
+        Assert.False(states["sensor.level"].Dimmable); // only lights
+
+        await ha.SetBrightness("light.lamp", 140);
+        var sent = received.Last();
+        Assert.Equal(("light", "turn_on", 100, "light.lamp"),
+            (sent["domain"]!.GetValue<string>(), sent["service"]!.GetValue<string>(),
+             sent["service_data"]!["brightness_pct"]!.GetValue<int>(), sent["target"]!["entity_id"]!.GetValue<string>()));
+    }
+
+    [Fact]
     public void The_socket_address_follows_the_scheme()
     {
         Assert.Equal("wss://ha.example:8123/api/websocket", HaSocket.SocketUri(new Uri("https://ha.example:8123/")).ToString());

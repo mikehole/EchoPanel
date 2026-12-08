@@ -133,15 +133,20 @@ public sealed class HaSocket : IAsyncDisposable
         return result.ValueKind == JsonValueKind.Array ? result.EnumerateArray().Select(HaEntity.From).OfType<HaEntity>().ToList() : [];
     }
 
-    /// <summary>Runs a service ("light.toggle") on one entity.</summary>
-    public Task CallService(string service, string? entityId, CancellationToken ct = default)
+    /// <summary>Runs a service ("light.toggle") on one entity, with any data the service takes.</summary>
+    public Task CallService(string service, string? entityId, JsonObject? data = null, CancellationToken ct = default)
     {
         var dot = service.IndexOf('.');
         if (dot <= 0 || dot == service.Length - 1) throw new ArgumentException($"“{service}” isn't a service.", nameof(service));
         var command = new JsonObject { ["type"] = "call_service", ["domain"] = service[..dot], ["service"] = service[(dot + 1)..] };
+        if (data is not null) command["service_data"] = data;
         if (entityId is not null) command["target"] = new JsonObject { ["entity_id"] = entityId };
         return Call(command, ct);
     }
+
+    /// <summary>Sets a light's brightness, 0–100; 0 turns it off, as Home Assistant's own slider does.</summary>
+    public Task SetBrightness(string entityId, int percent, CancellationToken ct = default) =>
+        CallService("light.turn_on", entityId, new JsonObject { ["brightness_pct"] = Math.Clamp(percent, 0, 100) }, ct);
 
     /// <summary>A new long-lived access token for the signed-in user, named <paramref name="clientName"/>, which must be unused.</summary>
     public async Task<string> CreateLongLivedToken(string clientName, int lifespanDays, CancellationToken ct = default)
