@@ -61,3 +61,8 @@ adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echo
 It then starts on boot and the Home button returns to it. To leave it: swipe down from the top edge
 for the system bars, then the quick settings gear. To go back to the normal launcher: Settings → Apps
 → Default apps → Home app.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The bundled Open Sans fonts come from the MAUI template and are under
+the SIL Open Font License.
