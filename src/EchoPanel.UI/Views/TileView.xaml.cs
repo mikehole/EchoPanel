@@ -115,9 +115,19 @@ public partial class TileView : ContentView
             panel.OnTileTapped(tile);
             return;
         }
-        // The Show runs the service; Home Assistant's answer then sets the state. The change below
+        // Nothing to do now (no meeting to mute): the press shows it was felt, and that's all.
+        if (tile.Unavailable) return;
+
+        // Leaving a meeting asks first; the panel runs it once the answer is yes.
+        if (tile.Definition.Confirm && panel is not null)
+        {
+            panel.OnTileConfirm(tile);
+            return;
+        }
+
+        // The Show runs the service, or asks the PC to; the answer then sets the state. The change below
         // shows the tap landed in the meantime, and stands alone for a tile linked to nothing.
-        if (tile.Definition.TapService is not null) panel?.OnTileWorked(tile);
+        if (tile.Definition.TapService is not null || tile.Definition.RunsOnPc) panel?.OnTileWorked(tile);
 
         switch (tile.Kind)
         {

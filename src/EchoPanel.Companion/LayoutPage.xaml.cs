@@ -19,6 +19,7 @@ public partial class LayoutPage : ContentPage
 
     readonly CompanionHost host = CompanionHost.Instance;
     readonly IDispatcherTimer saveTimer;
+    readonly IDispatcherTimer pcTimer;
 
     string layoutId;
     PanelLayout layout;
@@ -37,6 +38,10 @@ public partial class LayoutPage : ContentPage
         saveTimer.Interval = TimeSpan.FromMilliseconds(400);
         saveTimer.IsRepeating = false;
         saveTimer.Tick += (_, _) => Save();
+        // Zoom tiles show what Zoom is doing now, as the Show draws them, while the designer is open.
+        pcTimer = Dispatcher.CreateTimer();
+        pcTimer.Interval = TimeSpan.FromSeconds(1);
+        pcTimer.Tick += (_, _) => ShowPcReadings();
 
         PageStylePicker.ItemsSource = StyleNames;
 
@@ -63,6 +68,7 @@ public partial class LayoutPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        pcTimer.Stop();
         Flush();
     }
 
@@ -96,6 +102,8 @@ public partial class LayoutPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        ShowPcReadings();
+        pcTimer.Start();
         if (Requested is not { } id) return;
         Requested = null;
         if (id != layoutId && host.Layouts.Find(id) is not null) SwitchTo(id);
@@ -255,6 +263,7 @@ public partial class LayoutPage : ContentPage
             Pages = layout.Pages.Select(p => p with { Tiles = p.Tiles.Select(Drawn).ToList() }).ToList(),
         }, LitTiles());
         Preview.ShowPage(pageIndex, animate: false);
+        ShowPcReadings();
         if (PreviewTile is { } tile) tile.IsSelected = true;
         // The carousel settles after the call returns; until then its position reports aren't swipes.
         Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(900), () => rebuilding = false);
@@ -262,8 +271,19 @@ public partial class LayoutPage : ContentPage
 
     void OnShowOnChanged(object? sender, CheckedChangedEventArgs e)
     {
+        // Tiles with a live reading from this PC keep it: "on" for them is what Zoom says.
+        var live = host.PcReadings;
         foreach (var tile in Preview.Pages?.SelectMany(p => p.Tiles) ?? [])
-            tile.IsOn = e.Value;
+            if (tile.Definition.Uses is not { } uses || !live.ContainsKey(uses)) tile.IsOn = e.Value;
+    }
+
+    /// <summary>Draws each tile that runs on this PC with what it is doing now, as a Show would.</summary>
+    void ShowPcReadings()
+    {
+        var live = host.PcReadings;
+        if (live.Count == 0) return;
+        foreach (var tile in Preview.Pages?.SelectMany(p => p.Tiles) ?? [])
+            if (tile.Definition.Uses is { } uses && live.TryGetValue(uses, out var reading)) tile.Show(reading);
     }
 
     // ---- Pages

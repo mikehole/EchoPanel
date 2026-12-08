@@ -52,6 +52,41 @@ public sealed class CompanionLink
     public event Action<PanelLayout>? LayoutReceived;
     public event Action<PanelSettings>? SettingsReceived;
 
+    /// <summary>
+    /// What things on the PC are doing (Zoom), by the widget or action id each is for. While the PC can't be
+    /// reached, every one it last sent comes back as unavailable, so a Zoom tile never claims a state it can't know.
+    /// </summary>
+    public event Action<IReadOnlyDictionary<string, PcReading>>? PcReceived;
+
+    IReadOnlyDictionary<string, PcReading> pc = new Dictionary<string, PcReading>();
+
+    /// <summary>What the PC last said, as <see cref="PcReceived"/> gave it.</summary>
+    public IReadOnlyDictionary<string, PcReading> Pc => pc;
+
+    void SetPc(IReadOnlyDictionary<string, PcReading> readings)
+    {
+        pc = readings;
+        PcReceived?.Invoke(readings);
+    }
+
+    /// <summary>Asks the PC to carry out what a tile uses; false if it couldn't be asked or said no.</summary>
+    public async Task<bool> Run(string? uses)
+    {
+        if (uses is null || !IsPaired || finder.Find(Preferences.Get(CompanionIdKey, "")) is not { } companion) return false;
+        try
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var ran = await client.Run(companion.Address, Preferences.Get(TokenKey, "")!, uses, limit.Token);
+            Android.Util.Log.Info("EchoPanel", $"PC run {uses}: {(ran ? "ok" : "refused")}");
+            return ran;
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or SocketException or OperationCanceledException or NotPairedException)
+        {
+            Android.Util.Log.Info("EchoPanel", $"PC run {uses}: {e.GetType().Name} {e.Message}");
+            return false;
+        }
+    }
+
     /// <summary>How to reach Home Assistant, or null: stop and forget the token (also raised when unpaired).</summary>
     public event Action<HomeAssistantAccess?>? HomeAssistantReceived;
 
@@ -93,6 +128,7 @@ public sealed class CompanionLink
         State = LinkState.Unpaired;
         Message = message;
         HomeAssistantReceived?.Invoke(null);
+        SetPc(new Dictionary<string, PcReading>());
     }
 
     public void Start()
@@ -216,6 +252,9 @@ public sealed class CompanionLink
                             case HomeAssistantUpdate { Access: var access }:
                                 HomeAssistantReceived?.Invoke(access);
                                 break;
+                            case PcUpdate { Readings: var readings }:
+                                SetPc(readings);
+                                break;
                         }
                     }
                 }
@@ -253,6 +292,8 @@ public sealed class CompanionLink
     {
         if (Connected == connected) return;
         Connected = connected;
+        if (!connected && pc.Count > 0)
+            SetPc(pc.ToDictionary(r => r.Key, _ => new PcReading { Available = false, Text = "PC offline" }));
         Changed?.Invoke();
     }
 }

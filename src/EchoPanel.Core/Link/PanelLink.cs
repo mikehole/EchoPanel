@@ -43,6 +43,19 @@ public static class PanelLink
     /// </summary>
     public const string HomeAssistantEvent = "homeassistant";
 
+    /// <summary>
+    /// POST a <see cref="RunRequest"/> with the pairing token as a bearer token to have the companion carry out
+    /// a tile that <see cref="TileDefinition.RunsOnPc"/>. The panel names only the widget or action it uses:
+    /// what that means (which Zoom button, which meeting link) stays on the PC.
+    /// </summary>
+    public const string RunPath = "/run";
+
+    /// <summary>
+    /// What things on the PC are doing now, as a JSON object of <see cref="PcReading"/> keyed by the id of the
+    /// widget or action each is for: sent on connect, after the layout, and again on each change.
+    /// </summary>
+    public const string PcEvent = "pc";
+
     /// <summary>How often an idle stream carries a comment, so either end can tell a dead link.</summary>
     public static readonly TimeSpan Ping = TimeSpan.FromSeconds(15);
 
@@ -60,6 +73,26 @@ public sealed record HomeAssistantAccess
     public required Uri Url { get; init; }
     public string? LanAddress { get; init; }
     public required string Token { get; init; }
+}
+
+/// <summary>The panel asking the companion to carry out what a tile uses.</summary>
+public sealed record RunRequest
+{
+    public required string Uses { get; init; }
+}
+
+/// <summary>
+/// How a widget or action that runs on the PC looks now. <see cref="Available"/> false means it can't do
+/// anything at the moment (no meeting, Zoom not running), and <see cref="Text"/> says why.
+/// </summary>
+public sealed record PcReading
+{
+    public bool On { get; init; }
+    public string? Text { get; init; }
+    public bool Available { get; init; } = true;
+
+    /// <summary>When set, the question the panel asks before running it, such as "Leave Stand-up?".</summary>
+    public string? Confirm { get; init; }
 }
 
 /// <summary>The panel asking to pair. <see cref="PanelId"/> is the panel's own, kept across restarts.</summary>

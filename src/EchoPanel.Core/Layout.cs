@@ -76,6 +76,15 @@ public sealed record TileDefinition
     public string? TapService { get; init; }
 
     public string? TapEntityId { get; init; }
+
+    /// <summary>
+    /// A tap is carried out by the companion on the PC (Zoom): the panel asks it to run what the tile
+    /// <see cref="Uses"/>, and the companion knows what that means. Its state comes in the companion's readings.
+    /// </summary>
+    public bool RunsOnPc { get; init; }
+
+    /// <summary>The panel asks yes or no before running it (leaving a meeting).</summary>
+    public bool Confirm { get; init; }
 }
 
 /// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>

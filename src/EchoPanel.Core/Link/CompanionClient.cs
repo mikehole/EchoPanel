@@ -23,6 +23,9 @@ public abstract record LinkUpdate;
 public sealed record LayoutUpdate(PanelLayout Layout) : LinkUpdate;
 public sealed record SettingsUpdate(PanelSettings Settings) : LinkUpdate;
 
+/// <summary>What things on the PC are doing now, by the id of the widget or action each is for.</summary>
+public sealed record PcUpdate(IReadOnlyDictionary<string, PcReading> Readings) : LinkUpdate;
+
 /// <summary>How to reach Home Assistant, or null: stop, and forget the token.</summary>
 public sealed record HomeAssistantUpdate(HomeAssistantAccess? Access) : LinkUpdate;
 
@@ -71,6 +74,20 @@ public sealed class CompanionClient(HttpClient http)
                ?? throw new InvalidDataException("The companion sent an empty pairing answer.");
     }
 
+    /// <summary>Asks the companion to carry out what a tile uses; false if it doesn't know it.</summary>
+    /// <exception cref="NotPairedException">The companion refused the token.</exception>
+    public async Task<bool> Run(Uri companion, string token, string uses, CancellationToken ct = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(companion, PanelLink.RunPath));
+        request.Headers.Authorization = new("Bearer", token);
+        request.Content = new StringContent(JsonSerializer.Serialize(new RunRequest { Uses = uses }, LayoutJson.Options), Encoding.UTF8, "application/json");
+        using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode == HttpStatusCode.Unauthorized) throw new NotPairedException();
+        if (response.StatusCode == HttpStatusCode.NotFound) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
     /// <summary>
     /// Each update the companion sends (on connect: the panel's settings, then the layout) until the stream ends. A stream
     /// that carries nothing, not even a ping, for three ping intervals is treated as dead.
@@ -112,6 +129,8 @@ public sealed class CompanionClient(HttpClient http)
                         (JsonSerializer.Deserialize<PanelSettings>(e.Data, LayoutJson.Options) ?? new PanelSettings()).Normalised()),
                     PanelLink.HomeAssistantEvent => new HomeAssistantUpdate(
                         JsonSerializer.Deserialize<HomeAssistantAccess>(e.Data, LayoutJson.Options)),
+                    PanelLink.PcEvent => new PcUpdate(
+                        JsonSerializer.Deserialize<Dictionary<string, PcReading>>(e.Data, LayoutJson.Options) ?? []),
                     _ => null, // from a newer companion: not for this build
                 };
             }

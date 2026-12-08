@@ -68,6 +68,7 @@ public sealed class CompanionServer : IAsyncDisposable
     readonly List<Follower> followers = [];
     readonly Dictionary<string, DateTimeOffset> lastSeen = new(StringComparer.Ordinal);
     readonly Dictionary<string, HomeAssistantAccess> homeAssistant = new(StringComparer.Ordinal);
+    string pcFrame = SseParser.Frame(PanelLink.PcEvent, "{}");
 
     CompanionState state;
     LayoutLibrary library;
@@ -98,6 +99,13 @@ public sealed class CompanionServer : IAsyncDisposable
 
     /// <summary>A panel asked to pair. Call <see cref="PairingRequest.Approve"/> or <see cref="PairingRequest.Refuse"/>.</summary>
     public event EventHandler<PairingRequest>? PairingRequested;
+
+    /// <summary>
+    /// Carries out what a tile uses, for a paired panel: given the panel's id and the widget or action id,
+    /// it returns false if that is nothing it can run. Called on the connection's thread, so it should
+    /// start the work and return.
+    /// </summary>
+    public Func<string, string, bool>? Run { get; set; }
 
     /// <summary>A panel was paired or forgotten, or connected or went away.</summary>
     public event EventHandler? PanelsChanged;
@@ -209,6 +217,18 @@ public sealed class CompanionServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Sends every panel what things on the PC are doing now, keyed by widget or action id; panels that connect later get it too.</summary>
+    public void PublishPc(IReadOnlyDictionary<string, PcReading> readings)
+    {
+        var frame = SseParser.Frame(PanelLink.PcEvent, JsonSerializer.Serialize(readings, LayoutJson.Options));
+        lock (gate)
+        {
+            if (frame == pcFrame) return;
+            pcFrame = frame;
+            foreach (var f in followers) f.PostPc(frame);
+        }
+    }
+
     static string HomeAssistantFrame(HomeAssistantAccess? access) =>
         SseParser.Frame(PanelLink.HomeAssistantEvent, access is null ? "null" : JsonSerializer.Serialize(access, LayoutJson.Options));
 
@@ -308,6 +328,9 @@ public sealed class CompanionServer : IAsyncDisposable
                         break;
                     case ("GET", _) when path.StartsWith(PanelLink.PairPath + "/", StringComparison.Ordinal):
                         await CheckPairing(stream, Uri.UnescapeDataString(path[(PanelLink.PairPath.Length + 1)..]));
+                        break;
+                    case ("POST", PanelLink.RunPath):
+                        await RunForPanel(stream, request);
                         break;
                     case ("GET", PanelLink.EventsPath):
                         await Follow(stream, request, address);
@@ -424,17 +447,29 @@ public sealed class CompanionServer : IAsyncDisposable
 
     // ---- The layout stream
 
-    async Task Follow(Stream stream, HttpRequest request, string address)
+    /// <summary>The paired panel whose token the request carries; null if none. A token issued over plain HTTP may have been seen by anyone, so it counts for nothing.</summary>
+    PairedPanel? Authorised(HttpRequest request)
     {
         var auth = request.Headers.GetValueOrDefault("Authorization") ?? "";
-        PairedPanel? panel = null;
-        if (auth.StartsWith("Bearer ", StringComparison.Ordinal))
-        {
-            var hash = Tokens.Hash(auth["Bearer ".Length..].Trim());
-            lock (gate) panel = state.Panels.FirstOrDefault(p => Tokens.HashesEqual(p.TokenHash, hash));
-        }
-        // A token issued over plain HTTP may have been seen by anyone on the network.
-        if (panel is not { Secure: true }) { await Respond(stream, 401); return; }
+        if (!auth.StartsWith("Bearer ", StringComparison.Ordinal)) return null;
+        var hash = Tokens.Hash(auth["Bearer ".Length..].Trim());
+        lock (gate) return state.Panels.FirstOrDefault(p => p.Secure && Tokens.HashesEqual(p.TokenHash, hash));
+    }
+
+    async Task RunForPanel(Stream stream, HttpRequest request)
+    {
+        if (Authorised(request) is not { } panel) { await Respond(stream, 401); return; }
+        RunRequest? run;
+        try { run = JsonSerializer.Deserialize<RunRequest>(request.Body, LayoutJson.Options); }
+        catch (JsonException) { run = null; }
+        if (run is null || string.IsNullOrWhiteSpace(run.Uses) || run.Uses.Length > 100) { await Respond(stream, 400); return; }
+        var ran = Run?.Invoke(panel.Id, run.Uses) ?? false;
+        await Respond(stream, ran ? 200 : 404);
+    }
+
+    async Task Follow(Stream stream, HttpRequest request, string address)
+    {
+        if (Authorised(request) is not { } panel) { await Respond(stream, 401); return; }
 
         using var follower = new Follower(panel.Id, address, CancellationTokenSource.CreateLinkedTokenSource(stop.Token));
         await stream.WriteAsync(Encoding.ASCII.GetBytes(
@@ -446,6 +481,7 @@ public sealed class CompanionServer : IAsyncDisposable
             follower.PostSettings(SettingsFrame(SettingsOf(panel.Id)));
             follower.PostHomeAssistant(HomeAssistantFrame(homeAssistant.GetValueOrDefault(panel.Id)));
             SendLayout(follower, always: true);
+            follower.PostPc(pcFrame);
         }
         PanelsChanged?.Invoke(this, EventArgs.Empty);
 
@@ -553,7 +589,7 @@ public sealed class CompanionServer : IAsyncDisposable
     sealed class Follower(string panelId, string address, CancellationTokenSource cancel) : IDisposable
     {
         readonly Lock gate = new();
-        string? settings, homeAssistant, layout;
+        string? settings, homeAssistant, layout, pc;
 
         public string PanelId { get; } = panelId;
         public string Address { get; } = address;
@@ -567,14 +603,15 @@ public sealed class CompanionServer : IAsyncDisposable
         public void PostSettings(string frame) { lock (gate) settings = frame; Wake.Writer.TryWrite(true); }
         public void PostLayout(string frame) { lock (gate) layout = frame; Wake.Writer.TryWrite(true); }
         public void PostHomeAssistant(string frame) { lock (gate) homeAssistant = frame; Wake.Writer.TryWrite(true); }
+        public void PostPc(string frame) { lock (gate) pc = frame; Wake.Writer.TryWrite(true); }
 
-        /// <summary>What is waiting: settings, then Home Assistant access, then the layout.</summary>
+        /// <summary>What is waiting: settings, then Home Assistant access, then the layout, then the PC's readings.</summary>
         public string Take()
         {
             lock (gate)
             {
-                var frames = (settings ?? "") + (homeAssistant ?? "") + (layout ?? "");
-                settings = homeAssistant = layout = null;
+                var frames = (settings ?? "") + (homeAssistant ?? "") + (layout ?? "") + (pc ?? "");
+                settings = homeAssistant = layout = pc = null;
                 return frames;
             }
         }

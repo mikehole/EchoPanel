@@ -36,6 +36,8 @@ public partial class PanelView : ContentView
 
     public int CurrentPage => Carousel.Position;
 
+    int latest = -1;   // the page last asked for, so a correction never undoes a newer request
+
     public void ShowPage(int index, bool animate)
     {
         if (Pages is not { Count: > 0 } pages) return;
@@ -46,16 +48,25 @@ public partial class PanelView : ContentView
         // an unanimated move is made again once it has laid the items out.
         // How long it takes depends on what else is happening (a dialog closing delays it), so
         // the move is repeated a few times rather than once.
-        if (!animate)
-            foreach (var ms in (int[])[120, 350, 700])
-                Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ms), () =>
-                {
-                    if (ReferenceEquals(Pages, pages)) Go();
-                });
+        // An animated move can stop part-way too, leaving two pages half in view; once the slide has had
+        // time to finish it is snapped into place, unless a swipe or another move has gone elsewhere since.
+        var again = animate ? (int[])[450, 900] : [120, 350, 700];
+        foreach (var ms in again)
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(ms), () =>
+            {
+                if (ReferenceEquals(Pages, pages) && Carousel.Position == index && latest == index) Snap();
+            });
+        latest = index;
 
         void Go()
         {
             Carousel.ScrollTo(index, position: ScrollToPosition.Center, animate: animate);
+            Carousel.Position = index;
+        }
+
+        void Snap()
+        {
+            Carousel.ScrollTo(index, position: ScrollToPosition.Center, animate: false);
             Carousel.Position = index;
         }
     }
@@ -66,6 +77,11 @@ public partial class PanelView : ContentView
     public event EventHandler<TileState>? TileWorked;
 
     internal void OnTileWorked(TileState tile) => TileWorked?.Invoke(this, tile);
+
+    /// <summary>A tile that asks before it runs was tapped: ask, and raise <see cref="TileWorked"/> on a yes.</summary>
+    public event EventHandler<TileState>? TileConfirm;
+
+    internal void OnTileConfirm(TileState tile) => TileConfirm?.Invoke(this, tile);
 
     /// <summary>A dimmable tile was held on the panel: offer its brightness.</summary>
     public event EventHandler<TileState>? TileHeld;

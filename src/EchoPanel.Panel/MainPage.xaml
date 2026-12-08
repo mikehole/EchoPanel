@@ -14,6 +14,9 @@
         <!-- Opened by holding a dimmable light's tile. -->
         <local:BrightnessSheet x:Name="Brightness" />
 
+        <!-- Opened by a tile that asks before it runs, such as leaving a meeting. -->
+        <local:ConfirmSheet x:Name="Confirm" />
+
         <!-- Until the panel is paired with a companion: choose the PC, then the code to approve on it. -->
         <Grid x:Name="PairingScreen" BackgroundColor="#F20F1317" IsVisible="False">
             <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="16" WidthRequest="560">

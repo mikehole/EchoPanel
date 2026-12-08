@@ -7,7 +7,7 @@
              x:DataType="m:TileState">
 
     <!-- The outline is transparent except on a tile picked in the designer. -->
-    <Border x:Name="Card" StrokeThickness="2" Stroke="{Binding Outline}" Padding="14,12" BackgroundColor="{Binding Background}">
+    <Border x:Name="Card" Opacity="{Binding Opacity}" StrokeThickness="2" Stroke="{Binding Outline}" Padding="14,12" BackgroundColor="{Binding Background}">
         <Border.StrokeShape>
             <RoundRectangle CornerRadius="16" />
         </Border.StrokeShape>

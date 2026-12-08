@@ -60,7 +60,33 @@
                     <Label Text="Name" Style="{StaticResource Caption}" />
                     <Entry x:Name="NameEntry" TextChanged="OnNameChanged" MaxLength="40" />
 
+                    <!-- Where a widget's state comes from; what an action does -->
+                    <Label x:Name="SourceCaption" Text="From" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                    <HorizontalStackLayout x:Name="SourceButtons" Spacing="6" />
+
+                    <!-- Zoom on this PC: the part a widget shows, a meeting's link, and a way to try it here -->
+                    <VerticalStackLayout x:Name="ZoomFields" Spacing="6" IsVisible="False">
+                        <VerticalStackLayout x:Name="ZoomPartField" Spacing="6">
+                            <Label Text="Shows" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                            <HorizontalStackLayout x:Name="ZoomParts" Spacing="6" />
+                            <Label x:Name="ZoomPartNote" Style="{StaticResource Caption}" FontSize="13" MaximumWidthRequest="620" HorizontalOptions="Start" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout x:Name="MeetingField" Spacing="6">
+                            <Label Text="Meeting link" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                            <Entry x:Name="MeetingEntry" Placeholder="Paste the meeting's Zoom link" TextChanged="OnMeetingChanged"
+                                   WidthRequest="520" HorizontalOptions="Start" />
+                            <Label x:Name="MeetingNote" Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+                        <Label x:Name="ZoomNow" Style="{StaticResource Caption}" FontSize="13" Margin="0,6,0,0" />
+                        <HorizontalStackLayout Spacing="8">
+                            <Button x:Name="TestButton" Text="Test" Clicked="OnTest" />
+                            <Button Text="Save what Zoom shows" Clicked="OnSaveZoomDetails" />
+                        </HorizontalStackLayout>
+                        <Label x:Name="TestNote" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+
                     <!-- Home Assistant: the entity, and for an action the service -->
+                    <VerticalStackLayout x:Name="HaFields" Spacing="8">
                     <Label x:Name="EntityCaption" Text="Shows" Style="{StaticResource Caption}" Margin="0,10,0,0" />
                     <Label x:Name="EntityLine" FontSize="14" TextColor="{x:Static ui:Theme.Text}" />
                     <VerticalStackLayout x:Name="NotConnected" Spacing="6" IsVisible="False">
@@ -90,6 +116,7 @@
                     <VerticalStackLayout x:Name="ServiceField" Spacing="6">
                         <Label Text="Service" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                         <Picker x:Name="ServicePicker" SelectedIndexChanged="OnServicePicked" WidthRequest="320" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
                     </VerticalStackLayout>
 
                     <!-- A widget's tap -->

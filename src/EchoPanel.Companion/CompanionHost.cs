@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using EchoPanel.Core;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.Zoom;
 
 namespace EchoPanel.Companion;
 
@@ -16,6 +17,9 @@ public sealed class CompanionHost
     readonly TileCatalogStore catalogStore = TileCatalogStore.Default();
 #if WINDOWS
     Platforms.Windows.MdnsAdvertiser? advertiser;
+
+    /// <summary>The Zoom app on this PC, read and worked for the Shows' Zoom tiles.</summary>
+    public Platforms.Windows.ZoomControl Zoom { get; } = new();
 #endif
 
     CompanionHost()
@@ -75,6 +79,7 @@ public sealed class CompanionHost
         Catalog = catalog;
         if (layouts is not null) Layouts = layouts.Normalised();
         Server?.Publish(Resolved);
+        PublishPc();
         try
         {
             catalogStore.Save(Catalog);
@@ -174,6 +179,13 @@ public sealed class CompanionHost
             else if (HomeAssistant.Status == HomeAssistantLink.State.NotSet) SendShowAccess();
         };
         _ = HomeAssistant.Check();
+
+        Server.Run = RunForShow;
+#if WINDOWS
+        Zoom.Changed += (_, _) => PublishPc();
+        Zoom.Start();
+#endif
+        PublishPc();
         try
         {
             Server.Start();
@@ -212,6 +224,77 @@ public sealed class CompanionHost
             Server.SetHomeAssistant(panel.Id, panel.NeedsPairing ? null : HomeAssistant.AccessFor(panel.Id));
     }
 
+    /// <summary>
+    /// Carries out what a Show's tile uses, when that runs on this PC: a Zoom widget's toggle, or joining
+    /// or leaving a meeting. False for anything else, or anything that can't be done right now.
+    /// Called on a connection's thread.
+    /// </summary>
+    bool RunForShow(string panelId, string uses)
+    {
+        var catalog = Catalog;
+#if WINDOWS
+        var zoom = Zoom.State;
+        if (catalog.FindWidget(uses) is { Source: WidgetSource.Zoom, Tap: WidgetTap.Toggle } widget && widget.Zoom != ZoomPart.Meeting)
+        {
+            if (!zoom.InMeeting) return false;
+            Zoom.Toggle(widget.Zoom);
+            return true;
+        }
+        var action = catalog.FindWidget(uses) is { Tap: WidgetTap.RunAction } runs ? catalog.FindAction(runs.ActionId) : catalog.FindAction(uses);
+        switch (action?.Does)
+        {
+            case ActionKind.ZoomJoin when ZoomMeeting.Parse(action.MeetingLink, out _) is { } meeting && !zoom.InMeeting:
+                Zoom.Join(meeting, action.Name);
+                return true;
+            case ActionKind.ZoomLeave when zoom.InMeeting:
+                Zoom.Leave();
+                return true;
+        }
+#endif
+        return false;
+    }
+
+    /// <summary>Runs what a widget or action does on this PC, as a Show's tap would, and says what happened.</summary>
+    public string Test(string id)
+    {
+        if (RunForShow("companion", id)) return $"Sent to Zoom at {DateTime.Now:HH:mm:ss}.";
+#if WINDOWS
+        var catalog = Catalog;
+        var action = catalog.FindWidget(id) is { Tap: WidgetTap.RunAction } runs ? catalog.FindAction(runs.ActionId) : catalog.FindAction(id);
+        if (catalog.FindWidget(id) is { Tap: WidgetTap.Nothing }) return "Tapping it does nothing: choose what it does when tapped.";
+        if (action is { Does: ActionKind.HomeAssistant }) return "That runs in Home Assistant, from the Show.";
+        if (action is { Does: ActionKind.ZoomJoin } && ZoomMeeting.Parse(action.MeetingLink, out var problem) is null) return problem ?? "There's no meeting link.";
+        var zoom = Zoom.State;
+        if (action is { Does: ActionKind.ZoomJoin }) return "Already in a meeting.";
+        return !zoom.Running ? "Zoom isn't running." : !zoom.InMeeting ? "There's no meeting to do that in." : "That can't be done now.";
+#else
+        return "Zoom is worked from the companion on Windows.";
+#endif
+    }
+
+    /// <summary>How each widget and action that runs on this PC should look now, by id, as the Shows are sent it.</summary>
+    public IReadOnlyDictionary<string, PcReading> PcReadings
+    {
+        get
+        {
+#if WINDOWS
+            return ZoomReadings.For(Catalog, Zoom.State);
+#else
+            return new Dictionary<string, PcReading>();
+#endif
+        }
+    }
+
+    /// <summary>Sends the Shows what Zoom is doing, as each Zoom widget and action should show it; reads Zoom only while something uses it.</summary>
+    void PublishPc()
+    {
+#if WINDOWS
+        var catalog = Catalog;
+        Zoom.Watching = catalog.Widgets.Any(w => w.Source == WidgetSource.Zoom) || catalog.Actions.Any(a => a.Does != ActionKind.HomeAssistant);
+        Server?.PublishPc(PcReadings);
+#endif
+    }
+
     /// <summary>The previews draw the first paired Show's name and clock, as that Show would.</summary>
     void ShowFirstPanel()
     {
@@ -224,6 +307,7 @@ public sealed class CompanionHost
     {
 #if WINDOWS
         advertiser?.Dispose();
+        Zoom.Dispose();
 #endif
         _ = Server?.DisposeAsync().AsTask();
     }

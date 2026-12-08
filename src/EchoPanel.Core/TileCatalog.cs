@@ -12,14 +12,41 @@ public enum WidgetTap
     RunAction,
 }
 
-/// <summary>Shows one thing in Home Assistant, an entity, and can do something when tapped.</summary>
+/// <summary>Where a widget's state comes from.</summary>
+public enum WidgetSource
+{
+    HomeAssistant,
+    /// <summary>The Zoom app on the companion's PC (<see cref="WidgetDefinition.Zoom"/> says which part).</summary>
+    Zoom,
+}
+
+/// <summary>The part of a Zoom meeting a widget shows; toggling it mutes, starts video, raises a hand or shares.</summary>
+public enum ZoomPart { Microphone, Camera, Hand, Sharing, Meeting }
+
+/// <summary>What an action does.</summary>
+public enum ActionKind
+{
+    /// <summary>Calls a Home Assistant service (<see cref="ActionDefinition.Service"/>).</summary>
+    HomeAssistant,
+    /// <summary>Joins the Zoom meeting at <see cref="ActionDefinition.MeetingLink"/> on the PC.</summary>
+    ZoomJoin,
+    /// <summary>Leaves the Zoom meeting on the PC, once the Show has asked.</summary>
+    ZoomLeave,
+}
+
+/// <summary>Shows one thing, a Home Assistant entity or a part of Zoom, and can do something when tapped.</summary>
 public sealed record WidgetDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
 
-    /// <summary>The entity it shows, such as "light.kitchen"; null until one is chosen.</summary>
+    public WidgetSource Source { get; init; } = WidgetSource.HomeAssistant;
+
+    /// <summary>The entity it shows, such as "light.kitchen", when it shows Home Assistant; null until one is chosen.</summary>
     public string? EntityId { get; init; }
+
+    /// <summary>The part of Zoom it shows, when it shows Zoom.</summary>
+    public ZoomPart Zoom { get; init; } = ZoomPart.Microphone;
 
     public WidgetTap Tap { get; init; } = WidgetTap.Nothing;
     public string? ActionId { get; init; }
@@ -28,11 +55,19 @@ public sealed record WidgetDefinition
     public string Accent { get; init; } = Accents.Amber;
 }
 
-/// <summary>Does one thing: calls a Home Assistant service on an entity, such as scene.turn_on on scene.movie_night.</summary>
+/// <summary>
+/// Does one thing: calls a Home Assistant service on an entity, such as scene.turn_on on
+/// scene.movie_night, or joins or leaves a Zoom meeting on the PC.
+/// </summary>
 public sealed record ActionDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
+
+    public ActionKind Does { get; init; } = ActionKind.HomeAssistant;
+
+    /// <summary>The Zoom meeting's link, for <see cref="ActionKind.ZoomJoin"/>; it stays on the PC, passcode and all.</summary>
+    public string? MeetingLink { get; init; }
 
     /// <summary>The service as domain.service, such as "scene.turn_on"; null until one is chosen.</summary>
     public string? Service { get; init; }
@@ -147,23 +182,29 @@ public sealed record TileCatalog
     {
         if (FindWidget(tile.Uses) is { } widget)
         {
-            var reading = widget.EntityId is { } entity ? stateText?.Invoke(entity) : null;
+            var zoom = widget.Source == WidgetSource.Zoom;
+            var entityId = zoom ? null : widget.EntityId;
+            var reading = entityId is { } entity ? stateText?.Invoke(entity) : null;
             var runs = widget.Tap == WidgetTap.RunAction ? FindAction(widget.ActionId) : null;
+            var runsHa = runs is { Does: ActionKind.HomeAssistant };
             return tile with
             {
-                EntityId = widget.EntityId,
+                EntityId = entityId,
                 TapService = widget.Tap switch
                 {
-                    WidgetTap.Toggle when widget.EntityId is not null => "homeassistant.toggle",
-                    WidgetTap.RunAction => runs?.Service,
+                    WidgetTap.Toggle when entityId is not null => "homeassistant.toggle",
+                    WidgetTap.RunAction when runsHa => runs!.Service,
                     _ => null,
                 },
                 TapEntityId = widget.Tap switch
                 {
-                    WidgetTap.Toggle => widget.EntityId,
-                    WidgetTap.RunAction => runs?.EntityId,
+                    WidgetTap.Toggle => entityId,
+                    WidgetTap.RunAction when runsHa => runs!.EntityId,
                     _ => null,
                 },
+                // A meeting has no toggle: leaving is an action, which asks first.
+                RunsOnPc = (zoom && widget.Tap == WidgetTap.Toggle && widget.Zoom != ZoomPart.Meeting) || (runs is not null && !runsHa),
+                Confirm = runs is { Does: ActionKind.ZoomLeave },
                 Label = widget.Name,
                 Icon = widget.Icon,
                 Accent = widget.Accent,
@@ -177,11 +218,15 @@ public sealed record TileCatalog
             };
         }
         if (FindAction(tile.Uses) is { } action)
+        {
+            var ha = action.Does == ActionKind.HomeAssistant;
             return tile with
             {
                 Label = action.Name, Icon = action.Icon, Accent = action.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
-                EntityId = null, TapService = action.Service, TapEntityId = action.EntityId,
+                EntityId = null, TapService = ha ? action.Service : null, TapEntityId = ha ? action.EntityId : null,
+                RunsOnPc = !ha, Confirm = action.Does == ActionKind.ZoomLeave,
             };
+        }
         return null;
     }
 

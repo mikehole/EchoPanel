@@ -79,13 +79,15 @@ public sealed class LinkTests : IAsyncDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
 
-        // On connect: the panel's settings, how to reach Home Assistant (nothing yet), then the layout.
+        // On connect: the panel's settings, how to reach Home Assistant (nothing yet), the layout, then the PC's readings.
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal("Echo Show", Assert.IsType<SettingsUpdate>(stream.Current).Settings.Name);
         Assert.True(await stream.MoveNextAsync());
         Assert.Null(Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal(SampleLayout.Create().Pages.Count, Assert.IsType<LayoutUpdate>(stream.Current).Layout.Pages.Count);
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Empty(Assert.IsType<PcUpdate>(stream.Current).Readings);
         Assert.True(server.Panels.Single().Connected);
 
         var changed = SampleLayout.Create() with { Pages = [new PageDefinition { Id = "only", Title = "Only page" }] };
@@ -134,11 +136,13 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.Equal("Hall", name);
     }
 
-    /// <summary>Reads what a panel is sent on connect, up to and including the layout.</summary>
+    /// <summary>Reads what a panel is sent on connect: up to the layout, and the PC's readings after it.</summary>
     static async Task PastConnect(IAsyncEnumerator<LinkUpdate> stream)
     {
         do Assert.True(await stream.MoveNextAsync());
         while (stream.Current is not LayoutUpdate);
+        Assert.True(await stream.MoveNextAsync());
+        Assert.IsType<PcUpdate>(stream.Current);
     }
 
     static PanelLayout Titled(string title) => new() { Pages = [new PageDefinition { Id = "p", Title = title }] };
@@ -166,6 +170,7 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal(access, Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
         Assert.True(await stream.MoveNextAsync()); // layout
+        Assert.True(await stream.MoveNextAsync()); // the PC's readings
 
         server.SetHomeAssistant(Me.PanelId, null);
         Assert.True(await stream.MoveNextAsync());
@@ -179,6 +184,38 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.True(await after.MoveNextAsync());
         Assert.True(await after.MoveNextAsync());
         Assert.Null(Assert.IsType<HomeAssistantUpdate>(after.Current).Access);
+    }
+
+    [Fact]
+    public async Task Pc_readings_reach_every_panel_now_and_on_connect()
+    {
+        var token = await Pair();
+        var mic = new PcReading { On = true, Text = "Live" };
+        server.PublishPc(new Dictionary<string, PcReading> { ["w-mic"] = mic });
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
+        do Assert.True(await stream.MoveNextAsync());
+        while (stream.Current is not PcUpdate);
+        Assert.Equal(mic, ((PcUpdate)stream.Current).Readings["w-mic"]);
+
+        var none = new PcReading { Available = false, Text = "No meeting" };
+        server.PublishPc(new Dictionary<string, PcReading> { ["w-mic"] = none });
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Equal(none, Assert.IsType<PcUpdate>(stream.Current).Readings["w-mic"]);
+    }
+
+    [Fact]
+    public async Task Run_carries_out_what_a_tile_uses_for_a_paired_panel_only()
+    {
+        var token = await Pair();
+        var ran = new List<(string Panel, string Uses)>();
+        server.Run = (panel, uses) => { lock (ran) ran.Add((panel, uses)); return uses == "a-leave"; };
+
+        Assert.True(await client.Run(companion, token, "a-leave"));
+        Assert.False(await client.Run(companion, token, "nothing-like-it"));
+        await Assert.ThrowsAsync<NotPairedException>(() => client.Run(companion, "made-up", "a-leave"));
+        Assert.Equal([(Me.PanelId, "a-leave"), (Me.PanelId, "nothing-like-it")], ran);
     }
 
     [Fact]

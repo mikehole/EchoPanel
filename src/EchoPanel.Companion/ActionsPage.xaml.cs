@@ -1,12 +1,13 @@
 using EchoPanel.Core;
 using EchoPanel.Core.HomeAssistant;
+using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 
 namespace EchoPanel.Companion;
 
 /// <summary>
-/// Where tiles are defined: widgets, which show one entity and can do something when tapped, and
-/// actions, which call one service. Each is used by any number of tiles in any layout, and every
+/// Where tiles are defined: widgets, which show one entity or one part of a Zoom meeting and can do
+/// something when tapped, and actions, which call one service or join or leave a Zoom meeting. Each is used by any number of tiles in any layout, and every
 /// change is saved at once (a name, after a pause in typing) and sent to the Shows it changes.
 /// </summary>
 public partial class ActionsPage : ContentPage
@@ -23,6 +24,7 @@ public partial class ActionsPage : ContentPage
 
     readonly CompanionHost host = CompanionHost.Instance;
     readonly IDispatcherTimer saveTimer;
+    readonly IDispatcherTimer zoomTimer;
     TileCatalog? draft;   // typing not saved yet
     string? selectedId;
     bool populating;
@@ -34,6 +36,10 @@ public partial class ActionsPage : ContentPage
         saveTimer.Interval = TimeSpan.FromMilliseconds(500);
         saveTimer.IsRepeating = false;
         saveTimer.Tick += (_, _) => Flush();
+        // What Zoom is doing, kept current on screen while a Zoom widget or action is open.
+        zoomTimer = Dispatcher.CreateTimer();
+        zoomTimer.Interval = TimeSpan.FromSeconds(1);
+        zoomTimer.Tick += (_, _) => { if (IsZoom) { ShowZoomNow(); RefreshPreview(); } };
 
         host.HomeAssistant.Changed += (_, _) => { RefreshList(); RefreshEditor(); };
         host.LayoutSaved += (_, _) => RefreshList();
@@ -50,11 +56,13 @@ public partial class ActionsPage : ContentPage
         Requested = null;
         RefreshList();
         RefreshEditor();
+        zoomTimer.Start();
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        zoomTimer.Stop();
         Flush();
     }
 
@@ -62,6 +70,9 @@ public partial class ActionsPage : ContentPage
     WidgetDefinition? Widget => Catalog.FindWidget(selectedId);
     ActionDefinition? Action => Catalog.FindAction(selectedId);
     HomeAssistantLink Ha => host.HomeAssistant;
+
+    /// <summary>The widget or action open is one of Zoom's.</summary>
+    bool IsZoom => Widget is { Source: WidgetSource.Zoom } || Action is { Does: not ActionKind.HomeAssistant };
 
     // ---- Saving
 
@@ -91,10 +102,15 @@ public partial class ActionsPage : ContentPage
         List.Children.Clear();
         if (catalog.Widgets.Count > 0) List.Children.Add(Heading("Widgets"));
         foreach (var w in catalog.Widgets)
-            List.Children.Add(Row(w.Id, w.Name, w.EntityId ?? "Not linked yet"));
+            List.Children.Add(Row(w.Id, w.Name, w.Source == WidgetSource.Zoom ? $"Zoom · {PartName(w.Zoom)}" : w.EntityId ?? "Not linked yet"));
         if (catalog.Actions.Count > 0) List.Children.Add(Heading("Actions"));
         foreach (var a in catalog.Actions)
-            List.Children.Add(Row(a.Id, a.Name, a.Service is { } s && a.EntityId is { } e ? $"{s} · {e}" : "Not linked yet"));
+            List.Children.Add(Row(a.Id, a.Name, a.Does switch
+            {
+                ActionKind.ZoomJoin => ZoomMeeting.Parse(a.MeetingLink, out _) is { } m ? $"Joins Zoom {m.DisplayId}" : "Joins Zoom · no link yet",
+                ActionKind.ZoomLeave => "Leaves the Zoom meeting",
+                _ => a.Service is { } s && a.EntityId is { } e ? $"{s} · {e}" : "Not linked yet",
+            }));
         Nothing.IsVisible = catalog.IsEmpty;
     }
 
@@ -172,6 +188,11 @@ public partial class ActionsPage : ContentPage
         populating = false;
 
         KindLine.Text = widget is not null ? "Widget: shows one thing, and can do something when tapped" : "Action: does one thing";
+        RefreshSource(widget, action);
+        var zoom = IsZoom;
+        HaFields.IsVisible = !zoom;
+        ZoomFields.IsVisible = zoom;
+        if (zoom) RefreshZoom(widget, action);
         EntityCaption.Text = widget is not null ? "Shows" : "Acts on";
         var entityId = widget?.EntityId ?? action?.EntityId;
         EntityLine.Text = entityId is null
@@ -184,7 +205,7 @@ public partial class ActionsPage : ContentPage
         EntitySearch.Placeholder = $"Search {Ha.States.Count} entities";
         ShowEntities(EntitySearch.Text ?? "");
 
-        ServiceField.IsVisible = action is not null;
+        ServiceField.IsVisible = action is { Does: ActionKind.HomeAssistant };
         TapField.IsVisible = widget is not null;
         if (action is not null) RefreshServices(action);
         if (widget is not null) RefreshTap(widget);
@@ -201,6 +222,16 @@ public partial class ActionsPage : ContentPage
         if (selectedId is null) return;
         var tile = Catalog.Resolve(new TileDefinition { Id = "preview", Label = "", Icon = "", Uses = selectedId }, e => Ha.Entity(e)?.StateText);
         if (tile is null) return;
+        if (IsZoom)
+        {
+            var state = new TileState(tile);
+#if WINDOWS
+            state.Show(ZoomReadings.For(Catalog, host.Zoom.State).GetValueOrDefault(selectedId)); // the page's draft, not yet saved
+#endif
+            PreviewTile.BindingContext = state;
+            PreviewNote.Text = "With what Zoom on this PC is doing now, as the Show draws it.";
+            return;
+        }
         var entityId = Widget?.EntityId;
         PreviewTile.BindingContext = new TileState(tile) { IsOn = Ha.Entity(entityId)?.State == "on" };
         PreviewNote.Text = Widget is { EntityId: not null }
@@ -291,15 +322,20 @@ public partial class ActionsPage : ContentPage
 
     void RefreshTap(WidgetDefinition widget)
     {
+        var zoom = widget.Source == WidgetSource.Zoom;
         var services = Ha.ServicesFor(widget.EntityId);
-        // Unknown until connected: then nothing is ruled out.
-        var canToggle = widget.EntityId is not null && (Ha.Services.Count == 0 || services.Contains("toggle"));
+        // Unknown until connected: then nothing is ruled out. A meeting has no toggle: leaving is an action, which asks first.
+        var canToggle = zoom ? widget.Zoom != ZoomPart.Meeting
+            : widget.EntityId is not null && (Ha.Services.Count == 0 || services.Contains("toggle"));
+        TapToggle.Text = zoom ? ToggleName(widget.Zoom) : "Toggle it";
         TapToggle.IsEnabled = canToggle || widget.Tap == WidgetTap.Toggle;
         TapAction.IsEnabled = Catalog.Actions.Count > 0;
         foreach (var (button, tap) in new[] { (TapNothing, WidgetTap.Nothing), (TapToggle, WidgetTap.Toggle), (TapAction, WidgetTap.RunAction) })
             button.BackgroundColor = widget.Tap == tap ? Color.FromArgb("#1F4F5C") : Color.FromArgb("#262D35");
 
-        TapNote.Text = widget.EntityId is null ? "Choose what it shows first to toggle it."
+        TapNote.Text = zoom
+            ? widget.Zoom == ZoomPart.Meeting ? "To leave from here, make an action that leaves the meeting, and run it." : ""
+            : widget.EntityId is null ? "Choose what it shows first to toggle it."
             : !canToggle ? $"{Ha.Entity(widget.EntityId)?.Name ?? widget.EntityId} can't be toggled."
             : Catalog.Actions.Count == 0 ? "Make an action to run one from here."
             : "";
@@ -333,6 +369,211 @@ public partial class ActionsPage : ContentPage
     {
         if (populating || Widget is not { } w || TapActionPicker.SelectedIndex < 0) return;
         Change(Catalog.Replace(w with { Tap = WidgetTap.RunAction, ActionId = Catalog.Actions[TapActionPicker.SelectedIndex].Id }));
+    }
+
+    // ---- Where it comes from, and Zoom
+
+    static string PartName(ZoomPart part) => part switch
+    {
+        ZoomPart.Microphone => "Microphone",
+        ZoomPart.Camera => "Camera",
+        ZoomPart.Hand => "Hand",
+        ZoomPart.Sharing => "Sharing",
+        _ => "Meeting",
+    };
+
+    static string ToggleName(ZoomPart part) => part switch
+    {
+        ZoomPart.Microphone => "Mute or unmute",
+        ZoomPart.Camera => "Camera on or off",
+        ZoomPart.Hand => "Raise or lower",
+        ZoomPart.Sharing => "Share or stop",
+        _ => "Toggle it",
+    };
+
+    /// <summary>What a widget showing this part does, in a line.</summary>
+    static string PartNote(ZoomPart part) => part switch
+    {
+        ZoomPart.Microphone => "Microphone: lights up while people can hear you, and reads Live or Muted. Tap to mute or unmute.",
+        ZoomPart.Camera => "Camera: lights up while your video is on. Tap to turn it on or off.",
+        ZoomPart.Hand => "Hand: lights up while your hand is raised. Tap to raise or lower it.",
+        ZoomPart.Sharing => "Sharing: lights up while you're sharing. Tap to open Zoom's share picker on this PC, or to stop sharing.",
+        _ => "Meeting: lights up while you're in a meeting, and shows its name when one of your join actions started it. " +
+             "It only shows: to leave or join from the tile, set it to run that action.",
+    };
+
+    static (string Icon, string Accent) LooksOf(ZoomPart part) => part switch
+    {
+        // The microphone lights coral when it is live: the colour that says people can hear.
+        ZoomPart.Microphone => ("microphone", Accents.Coral),
+        ZoomPart.Camera => ("video", Accents.Blue),
+        ZoomPart.Hand => ("hand-back-right", Accents.Amber),
+        ZoomPart.Sharing => ("monitor-share", Accents.Teal),
+        _ => ("account-group", Accents.Violet),
+    };
+
+    static readonly string[] ZoomIcons = ["microphone", "video", "hand-back-right", "monitor-share", "account-group", "video-account", "phone-hangup"];
+
+    /// <summary>Whether a name or icon is still one this page chose, so choosing again may replace it.</summary>
+    static bool Unchosen(string name) => name.StartsWith("New ", StringComparison.Ordinal) ||
+        Enum.GetValues<ZoomPart>().Any(p => PartName(p) == name) || name is "Join meeting" or "Leave meeting";
+
+    static bool UnchosenIcon(string icon) => icon is "gesture-tap" or "gesture-tap-button" || ZoomIcons.Contains(icon);
+
+    void RefreshSource(WidgetDefinition? widget, ActionDefinition? action)
+    {
+        SourceButtons.Children.Clear();
+        if (widget is not null)
+        {
+            SourceCaption.Text = "From";
+            SourceButtons.Children.Add(Choice("Home Assistant", widget.Source == WidgetSource.HomeAssistant, () => SetSource(WidgetSource.HomeAssistant)));
+            SourceButtons.Children.Add(Choice("Zoom on this PC", widget.Source == WidgetSource.Zoom, () => SetSource(WidgetSource.Zoom)));
+        }
+        else if (action is not null)
+        {
+            SourceCaption.Text = "Does";
+            SourceButtons.Children.Add(Choice("Home Assistant", action.Does == ActionKind.HomeAssistant, () => SetDoes(ActionKind.HomeAssistant)));
+            SourceButtons.Children.Add(Choice("Join a Zoom meeting", action.Does == ActionKind.ZoomJoin, () => SetDoes(ActionKind.ZoomJoin)));
+            SourceButtons.Children.Add(Choice("Leave the Zoom meeting", action.Does == ActionKind.ZoomLeave, () => SetDoes(ActionKind.ZoomLeave)));
+        }
+    }
+
+    static Button Choice(string text, bool chosen, System.Action picked)
+    {
+        var button = new Button { Text = text, BackgroundColor = Color.FromArgb(chosen ? "#1F4F5C" : "#262D35") };
+        button.Clicked += (_, _) => picked();
+        return button;
+    }
+
+    void SetSource(WidgetSource source)
+    {
+        if (Widget is not { } w || w.Source == source) return;
+        var next = w with { Source = source, Tap = WidgetTap.Nothing, ActionId = null };
+        if (source == WidgetSource.Zoom) next = WithPart(next with { Tap = WidgetTap.Toggle }, w.Zoom);
+        else if (Unchosen(w.Name)) next = next with { Name = "New widget", Icon = UnchosenIcon(w.Icon) ? "gesture-tap" : w.Icon };
+        Change(Catalog.Replace(next));
+        TestNote.Text = "";
+        RefreshEditor();
+    }
+
+    /// <summary>A Zoom widget showing <paramref name="part"/>, renamed and redrawn for it unless someone chose its name, icon or colour.</summary>
+    static WidgetDefinition WithPart(WidgetDefinition w, ZoomPart part)
+    {
+        var (icon, accent) = LooksOf(part);
+        var next = w with { Zoom = part };
+        if (Unchosen(w.Name)) next = next with { Name = PartName(part) };
+        if (UnchosenIcon(w.Icon))
+            next = next with { Icon = icon, Accent = w.Accent == Accents.Amber || Enum.GetValues<ZoomPart>().Any(p => LooksOf(p).Accent == w.Accent) ? accent : w.Accent };
+        // A meeting has no toggle.
+        if (part == ZoomPart.Meeting && next.Tap == WidgetTap.Toggle) next = next with { Tap = WidgetTap.Nothing };
+        if (part != ZoomPart.Meeting && w.Zoom == ZoomPart.Meeting && w.Tap == WidgetTap.Nothing) next = next with { Tap = WidgetTap.Toggle };
+        return next;
+    }
+
+    void SetDoes(ActionKind does)
+    {
+        if (Action is not { } a || a.Does == does) return;
+        var (name, icon, accent) = does switch
+        {
+            ActionKind.ZoomJoin => ("Join meeting", "video-account", Accents.Blue),
+            ActionKind.ZoomLeave => ("Leave meeting", "phone-hangup", Accents.Coral),
+            _ => ("New action", "gesture-tap-button", Accents.Violet),
+        };
+        var next = a with { Does = does };
+        if (Unchosen(a.Name)) next = next with { Name = name };
+        if (UnchosenIcon(a.Icon)) next = next with { Icon = icon, Accent = accent };
+        Change(Catalog.Replace(next));
+        TestNote.Text = "";
+        RefreshEditor();
+    }
+
+    void RefreshZoom(WidgetDefinition? widget, ActionDefinition? action)
+    {
+        ZoomPartField.IsVisible = widget is not null;
+        if (widget is not null)
+        {
+            ZoomPartNote.Text = PartNote(widget.Zoom);
+            ZoomParts.Children.Clear();
+            foreach (var part in Enum.GetValues<ZoomPart>())
+                ZoomParts.Children.Add(Choice(PartName(part), widget.Zoom == part, () =>
+                {
+                    if (Widget is not { } w || w.Zoom == part) return;
+                    Change(Catalog.Replace(WithPart(w, part)));
+                    RefreshEditor();
+                }));
+        }
+
+        MeetingField.IsVisible = action is { Does: ActionKind.ZoomJoin };
+        if (action is { Does: ActionKind.ZoomJoin })
+        {
+            populating = true;
+            if (!MeetingEntry.IsFocused && MeetingEntry.Text != (action.MeetingLink ?? "")) MeetingEntry.Text = action.MeetingLink ?? "";
+            populating = false;
+            ShowMeetingNote(action.MeetingLink);
+        }
+
+        TestButton.Text = widget is not null
+            ? widget.Tap switch { WidgetTap.Toggle => $"Test: {ToggleName(widget.Zoom).ToLowerInvariant()}", WidgetTap.RunAction => "Test: run its action", _ => "Test" }
+            : action!.Does == ActionKind.ZoomJoin ? "Test: join now" : "Test: leave now";
+        ShowZoomNow();
+    }
+
+    void ShowMeetingNote(string? link)
+    {
+        var meeting = ZoomMeeting.Parse(link, out var problem);
+        MeetingNote.Text = meeting is null
+            ? string.IsNullOrWhiteSpace(link) ? "The link from the invitation, with the passcode in it. It stays on this PC: the Show only asks the PC to join." : problem
+            : $"Meeting {meeting.DisplayId}{(meeting.Passcode is null ? " · no passcode in the link" : " · passcode included")}. It stays on this PC: the Show only asks the PC to join.";
+        MeetingNote.TextColor = meeting is null && !string.IsNullOrWhiteSpace(link) ? Theme.Coral : Theme.TextSecondary;
+    }
+
+    void OnMeetingChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (populating || Action is not { Does: ActionKind.ZoomJoin } a) return;
+        var link = string.IsNullOrWhiteSpace(e.NewTextValue) ? null : e.NewTextValue.Trim();
+        ShowMeetingNote(link);
+        Change(Catalog.Replace(a with { MeetingLink = link }), soon: true);
+    }
+
+    void ShowZoomNow()
+    {
+#if WINDOWS
+        var z = host.Zoom.State;
+        static string Of(bool? value, string yes, string no) => value is { } v ? v ? yes : no : $"{no}?";
+        ZoomNow.Text = !z.Running ? "Zoom now: not running."
+            : !z.InMeeting ? "Zoom now: running, not in a meeting."
+            : $"Zoom now: in {(z.Meeting is { } name ? $"“{name}”" : "a meeting")} · {Of(z.Muted is { } m ? !m : null, "mic live", "muted")} · " +
+              $"{Of(z.VideoOn, "camera on", "camera off")} · {Of(z.HandRaised, "hand raised", "hand down")} · {Of(z.Sharing, "sharing", "not sharing")}";
+#else
+        ZoomNow.Text = "Zoom is worked from the companion on Windows.";
+#endif
+    }
+
+    async void OnTest(object? sender, EventArgs e)
+    {
+        if (selectedId is not { } id) return;
+        Flush();
+        // Leaving asks first, as it does on the Show.
+        var leaves = Action is { Does: ActionKind.ZoomLeave } ||
+                     (Widget is { Tap: WidgetTap.RunAction } w && Catalog.FindAction(w.ActionId) is { Does: ActionKind.ZoomLeave });
+        if (leaves)
+        {
+#if WINDOWS
+            var meeting = host.Zoom.State.Meeting;
+#else
+            string? meeting = null;
+#endif
+            if (!await DisplayAlertAsync("Test", meeting is null ? "Leave the meeting?" : $"Leave {meeting}?", "Yes, leave", "No")) return;
+        }
+        TestNote.Text = host.Test(id);
+    }
+
+    void OnSaveZoomDetails(object? sender, EventArgs e)
+    {
+#if WINDOWS
+        host.Zoom.WriteDiagnostics();
+        TestNote.Text = $"Saved to {Platforms.Windows.ZoomControl.DiagnosticsPath}";
+#endif
     }
 
     // ---- Looks

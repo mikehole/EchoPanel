@@ -26,6 +26,7 @@ public partial class MainPage : ContentPage
         };
         link.SettingsReceived += Apply;
         link.HomeAssistantReceived += access => _ = homeAssistant.Use(access);
+        link.PcReceived += _ => ShowStates();
         link.Changed += RefreshPairing;
         link.Start();
 
@@ -36,8 +37,19 @@ public partial class MainPage : ContentPage
         };
         Panel.TileWorked += async (_, tile) =>
         {
+            if (tile.Definition.RunsOnPc)
+            {
+                // The PC's next reading sets the state; if it couldn't be asked, put back what it last said.
+                if (!await link.Run(tile.Definition.Uses)) tile.Show(link.Pc.GetValueOrDefault(tile.Definition.Uses ?? ""));
+                return;
+            }
             if (tile.Definition.TapService is { } service && !await homeAssistant.Run(service, tile.Definition.TapEntityId))
                 tile.Show(homeAssistant.State(tile.Definition.EntityId)); // put back what Home Assistant last said
+        };
+        Panel.TileConfirm += (_, tile) => Confirm.Open(tile);
+        Confirm.Confirmed += async tile =>
+        {
+            if (!await link.Run(tile.Definition.Uses)) tile.Show(link.Pc.GetValueOrDefault(tile.Definition.Uses ?? ""));
         };
         Panel.TileHeld += (_, tile) => Brightness.Open(tile);
         Brightness.LevelChosen += async (tile, percent) =>
@@ -50,11 +62,15 @@ public partial class MainPage : ContentPage
 
     IEnumerable<TileState> Tiles() => Panel.Pages?.SelectMany(p => p.Tiles) ?? [];
 
-    /// <summary>Every tile shows its entity's state as last heard; a tile with none keeps the companion's.</summary>
+    /// <summary>Every tile shows its entity's state, or the PC's reading for it, as last heard; a tile with neither keeps the companion's.</summary>
     void ShowStates()
     {
+        var pc = link.Pc;
         foreach (var tile in Tiles())
+        {
             if (tile.Definition.EntityId is { } id) tile.Show(homeAssistant.State(id));
+            else if (tile.Definition.Uses is { } uses && pc.TryGetValue(uses, out var reading)) tile.Show(reading);
+        }
     }
 
     PanelSettings settings = new();
@@ -98,6 +114,7 @@ public partial class MainPage : ContentPage
             ? PageState.From(SampleLayout.Create(), SampleLayout.InitiallyOn) // the sample until a companion sends one
             : PageState.From(layout);
         Brightness.Close(); // its tile may be gone
+        Confirm.Close();
         ShowStates();
         if (at > 0) Panel.ShowPage(at, animate: false);
     }

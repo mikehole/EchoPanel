@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using EchoPanel.Core;
 using EchoPanel.Core.HomeAssistant;
+using EchoPanel.Core.Link;
 
 namespace EchoPanel.UI;
 
@@ -105,6 +106,41 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
         }
         IsOn = !OffStates.Contains(entity.State);
         LiveText = entity.State is "unavailable" or "unknown" ? entity.StateText : null;
+    }
+
+    bool unavailable;
+
+    /// <summary>Can't do anything now (a Zoom control with no meeting): drawn dimmed, and a tap does nothing.</summary>
+    public bool Unavailable
+    {
+        get => unavailable;
+        private set
+        {
+            if (unavailable == value) return;
+            unavailable = value;
+            Changed();
+            Changed(nameof(Opacity));
+        }
+    }
+
+    public double Opacity => Unavailable ? 0.45 : 1;
+
+    /// <summary>The question to ask before a tap runs it, from the PC's reading ("Leave Stand-up?"); null to ask nothing.</summary>
+    public string? Confirm { get; private set; }
+
+    /// <summary>Shows what the companion says about a tile that runs on the PC; null forgets it.</summary>
+    public void Show(PcReading? reading)
+    {
+        Confirm = reading?.Confirm;
+        Unavailable = reading is { Available: false };
+        if (reading is null)
+        {
+            LiveText = null;
+            return;
+        }
+        // An action lights for a moment when tapped, not because of what the PC says.
+        if (Kind != TileKind.Action) IsOn = reading.On;
+        LiveText = reading.Text;
     }
 
     bool isSelected;

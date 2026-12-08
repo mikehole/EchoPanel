@@ -1,0 +1,126 @@
+using EchoPanel.UI;
+using Microsoft.Maui.Controls.Shapes;
+
+namespace EchoPanel.Panel;
+
+/// <summary>
+/// Asks before a tile runs something that can't be taken back, such as leaving a meeting: the question,
+/// No, and Yes in the tile's own colour, with the page dimmed behind. A tap outside, or leaving it
+/// alone, is a no.
+/// </summary>
+public sealed class ConfirmSheet : ContentView
+{
+    static readonly TimeSpan CloseAfter = TimeSpan.FromSeconds(10);
+
+    /// <summary>Touches this soon after opening belong to the tap that opened it, not to the sheet.</summary>
+    static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(350);
+
+    readonly Label question = new()
+    {
+        FontFamily = "OpenSansSemibold", FontSize = 26, TextColor = Theme.Text,
+        HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap,
+    };
+    readonly Border yes;
+    readonly Label yesText = new() { FontFamily = "OpenSansSemibold", FontSize = 20, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    readonly IDispatcherTimer idle;
+    TileState? tile;
+    DateTime openedAt;
+    bool Settled => DateTime.UtcNow - openedAt > Settle;
+
+    /// <summary>The answer was yes: run the tile.</summary>
+    public event Action<TileState>? Confirmed;
+
+    public ConfirmSheet()
+    {
+        IsVisible = false;
+        idle = Dispatcher.CreateTimer();
+        idle.IsRepeating = false;
+        idle.Interval = CloseAfter;
+        idle.Tick += (_, _) => Close();
+
+        var no = Choice(new Label { Text = "No", FontFamily = "OpenSansSemibold", FontSize = 20, TextColor = Theme.Text,
+                                    HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
+                        Color.FromArgb("#262D35"), Close);
+        yes = Choice(yesText, Theme.TileOff, () =>
+        {
+            if (tile is { } chosen) Confirmed?.Invoke(chosen);
+            Close();
+        });
+
+        var card = new Border
+        {
+            StrokeThickness = 0,
+            BackgroundColor = Theme.TileOff,
+            StrokeShape = new RoundRectangle { CornerRadius = 28 },
+            Padding = new Thickness(36, 32),
+            WidthRequest = 520,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center,
+            Content = new VerticalStackLayout
+            {
+                Spacing = 28,
+                Children =
+                {
+                    question,
+                    new Grid
+                    {
+                        ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star) },
+                        ColumnSpacing = 16,
+                        Children = { no, InColumn(1, yes) },
+                    },
+                },
+            },
+        };
+        // The card swallows its own taps, so only a tap on the dimmed page around it closes the sheet.
+        card.GestureRecognizers.Add(new TapGestureRecognizer());
+
+        var backdrop = new Grid { BackgroundColor = Color.FromArgb("#CC0F1317"), Children = { card } };
+        var close = new TapGestureRecognizer();
+        close.Tapped += (_, _) => { if (Settled) Close(); };
+        backdrop.GestureRecognizers.Add(close);
+        Content = backdrop;
+    }
+
+    Border Choice(Label text, Color background, Action chosen)
+    {
+        var button = new Border
+        {
+            HeightRequest = 72,
+            StrokeThickness = 0,
+            BackgroundColor = background,
+            StrokeShape = new RoundRectangle { CornerRadius = 18 },
+            Content = text,
+        };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) => { if (Settled) chosen(); };
+        button.GestureRecognizers.Add(tap);
+        return button;
+    }
+
+    static View InColumn(int column, View view)
+    {
+        Grid.SetColumn(view, column);
+        return view;
+    }
+
+    /// <summary>Asks the tile's question: the PC's own when it gave one ("Leave Stand-up?").</summary>
+    public void Open(TileState asking)
+    {
+        tile = asking;
+        openedAt = DateTime.UtcNow;
+        question.Text = asking.Confirm ?? $"{asking.Label}?";
+        yesText.Text = asking.Confirm?.StartsWith("Leave", StringComparison.Ordinal) == true ? "Yes, leave" : "Yes";
+        yes.BackgroundColor = Theme.Tint(asking.Accent);
+        yesText.TextColor = Theme.Soft(asking.Accent);
+        IsVisible = true;
+        idle.Stop();
+        idle.Start();
+    }
+
+    public void Close()
+    {
+        idle.Stop();
+        tile = null;
+        IsVisible = false;
+    }
+}
