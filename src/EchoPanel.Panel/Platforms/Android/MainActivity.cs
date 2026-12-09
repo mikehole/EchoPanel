@@ -26,6 +26,13 @@ public class MainActivity : MauiAppCompatActivity
         base.OnCreate(savedInstanceState);
         Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
         HideSystemBars();
+        TestSound.From(Intent);
+    }
+
+    protected override void OnNewIntent(Android.Content.Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        TestSound.From(intent);
     }
 
     public override void OnWindowFocusChanged(bool hasFocus)

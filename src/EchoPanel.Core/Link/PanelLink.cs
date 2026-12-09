@@ -56,6 +56,22 @@ public static class PanelLink
     /// </summary>
     public const string PcEvent = "pc";
 
+    /// <summary>
+    /// This panel's EchoMuse credentials (<see cref="EchoMuse.EchoMuseAccess"/>), or JSON null when it isn't to
+    /// be an EchoMuse device: sent after Home Assistant's on connect and again on each change. Only over the
+    /// TLS link, and only to the panel they were made for. A panel from before EchoMuse ignores it.
+    /// </summary>
+    public const string EchoMuseEvent = "echomuse";
+
+    /// <summary>
+    /// POST a <see cref="TypeRequest"/> with the pairing token as a bearer token to have the companion type
+    /// the text on the PC, into whatever has the focus: what the panel heard when dictating.
+    /// </summary>
+    public const string TypePath = "/type";
+
+    /// <summary>The longest text a <see cref="TypeRequest"/> may carry.</summary>
+    public const int MaxTypeLength = 2000;
+
     /// <summary>How often an idle stream carries a comment, so either end can tell a dead link.</summary>
     public static readonly TimeSpan Ping = TimeSpan.FromSeconds(15);
 
@@ -79,6 +95,12 @@ public sealed record HomeAssistantAccess
 public sealed record RunRequest
 {
     public required string Uses { get; init; }
+}
+
+/// <summary>The panel asking the companion to type what was said.</summary>
+public sealed record TypeRequest
+{
+    public required string Text { get; init; }
 }
 
 /// <summary>

@@ -10,10 +10,13 @@ public partial class MainPage : ContentPage
     readonly CompanionLink link = new();
     readonly HomeAssistantConnection homeAssistant = new();
     readonly WeatherFeed weather = new();
+    readonly EchoMuseClient echoMuse = new();
+    readonly VoiceAssistant voice;
 
     public MainPage()
     {
         InitializeComponent();
+        voice = new VoiceAssistant(link, homeAssistant, Voice, echoMuse);
         Apply(CompanionLink.Settings);
         Draw(LoadCached());
         weather.Start(Dispatcher);
@@ -28,6 +31,7 @@ public partial class MainPage : ContentPage
         };
         link.SettingsReceived += Apply;
         link.HomeAssistantReceived += access => _ = homeAssistant.Use(access);
+        link.EchoMuseReceived += access => _ = echoMuse.Use(access);
         link.PcReceived += _ => ShowStates();
         link.Changed += RefreshPairing;
         link.Start();
@@ -58,6 +62,8 @@ public partial class MainPage : ContentPage
             if (Panel.Pages is { } pages) PageList.Open(pages, Panel.CurrentPage, tile?.Accent ?? Theme.Teal);
         };
         PageList.PageChosen += index => Panel.ShowPage(index, animate: true);
+        Panel.TileListen += (_, tile) => _ = voice.Run(tile);
+        Voice.Stopped += voice.Stop;
         Panel.TileHeld += (_, tile) => Brightness.Open(tile);
         Brightness.LevelChosen += async (tile, percent) =>
         {
@@ -65,6 +71,7 @@ public partial class MainPage : ContentPage
                 tile.Show(homeAssistant.State(id));
         };
         _ = homeAssistant.Start();
+        _ = echoMuse.Start();
     }
 
     IEnumerable<TileState> Tiles() => Panel.Pages?.SelectMany(p => p.Tiles) ?? [];

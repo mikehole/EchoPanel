@@ -90,6 +90,25 @@ public sealed class CompanionLink
     /// <summary>How to reach Home Assistant, or null: stop and forget the token (also raised when unpaired).</summary>
     public event Action<HomeAssistantAccess?>? HomeAssistantReceived;
 
+    /// <summary>This Show's EchoMuse credentials, or null: stop being an EchoMuse device, and forget them (also raised when unpaired).</summary>
+    public event Action<EchoPanel.Core.EchoMuse.EchoMuseAccess?>? EchoMuseReceived;
+
+    /// <summary>Asks the PC to type what was said; false if it couldn't be asked or said no.</summary>
+    public async Task<bool> Type(string text)
+    {
+        if (!IsPaired || finder.Find(Preferences.Get(CompanionIdKey, "")) is not { } companion) return false;
+        try
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            return await client.Type(companion.Address, Preferences.Get(TokenKey, "")!, text, limit.Token);
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or SocketException or OperationCanceledException or NotPairedException)
+        {
+            Android.Util.Log.Info("EchoPanel", $"PC type: {e.GetType().Name} {e.Message}");
+            return false;
+        }
+    }
+
     /// <summary>The settings the companion last sent, kept so the Show starts with them when the PC is off.</summary>
     public static PanelSettings Settings
     {
@@ -128,6 +147,7 @@ public sealed class CompanionLink
         State = LinkState.Unpaired;
         Message = message;
         HomeAssistantReceived?.Invoke(null);
+        EchoMuseReceived?.Invoke(null);
         SetPc(new Dictionary<string, PcReading>());
     }
 
@@ -251,6 +271,9 @@ public sealed class CompanionLink
                                 break;
                             case HomeAssistantUpdate { Access: var access }:
                                 HomeAssistantReceived?.Invoke(access);
+                                break;
+                            case EchoMuseUpdate { Access: var access }:
+                                EchoMuseReceived?.Invoke(access);
                                 break;
                             case PcUpdate { Readings: var readings }:
                                 SetPc(readings);

@@ -29,6 +29,9 @@ public sealed record PcUpdate(IReadOnlyDictionary<string, PcReading> Readings) :
 /// <summary>How to reach Home Assistant, or null: stop, and forget the token.</summary>
 public sealed record HomeAssistantUpdate(HomeAssistantAccess? Access) : LinkUpdate;
 
+/// <summary>This panel's EchoMuse credentials, or null: it isn't to be an EchoMuse device (disconnect, and forget them).</summary>
+public sealed record EchoMuseUpdate(EchoMuse.EchoMuseAccess? Access) : LinkUpdate;
+
 /// <summary>
 /// The panel's side of the link. Its <see cref="HttpClient"/> decides which certificate to accept:
 /// <see cref="LinkTls.Pairing"/> while pairing, <see cref="LinkTls.Pinned"/> after.
@@ -88,6 +91,19 @@ public sealed class CompanionClient(HttpClient http)
         return true;
     }
 
+    /// <summary>Asks the companion to type <paramref name="text"/> on the PC; false if it couldn't.</summary>
+    /// <exception cref="NotPairedException">The companion refused the token.</exception>
+    public async Task<bool> Type(Uri companion, string token, string text, CancellationToken ct = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(companion, PanelLink.TypePath));
+        request.Headers.Authorization = new("Bearer", token);
+        request.Content = new StringContent(JsonSerializer.Serialize(new TypeRequest { Text = text }, LayoutJson.Options), Encoding.UTF8, "application/json");
+        using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode == HttpStatusCode.Unauthorized) throw new NotPairedException();
+        if (!response.IsSuccessStatusCode) return false;
+        return true;
+    }
+
     /// <summary>
     /// Each update the companion sends (on connect: the panel's settings, then the layout) until the stream ends. A stream
     /// that carries nothing, not even a ping, for three ping intervals is treated as dead.
@@ -129,6 +145,8 @@ public sealed class CompanionClient(HttpClient http)
                         (JsonSerializer.Deserialize<PanelSettings>(e.Data, LayoutJson.Options) ?? new PanelSettings()).Normalised()),
                     PanelLink.HomeAssistantEvent => new HomeAssistantUpdate(
                         JsonSerializer.Deserialize<HomeAssistantAccess>(e.Data, LayoutJson.Options)),
+                    PanelLink.EchoMuseEvent => new EchoMuseUpdate(
+                        JsonSerializer.Deserialize<EchoMuse.EchoMuseAccess>(e.Data, LayoutJson.Options)),
                     PanelLink.PcEvent => new PcUpdate(
                         JsonSerializer.Deserialize<Dictionary<string, PcReading>>(e.Data, LayoutJson.Options) ?? []),
                     _ => null, // from a newer companion: not for this build

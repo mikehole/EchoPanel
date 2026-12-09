@@ -4,8 +4,14 @@ public partial class PanelView : ContentView
 {
     public static readonly BindableProperty PagesProperty = BindableProperty.Create(
         nameof(Pages), typeof(IReadOnlyList<PageState>), typeof(PanelView),
-        propertyChanged: (b, _, value) => ((PanelView)b).Carousel.ItemsSource = value as IReadOnlyList<PageState>);
+        propertyChanged: (b, _, value) => ((PanelView)b).OnPagesChanged(value as IReadOnlyList<PageState>));
 
+    /// <summary>
+    /// Every page of the layout, in its order, tabs included. The pages are swiped between left and
+    /// right; the home page's tabs (<see cref="PageState.IsTab"/>) are not among them but slide up and
+    /// down beside its clock. Pages are counted as the layout counts them, tabs included, wherever an
+    /// index is given or reported here.
+    /// </summary>
     public IReadOnlyList<PageState>? Pages
     {
         get => (IReadOnlyList<PageState>?)GetValue(PagesProperty);
@@ -31,17 +37,53 @@ public partial class PanelView : ContentView
         InitializeComponent();
         returnHome = Dispatcher.CreateTimer();
         returnHome.IsRepeating = false;
-        returnHome.Tick += (_, _) => Carousel.ScrollTo(0, animate: true);
+        returnHome.Tick += (_, _) =>
+        {
+            Carousel.ScrollTo(0, animate: true);
+            if (home is not null) home.CurrentTab = 0;
+        };
     }
 
-    public int CurrentPage => Carousel.Position;
+    PageState? home;                 // the first page, while it has tabs
+    IReadOnlyList<PageState> swiped = [];   // the pages in the carousel: every page but the tabs
+
+    void OnPagesChanged(IReadOnlyList<PageState>? pages)
+    {
+        if (home is not null) home.PropertyChanged -= OnHomeChanged;
+        home = pages is { Count: > 0 } && pages[0].HasTabs ? pages[0] : null;
+        if (home is not null) home.PropertyChanged += OnHomeChanged;
+        swiped = pages?.Where(p => !p.IsTab).ToList() ?? [];
+        Carousel.ItemsSource = swiped;
+    }
+
+    /// <summary>The layout's index of the page at carousel position <paramref name="position"/>, the tab in view for the home page.</summary>
+    int PageAt(int position)
+    {
+        if (position == 0 && home is not null) return home.CurrentTab;
+        return Pages is { } pages && position >= 0 && position < swiped.Count ? IndexOf(pages, swiped[position]) : position;
+    }
+
+    /// <summary>The carousel position of the layout's page <paramref name="index"/>: the home page's for one of its tabs.</summary>
+    int PositionOf(int index) => home is null ? index : Math.Max(0, index - (home.Tabs.Count - 1));
+
+    static int IndexOf(IReadOnlyList<PageState> pages, PageState page)
+    {
+        for (var i = 0; i < pages.Count; i++)
+            if (ReferenceEquals(pages[i], page)) return i;
+        return -1;
+    }
+
+    /// <summary>The page in view, as the layout counts it: the tab in view, on the home page.</summary>
+    public int CurrentPage => PageAt(Carousel.Position);
 
     int latest = -1;   // the page last asked for, so a correction never undoes a newer request
 
-    public void ShowPage(int index, bool animate)
+    public void ShowPage(int page, bool animate)
     {
         if (Pages is not { Count: > 0 } pages) return;
-        index = Math.Clamp(index, 0, pages.Count - 1);
+        page = Math.Clamp(page, 0, pages.Count - 1);
+        if (home is not null && page < home.Tabs.Count) home.CurrentTab = page;
+        var index = Math.Clamp(PositionOf(page), 0, swiped.Count - 1);
         var from = Carousel.Position;
         Go();
         // On Windows, straight after its items are replaced the carousel ignores the request or
@@ -111,6 +153,11 @@ public partial class PanelView : ContentView
 
     internal void OnTileConfirm(TileState tile) => TileConfirm?.Invoke(this, tile);
 
+    /// <summary>A voice tile was tapped on the panel: listen, and do what it does with what was said.</summary>
+    public event EventHandler<TileState>? TileListen;
+
+    internal void OnTileListen(TileState tile) => TileListen?.Invoke(this, tile);
+
     /// <summary>A dimmable tile was held on the panel: offer its brightness.</summary>
     public event EventHandler<TileState>? TileHeld;
 
@@ -131,9 +178,23 @@ public partial class PanelView : ContentView
 
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
-        PageShown?.Invoke(this, e.CurrentPosition);
+        PageShown?.Invoke(this, PageAt(e.CurrentPosition));
+        WaitToReturnHome();
+    }
+
+    /// <summary>The home page's tab in view changed, by a tap on its button or a swipe.</summary>
+    void OnHomeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(PageState.CurrentTab) || Carousel.Position != 0) return;
+        PageShown?.Invoke(this, CurrentPage);
+        WaitToReturnHome();
+    }
+
+    /// <summary>Anywhere but the home page's own grid, the panel goes back there after <see cref="ReturnHomeAfter"/>.</summary>
+    void WaitToReturnHome()
+    {
         returnHome.Stop();
-        if (e.CurrentPosition == 0 || ReturnHomeAfter is not { } after) return;
+        if (CurrentPage == 0 || ReturnHomeAfter is not { } after) return;
         returnHome.Interval = after;
         returnHome.Start();
     }

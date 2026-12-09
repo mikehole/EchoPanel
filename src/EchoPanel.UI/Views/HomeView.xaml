@@ -25,8 +25,9 @@
                 <Label Text="{Binding Date}" FontSize="18" TextColor="{x:Static local:Theme.TextSecondary}" />
             </VerticalStackLayout>
 
-            <!-- A button for each other page (HomeView.xaml.cs), when the page has them turned on. -->
-            <VerticalStackLayout x:Name="PageButtons" Grid.Row="1" Grid.Column="1" Spacing="10" VerticalOptions="Center" />
+            <!-- The rail (HomeView.xaml.cs): a button for each tab, the one in view lit, then one for each
+                 other page when the page has them turned on. -->
+            <VerticalStackLayout x:Name="Rail" Grid.Row="1" Grid.Column="1" Spacing="8" VerticalOptions="Center" />
 
             <!-- The weather the Show fetched for its place; hidden when none is set or the last reading is too old. -->
             <HorizontalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="8"
@@ -38,6 +39,23 @@
             </HorizontalStackLayout>
         </Grid>
 
-        <v:TileGrid Grid.Column="1" Columns="6" Rows="4" Tiles="{Binding Tiles}" />
+        <!-- The grid of the tab in view: on the Show, with tabs, each tab's grid in a column that slides up
+             and down (Slides); anywhere else, one grid showing the tab in view (Single). Both reach into
+             the padding above and below, so a grid sliding in is clipped at the screen's edge, and two
+             grids are a padding's height apart as they pass. -->
+        <Grid Grid.Column="1" Margin="0,-20,0,-30">
+            <v:TileGrid x:Name="Single" Columns="6" Rows="4" Margin="0,20,0,30" />
+            <CarouselView x:Name="Slides" IsVisible="False" Loop="False" VerticalScrollBarVisibility="Never"
+                          PositionChanged="OnTabPositionChanged">
+                <CarouselView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" SnapPointsType="MandatorySingle" SnapPointsAlignment="Center" />
+                </CarouselView.ItemsLayout>
+                <CarouselView.ItemTemplate>
+                    <DataTemplate x:DataType="m:PageState">
+                        <v:TileGrid Columns="6" Rows="4" Tiles="{Binding Tiles}" Margin="0,20,0,30" />
+                    </DataTemplate>
+                </CarouselView.ItemTemplate>
+            </CarouselView>
+        </Grid>
     </Grid>
 </ContentView>

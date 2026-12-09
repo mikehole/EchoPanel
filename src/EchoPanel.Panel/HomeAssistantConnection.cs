@@ -3,6 +3,7 @@ using System.Text.Json;
 using EchoPanel.Core;
 using EchoPanel.Core.HomeAssistant;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.Voice;
 
 namespace EchoPanel.Panel;
 
@@ -74,6 +75,32 @@ public sealed class HomeAssistantConnection
         if (socket is not { } s) return false;
         try { await s.SetBrightness(entityId, percent); return true; }
         catch (HaException) { return false; }
+    }
+
+    HaSpeech? speech;
+    HomeAssistantAccess? speechFor;
+    HttpClient? speechHttp;
+
+    /// <summary>
+    /// Speech through Home Assistant's preferred Assist pipeline, or null without access to Home Assistant.
+    /// Made again only when the access changes, so the pipeline is asked about once.
+    /// </summary>
+    public HaSpeech? Speech
+    {
+        get
+        {
+            if (access is not { } a) return null;
+            if (speech is not null && speechFor == a) return speech;
+            speechHttp?.Dispose();
+            speechHttp = new HttpClient(Handler(a)) { Timeout = TimeSpan.FromSeconds(30) };
+            speechFor = a;
+            return speech = new HaSpeech(speechHttp, a.Url, a.Token, async ct =>
+            {
+                if (socket is not { } s) throw new HaException("Not connected to Home Assistant.");
+                var list = await s.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "assist_pipeline/pipeline/list" }, ct);
+                return HaPipeline.Choose(list);
+            });
+        }
     }
 
     /// <summary>Every command the Show sends, in logcat under the EchoPanel tag, so what a touch did can be checked.</summary>

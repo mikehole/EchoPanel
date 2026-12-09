@@ -1,6 +1,7 @@
 using EchoPanel.Core;
 using EchoPanel.Core.HomeAssistant;
 using EchoPanel.Core.Pc;
+using EchoPanel.Core.Voice;
 using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 
@@ -32,7 +33,7 @@ public partial class ActionsPage : ContentPage
 
     // The tree's branches, by key; those in here are folded.
     const string HaBranch = "ha", WidgetsBranch = "ha.widgets", ActionsBranch = "ha.actions", ZoomBranch = "zoom", MeetingsBranch = "zoom.meetings",
-        PcBranch = "pc", ShortcutsBranch = "pc.shortcuts";
+        PcBranch = "pc", ShortcutsBranch = "pc.shortcuts", VoiceBranch = "voice";
     static string GroupBranch(PcGroup group) => $"pc.{group}";
     readonly HashSet<string> folded = [];
 
@@ -56,6 +57,7 @@ public partial class ActionsPage : ContentPage
         liveTimer.Tick += (_, _) => { if (IsLive) { ShowLiveNow(); RefreshPreview(); } };
 
         host.HomeAssistant.Changed += (_, _) => { RefreshTree(); RefreshEditor(); };
+        host.EchoMuse.Changed += (_, _) => Dispatcher.Dispatch(RefreshEditor);
         host.LayoutSaved += (_, _) => { RefreshTree(); RefreshEditor(); };
         selectedId = FirstChoice(host.Catalog);
         RefreshTree();
@@ -88,6 +90,7 @@ public partial class ActionsPage : ContentPage
     MeetingDefinition? Meeting => Catalog.FindMeeting(selectedId);
     ZoomPartInfo? Part => ZoomParts.Find(selectedId);
     PcPartInfo? PcInfo => PcParts.Find(selectedId);
+    VoicePartInfo? VoiceInfo => VoiceParts.Find(selectedId);
     ShortcutDefinition? Shortcut => Catalog.FindShortcut(selectedId);
     HomeAssistantLink Ha => host.HomeAssistant;
 
@@ -178,6 +181,11 @@ public partial class ActionsPage : ContentPage
                 Tree.Children.Add(Adder("+ Shortcut", 2, AddShortcut));
             }
         }
+
+        Tree.Children.Add(Branch(VoiceBranch, "Voice", "microphone", 0));
+        if (!folded.Contains(VoiceBranch))
+            foreach (var part in VoiceParts.All)
+                Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchVoice(part, on)));
 
         if (scrolled > 0) Dispatcher.Dispatch(() => _ = TreeScroll.ScrollToAsync(0, scrolled, false));
     }
@@ -293,6 +301,7 @@ public partial class ActionsPage : ContentPage
         else if (ZoomParts.Find(id) is not null) folded.Remove(ZoomBranch);
         else if (catalog.FindShortcut(id) is not null) { folded.Remove(PcBranch); folded.Remove(ShortcutsBranch); }
         else if (PcParts.Find(id) is { } pc) { folded.Remove(PcBranch); folded.Remove(GroupBranch(pc.Group)); }
+        else if (VoiceParts.Find(id) is not null) folded.Remove(VoiceBranch);
     }
 
     void Select(string id)
@@ -331,8 +340,9 @@ public partial class ActionsPage : ContentPage
         var shortcut = Shortcut;
         var zoomPart = Part;
         var pcPart = PcInfo;
+        var voicePart = VoiceInfo;
         var ha = widget is not null || action is not null;
-        var builtIn = zoomPart is not null || pcPart is not null;
+        var builtIn = zoomPart is not null || pcPart is not null || voicePart is not null;
         EditorScroll.IsVisible = ha || meeting is not null || shortcut is not null || builtIn;
         if (!EditorScroll.IsVisible) return;
 
@@ -350,6 +360,7 @@ public partial class ActionsPage : ContentPage
         LooksFields.IsVisible = ha || shortcut is not null;
         DeleteButton.IsVisible = !builtIn;
         UsedOn.IsVisible = !builtIn;
+        EchoMuseFields.IsVisible = voicePart?.Part == VoicePart.Assistant;
 
         if (!builtIn)
         {
@@ -366,6 +377,12 @@ public partial class ActionsPage : ContentPage
                 zoomPart.Taps ? ZoomTestText(zoomPart.Part) : null);
         if (pcPart is not null)
             RefreshPart(pcPart.Id, pcPart.Name, "This PC", Catalog.IsOn(pcPart.Part), pcPart.Description, pcPart.Taps ? PcTestText(pcPart.Part) : null);
+        if (voicePart is not null)
+        {
+            RefreshPart(voicePart.Id, voicePart.Name, voicePart.NeedsPc ? "The Show's microphone, typed on this PC" : "The Show's microphone",
+                Catalog.IsOn(voicePart.Part), voicePart.Description + (voicePart.Part == VoicePart.Dictate ? SpeechNote : ""), null);
+            if (voicePart.Part == VoicePart.Assistant) RefreshEchoMuse();
+        }
         if (meeting is not null) RefreshMeeting(meeting);
         if (shortcut is not null) RefreshShortcut(shortcut);
         if (ha) RefreshHa(widget, action);
@@ -385,6 +402,7 @@ public partial class ActionsPage : ContentPage
         // A part that is off is drawn as it would be once on.
         if (Part is { } zoomPart && !catalog.IsOn(zoomPart.Part)) catalog = catalog.SwitchZoom(zoomPart.Part, true);
         if (PcInfo is { } pcPart && !catalog.IsOn(pcPart.Part)) catalog = catalog.SwitchPc(pcPart.Part, true);
+        if (VoiceInfo is { } voicePart && !catalog.IsOn(voicePart.Part)) catalog = catalog.SwitchVoice(voicePart.Part, true);
         var tile = catalog.Resolve(new TileDefinition { Id = "preview", Label = "", Icon = "", Uses = selectedId }, e => Ha.Entity(e)?.StateText);
         if (tile is null) return;
         if (IsLive)
@@ -461,6 +479,44 @@ public partial class ActionsPage : ContentPage
     {
         if (Part is { } zoomPart) _ = SwitchZoom(zoomPart, on);
         else if (PcInfo is { } pcPart) _ = SwitchPc(pcPart, on);
+        else if (VoiceInfo is { } voicePart) _ = SwitchVoice(voicePart, on);
+    }
+
+    Task SwitchVoice(VoicePartInfo part, bool on) => Switch(part.Id, part.Name, Catalog.IsOn(part.Part), on, c => c.SwitchVoice(part.Part, on));
+
+    // ---- Voice
+
+    /// <summary>Where Dictate's words come from, said under it.</summary>
+    const string SpeechNote = "\n\nThe Show turns speech into words through Home Assistant's Assist pipeline (the preferred one), "
+        + "so the Show needs its Home Assistant link.";
+
+    void RefreshEchoMuse()
+    {
+        var link = host.EchoMuse;
+        var shows = host.Server?.Panels.Count(p => !p.NeedsPairing) ?? 0;
+        EchoMuseNote.TextColor = link.Problem is null ? Theme.Text : Theme.Coral;
+        EchoMuseNote.Text =
+            !Catalog.IsOn(VoicePart.Assistant) ? "Switch it on to add the Shows to your EchoMuse controller, through Home Assistant."
+            : link.Problem is { } problem ? problem
+            : host.HomeAssistant.Status != HomeAssistantLink.State.Connected
+                ? "Sign the companion in to Home Assistant first: the Shows join EchoMuse through it, as your Home Assistant user, who must be an administrator."
+            : shows == 0 ? "Pair a Show first."
+            : link.ShowCount == 0 ? "Adding the Shows to EchoMuse…"
+            : $"{(link.ShowCount == 1 ? "1 Show has" : $"{link.ShowCount} Shows have")} joined EchoMuse at {link.Controller}. "
+              + "Approve each new one in the EchoMuse dashboard as you would a new Echo Dot, then add it in Home Assistant "
+              + "(ESPHome, \"<name> Voice Assistant\") and set its Assistant to Preferred. If your Echos listen on the controller, set the Show's listening to "
+              + "\"On this Echo\": it has no wake word, so it listens only when its tile is tapped.";
+        EchoMuseAgainButton.IsVisible = Catalog.IsOn(VoicePart.Assistant) && host.HomeAssistant.Status == HomeAssistantLink.State.Connected;
+    }
+
+    /// <summary>Fetches every Show's credentials again: for a Show removed from EchoMuse, or one it refuses.</summary>
+    async void OnEchoMuseAgain(object? sender, EventArgs e)
+    {
+        host.EchoMuse.Forget();
+        RefreshEchoMuse();
+        await host.SyncEchoMuse();
+        RefreshEchoMuse();
+        Status.Text = host.EchoMuse.Problem ?? $"The Shows joined EchoMuse again, {DateTime.Now:HH:mm:ss}.";
     }
 
     Task SwitchZoom(ZoomPartInfo part, bool on) => Switch(part.Id, part.Name, Catalog.IsOn(part.Part), on, c => c.SwitchZoom(part.Part, on));

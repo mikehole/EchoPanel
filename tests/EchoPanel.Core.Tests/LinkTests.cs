@@ -79,11 +79,13 @@ public sealed class LinkTests : IAsyncDisposable
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
 
-        // On connect: the panel's settings, how to reach Home Assistant (nothing yet), the layout, then the PC's readings.
+        // On connect: the panel's settings, how to reach Home Assistant and its EchoMuse credentials (nothing yet), the layout, then the PC's readings.
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal("Echo Show", Assert.IsType<SettingsUpdate>(stream.Current).Settings.Name);
         Assert.True(await stream.MoveNextAsync());
         Assert.Null(Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
+        Assert.True(await stream.MoveNextAsync());
+        Assert.Null(Assert.IsType<EchoMuseUpdate>(stream.Current).Access);
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal(SampleLayout.Create().Pages.Count, Assert.IsType<LayoutUpdate>(stream.Current).Layout.Pages.Count);
         Assert.True(await stream.MoveNextAsync());
@@ -169,6 +171,7 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.True(await stream.MoveNextAsync()); // settings
         Assert.True(await stream.MoveNextAsync());
         Assert.Equal(access, Assert.IsType<HomeAssistantUpdate>(stream.Current).Access);
+        Assert.True(await stream.MoveNextAsync()); // EchoMuse
         Assert.True(await stream.MoveNextAsync()); // layout
         Assert.True(await stream.MoveNextAsync()); // the PC's readings
 
@@ -216,6 +219,43 @@ public sealed class LinkTests : IAsyncDisposable
         Assert.False(await client.Run(companion, token, "nothing-like-it"));
         await Assert.ThrowsAsync<NotPairedException>(() => client.Run(companion, "made-up", "a-leave"));
         Assert.Equal([(Me.PanelId, "a-leave"), (Me.PanelId, "nothing-like-it")], ran);
+    }
+
+    [Fact]
+    public async Task EchoMuse_credentials_reach_only_their_own_panel_now_and_on_connect()
+    {
+        var token = await Pair();
+        var access = new EchoPanel.Core.EchoMuse.EchoMuseAccess
+        {
+            DeviceId = "echopanel-" + Me.PanelId, CaPem = "-----BEGIN CERTIFICATE-----", Token = "link-token", Host = "192.0.2.30", TlsPort = 8770,
+        };
+        server.SetEchoMuse("someone-else", access with { Token = "not-yours" });
+        server.SetEchoMuse(Me.PanelId, access);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = client.Follow(companion, token, ct: cts.Token).GetAsyncEnumerator(cts.Token);
+        do Assert.True(await stream.MoveNextAsync());
+        while (stream.Current is not EchoMuseUpdate);
+        Assert.Equal(access, ((EchoMuseUpdate)stream.Current).Access);
+
+        server.SetEchoMuse("someone-else", null);
+        server.SetEchoMuse(Me.PanelId, null);
+        do Assert.True(await stream.MoveNextAsync());
+        while (stream.Current is not EchoMuseUpdate);
+        Assert.Null(((EchoMuseUpdate)stream.Current).Access);
+    }
+
+    [Fact]
+    public async Task Type_types_what_a_paired_panel_heard_and_refuses_anyone_else()
+    {
+        var token = await Pair();
+        var typed = new List<(string Panel, string Text)>();
+        server.Type = (panel, text) => { lock (typed) typed.Add((panel, text)); return true; };
+
+        Assert.True(await client.Type(companion, token, "Dear Sam, café at three."));
+        Assert.False(await client.Type(companion, token, new string('x', PanelLink.MaxTypeLength + 1)));
+        await Assert.ThrowsAsync<NotPairedException>(() => client.Type(companion, "made-up", "hi"));
+        Assert.Equal([(Me.PanelId, "Dear Sam, café at three.")], typed);
     }
 
     [Fact]

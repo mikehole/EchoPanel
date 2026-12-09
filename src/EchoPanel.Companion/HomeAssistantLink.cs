@@ -188,6 +188,19 @@ public sealed class HomeAssistantLink
         return changed;
     }
 
+    /// <summary>
+    /// Does <paramref name="work"/> over a websocket signed in as the companion's own user, with Home
+    /// Assistant's address. Needs a working sign-in.
+    /// </summary>
+    /// <exception cref="HaException">Not signed in, or Home Assistant refused.</exception>
+    public async Task<T> WithSocket<T>(Func<HaSocket, Uri, Task<T>> work)
+    {
+        if (Status != State.Connected || Address is not { } address)
+            throw new HaException("The companion isn't signed in to Home Assistant.");
+        await using var socket = await HaSocket.Connect(address, await Access(new HaApi(http, address)));
+        return await work(socket, address);
+    }
+
     /// <summary>Where Home Assistant's name points here, if that is a private LAN address a Show can dial.</summary>
     static async Task<string?> FindLanAddress(Uri address)
     {
@@ -390,14 +403,14 @@ public sealed class HomeAssistantLink
         File.Move(temp, path, overwrite: true);
     }
 
-    static string Protect(string secret) =>
+    internal static string Protect(string secret) =>
 #if WINDOWS
         Platforms.Windows.Dpapi.Protect(secret);
 #else
         throw new PlatformNotSupportedException();
 #endif
 
-    static string? Unprotected(string stored) =>
+    internal static string? Unprotected(string stored) =>
 #if WINDOWS
         Platforms.Windows.Dpapi.Unprotect(stored);
 #else

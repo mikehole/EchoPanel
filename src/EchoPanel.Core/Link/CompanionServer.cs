@@ -55,7 +55,7 @@ public sealed record PanelInfo(string Id, PanelSettings Settings, bool Connected
 public sealed class CompanionServer : IAsyncDisposable
 {
     const int MaxHeaderBytes = 8192;
-    const int MaxBodyBytes = 4096;
+    const int MaxBodyBytes = 16384;   // a dictated sentence, as UTF-8 JSON, fits well within it
     const int MaxPending = 5;
 
     readonly CompanionStateStore store;
@@ -68,6 +68,7 @@ public sealed class CompanionServer : IAsyncDisposable
     readonly List<Follower> followers = [];
     readonly Dictionary<string, DateTimeOffset> lastSeen = new(StringComparer.Ordinal);
     readonly Dictionary<string, HomeAssistantAccess> homeAssistant = new(StringComparer.Ordinal);
+    readonly Dictionary<string, EchoMuse.EchoMuseAccess> echoMuse = new(StringComparer.Ordinal);
     string pcFrame = SseParser.Frame(PanelLink.PcEvent, "{}");
 
     CompanionState state;
@@ -106,6 +107,12 @@ public sealed class CompanionServer : IAsyncDisposable
     /// start the work and return.
     /// </summary>
     public Func<string, string, bool>? Run { get; set; }
+
+    /// <summary>
+    /// Types what a paired panel heard on this PC: given the panel's id and the text, it returns false if it
+    /// couldn't. Called on the connection's thread, so it should start the work and return.
+    /// </summary>
+    public Func<string, string, bool>? Type { get; set; }
 
     /// <summary>A panel was paired or forgotten, or connected or went away.</summary>
     public event EventHandler? PanelsChanged;
@@ -216,6 +223,25 @@ public sealed class CompanionServer : IAsyncDisposable
             foreach (var f in followers.Where(f => f.PanelId == panelId)) f.PostHomeAssistant(frame);
         }
     }
+
+    /// <summary>
+    /// Sets one panel's EchoMuse credentials, or that it isn't to be an EchoMuse device (null), and sends
+    /// them if the panel is connected. Held in memory only: the companion keeps them itself.
+    /// </summary>
+    public void SetEchoMuse(string panelId, EchoMuse.EchoMuseAccess? access)
+    {
+        lock (gate)
+        {
+            var had = echoMuse.GetValueOrDefault(panelId);
+            if (had == access) return;
+            if (access is null) echoMuse.Remove(panelId); else echoMuse[panelId] = access;
+            var frame = EchoMuseFrame(access);
+            foreach (var f in followers.Where(f => f.PanelId == panelId)) f.PostEchoMuse(frame);
+        }
+    }
+
+    static string EchoMuseFrame(EchoMuse.EchoMuseAccess? access) =>
+        SseParser.Frame(PanelLink.EchoMuseEvent, access is null ? "null" : JsonSerializer.Serialize(access, LayoutJson.Options));
 
     /// <summary>Sends every panel what things on the PC are doing now, keyed by widget or action id; panels that connect later get it too.</summary>
     public void PublishPc(IReadOnlyDictionary<string, PcReading> readings)
@@ -331,6 +357,9 @@ public sealed class CompanionServer : IAsyncDisposable
                         break;
                     case ("POST", PanelLink.RunPath):
                         await RunForPanel(stream, request);
+                        break;
+                    case ("POST", PanelLink.TypePath):
+                        await TypeForPanel(stream, request);
                         break;
                     case ("GET", PanelLink.EventsPath):
                         await Follow(stream, request, address);
@@ -467,6 +496,17 @@ public sealed class CompanionServer : IAsyncDisposable
         await Respond(stream, ran ? 200 : 404);
     }
 
+    async Task TypeForPanel(Stream stream, HttpRequest request)
+    {
+        if (Authorised(request) is not { } panel) { await Respond(stream, 401); return; }
+        TypeRequest? body;
+        try { body = JsonSerializer.Deserialize<TypeRequest>(request.Body, LayoutJson.Options); }
+        catch (JsonException) { body = null; }
+        if (body is null || string.IsNullOrWhiteSpace(body.Text) || body.Text.Length > PanelLink.MaxTypeLength) { await Respond(stream, 400); return; }
+        var typed = Type?.Invoke(panel.Id, body.Text) ?? false;
+        await Respond(stream, typed ? 200 : 404);
+    }
+
     async Task Follow(Stream stream, HttpRequest request, string address)
     {
         if (Authorised(request) is not { } panel) { await Respond(stream, 401); return; }
@@ -480,6 +520,7 @@ public sealed class CompanionServer : IAsyncDisposable
             // Settings first, so the panel draws the layout with its own name, clock and brightness.
             follower.PostSettings(SettingsFrame(SettingsOf(panel.Id)));
             follower.PostHomeAssistant(HomeAssistantFrame(homeAssistant.GetValueOrDefault(panel.Id)));
+            follower.PostEchoMuse(EchoMuseFrame(echoMuse.GetValueOrDefault(panel.Id)));
             SendLayout(follower, always: true);
             follower.PostPc(pcFrame);
         }
@@ -589,7 +630,7 @@ public sealed class CompanionServer : IAsyncDisposable
     sealed class Follower(string panelId, string address, CancellationTokenSource cancel) : IDisposable
     {
         readonly Lock gate = new();
-        string? settings, homeAssistant, layout, pc;
+        string? settings, homeAssistant, echoMuse, layout, pc;
 
         public string PanelId { get; } = panelId;
         public string Address { get; } = address;
@@ -604,14 +645,15 @@ public sealed class CompanionServer : IAsyncDisposable
         public void PostLayout(string frame) { lock (gate) layout = frame; Wake.Writer.TryWrite(true); }
         public void PostHomeAssistant(string frame) { lock (gate) homeAssistant = frame; Wake.Writer.TryWrite(true); }
         public void PostPc(string frame) { lock (gate) pc = frame; Wake.Writer.TryWrite(true); }
+        public void PostEchoMuse(string frame) { lock (gate) echoMuse = frame; Wake.Writer.TryWrite(true); }
 
         /// <summary>What is waiting: settings, then Home Assistant access, then the layout, then the PC's readings.</summary>
         public string Take()
         {
             lock (gate)
             {
-                var frames = (settings ?? "") + (homeAssistant ?? "") + (layout ?? "") + (pc ?? "");
-                settings = homeAssistant = layout = pc = null;
+                var frames = (settings ?? "") + (homeAssistant ?? "") + (echoMuse ?? "") + (layout ?? "") + (pc ?? "");
+                settings = homeAssistant = echoMuse = layout = pc = null;
                 return frames;
             }
         }

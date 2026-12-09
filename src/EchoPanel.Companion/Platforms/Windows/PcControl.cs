@@ -40,6 +40,18 @@ public sealed class PcControl : IDisposable
     // ---- Doing
 
     /// <summary>Does what a part's tile does. Power parts act at once: the Show and the page ask first.</summary>
+    /// <summary>
+    /// Types <paramref name="text"/> into whatever has the focus, as if from the keyboard: each character as
+    /// itself (Unicode input, so any keyboard layout and any language), a line break as Enter. False when the
+    /// PC is locked, since typing then would go nowhere a person could see.
+    /// </summary>
+    public bool Type(string text)
+    {
+        if (Native.IsLocked()) return false;
+        _ = Task.Run(() => Native.Type(text));
+        return true;
+    }
+
     public void Do(PcPart part) => _ = Task.Run(async () =>
     {
         try
@@ -346,6 +358,29 @@ public sealed class PcControl : IDisposable
         };
 
         public static void Tap(ushort vk) => SendInput(2, [Key(vk, false), Key(vk, true)], Marshal.SizeOf<Input>());
+
+        static Input Unicode(char c, bool up) => new()
+        {
+            Type = 1,
+            U = new InputUnion { Key = new KeyInput { Vk = 0, Scan = c, Flags = 0x4u /* KEYEVENTF_UNICODE */ | (up ? 0x2u : 0) } },
+        };
+
+        /// <summary>Each character as a Unicode key press (a surrogate pair is two, as Windows wants), a line break as Enter.</summary>
+        public static void Type(string text)
+        {
+            var inputs = new List<Input>(text.Length * 2);
+            foreach (var c in text.Replace("\r\n", "\n"))
+            {
+                if (c == '\n') { inputs.Add(Key(0x0D, false)); inputs.Add(Key(0x0D, true)); }
+                else if (!char.IsControl(c)) { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
+            }
+            // In pieces, so a long sentence doesn't arrive faster than a busy app takes it.
+            foreach (var chunk in inputs.Chunk(64))
+            {
+                SendInput((uint)chunk.Length, chunk, Marshal.SizeOf<Input>());
+                Thread.Sleep(5);
+            }
+        }
 
         /// <summary>Holds the modifiers, presses the key, and lets go in the reverse order.</summary>
         public static void Press(KeyCombo combo)

@@ -376,6 +376,13 @@ public partial class TileView : ContentView
             return;
         }
 
+        // A voice tile listens, on the panel itself.
+        if (tile.Definition.Voice is not null)
+        {
+            panel?.OnTileListen(tile);
+            return;
+        }
+
         // Nothing to do now (no meeting to mute): the press shows it was felt, and that's all.
         if (tile.Unavailable) return;
 

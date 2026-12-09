@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using EchoPanel.Core;
 using EchoPanel.Core.Link;
 using EchoPanel.Core.Pc;
+using EchoPanel.Core.Voice;
 using EchoPanel.Core.Zoom;
 
 namespace EchoPanel.Companion;
@@ -112,6 +113,7 @@ public sealed class CompanionHost
         if (layouts is not null) Layouts = layouts.Normalised();
         Server?.Publish(Resolved);
         PublishPc();
+        _ = SyncEchoMuse();
         try
         {
             catalogStore.Save(Catalog);
@@ -131,6 +133,9 @@ public sealed class CompanionHost
     }
 
     public LayoutLibrary Layouts { get; private set; }
+
+    /// <summary>Each Show's EchoMuse credentials, for the Assistant tile.</summary>
+    public EchoMuseLink EchoMuse { get; } = new(EchoMuseLink.DefaultPath);
 
     /// <summary>The companion's own sign-in to Home Assistant.</summary>
     public HomeAssistantLink HomeAssistant { get; } = new(HomeAssistantLink.DefaultPath);
@@ -202,17 +207,25 @@ public sealed class CompanionHost
             ShowFirstPanel();
             PanelsChanged?.Invoke(this, EventArgs.Empty);
             _ = SyncShowAccess();
+            _ = SyncEchoMuse();
         });
         ShowFirstPanel();
         SendShowAccess(); // the tokens kept from last time, so a Show connecting now has its access at once
         HomeAssistant.Changed += (_, _) =>
         {
-            if (HomeAssistant.Status == HomeAssistantLink.State.Connected) _ = SyncShowAccess();
+            if (HomeAssistant.Status == HomeAssistantLink.State.Connected)
+            {
+                _ = SyncShowAccess();
+                _ = SyncEchoMuse();
+            }
             else if (HomeAssistant.Status == HomeAssistantLink.State.NotSet) SendShowAccess();
         };
         _ = HomeAssistant.Check();
 
         Server.Run = RunForShow;
+        Server.Type = TypeForShow;
+        EchoMuse.Changed += (_, _) => SendEchoMuse();
+        SendEchoMuse();
 #if WINDOWS
         Zoom.Changed += (_, _) => PublishPc();
         Zoom.Start();
@@ -256,6 +269,40 @@ public sealed class CompanionHost
         if (Server is null) return;
         foreach (var panel in Server.Panels)
             Server.SetHomeAssistant(panel.Id, panel.NeedsPairing ? null : HomeAssistant.AccessFor(panel.Id));
+    }
+
+    /// <summary>
+    /// While the Assistant tile is switched on, gets each Show paired over the secure link its EchoMuse
+    /// credentials, then sends each Show what it has.
+    /// </summary>
+    public async Task SyncEchoMuse()
+    {
+        if (Server is null) return;
+        if (Catalog.IsOn(VoicePart.Assistant))
+            await EchoMuse.Sync(Server.Panels.Where(p => !p.NeedsPairing).Select(p => p.Id).ToList(), HomeAssistant);
+        SendEchoMuse();
+    }
+
+    /// <summary>
+    /// Sends each Show its own EchoMuse credentials while the Assistant tile is switched on, and nothing
+    /// otherwise, so a Show is an EchoMuse device only while it has a use for being one.
+    /// </summary>
+    void SendEchoMuse()
+    {
+        if (Server is null) return;
+        var on = Catalog.IsOn(VoicePart.Assistant);
+        foreach (var panel in Server.Panels)
+            Server.SetEchoMuse(panel.Id, on && !panel.NeedsPairing ? EchoMuse.AccessFor(panel.Id) : null);
+    }
+
+    /// <summary>Types what a Show heard, while Dictate is switched on. Called on a connection's thread.</summary>
+    bool TypeForShow(string panelId, string text)
+    {
+#if WINDOWS
+        return Catalog.IsOn(VoicePart.Dictate) && Pc.Type(text);
+#else
+        return false;
+#endif
     }
 
     /// <summary>

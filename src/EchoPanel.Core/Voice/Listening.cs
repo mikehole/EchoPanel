@@ -1,0 +1,122 @@
+namespace EchoPanel.Core.Voice;
+
+/// <summary>Where a listen has got to, after each piece of sound.</summary>
+public enum Heard
+{
+    /// <summary>Still waiting for speech to start.</summary>
+    Waiting,
+    /// <summary>Speech has started and hasn't stopped.</summary>
+    Speaking,
+    /// <summary>Speech started and has stopped long enough: done.</summary>
+    Finished,
+    /// <summary>Nothing that sounded like speech, for as long as it waits: give up.</summary>
+    NothingHeard,
+    /// <summary>Speech went on for as long as a listen may: done, with what there is.</summary>
+    TooLong,
+}
+
+/// <summary>
+/// Tells when someone has started and stopped talking, from the loudness of the sound, so a tap is all
+/// a listen needs. The room's own level is learnt from the first moments (the tap comes before the
+/// words), and speech is anything well above it. The Show's microphones give speech about 25 dB over the
+/// room, so <see cref="SpeechOverRoomDb"/> leaves margin both ways.
+/// </summary>
+public sealed class SpeechEnd
+{
+    public const double SpeechOverRoomDb = 10;
+    public static readonly TimeSpan Learning = TimeSpan.FromMilliseconds(250);
+    public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(1100);
+    public static readonly TimeSpan WaitForSpeech = TimeSpan.FromSeconds(6);
+    public static readonly TimeSpan Longest = TimeSpan.FromSeconds(20);
+
+    /// <summary>The quietest room level it assumes, so a dead-silent start doesn't make every click speech.</summary>
+    const double FloorRms = 4;
+
+    readonly int sampleRate;
+    double room = -1, roomSum;
+    long roomSamples, samples, speechSamples, quietSamples;
+    bool started;
+
+    public SpeechEnd(int sampleRate) => this.sampleRate = sampleRate;
+
+    public TimeSpan Elapsed => TimeSpan.FromSeconds((double)samples / sampleRate);
+
+    /// <summary>The loudness of the last piece, 0 to 1, for a level meter.</summary>
+    public double Level { get; private set; }
+
+    /// <summary>Takes the next piece of the recording (16-bit mono samples) and says where things stand.</summary>
+    public Heard Add(ReadOnlySpan<short> piece)
+    {
+        if (piece.IsEmpty) return State();
+        double sum = 0;
+        foreach (var s in piece) sum += (double)s * s;
+        var rms = Math.Sqrt(sum / piece.Length);
+        samples += piece.Length;
+        Level = Math.Clamp((20 * Math.Log10(Math.Max(rms, 1) / 32768) + 70) / 50, 0, 1);
+
+        if (samples <= Seconds(Learning))
+        {
+            roomSum += rms * piece.Length;
+            roomSamples += piece.Length;
+            return Heard.Waiting;
+        }
+        if (room < 0) room = Math.Max(FloorRms, roomSamples > 0 ? roomSum / roomSamples : FloorRms);
+
+        var loud = rms >= room * Math.Pow(10, SpeechOverRoomDb / 20);
+        if (loud)
+        {
+            started = true;
+            speechSamples += piece.Length;
+            quietSamples = 0;
+        }
+        else
+        {
+            if (started) quietSamples += piece.Length;
+            // The room's level drifts; follow it down quickly and up slowly while nobody is speaking.
+            if (!started) room = rms < room ? rms * 0.5 + room * 0.5 : room * 0.98 + rms * 0.02;
+            room = Math.Max(room, FloorRms);
+        }
+        return State();
+    }
+
+    Heard State()
+    {
+        if (samples >= Seconds(Longest)) return started ? Heard.TooLong : Heard.NothingHeard;
+        if (!started) return samples >= Seconds(WaitForSpeech) ? Heard.NothingHeard : Heard.Waiting;
+        return quietSamples >= Seconds(Pause) ? Heard.Finished : Heard.Speaking;
+    }
+
+    long Seconds(TimeSpan t) => (long)(t.TotalSeconds * sampleRate);
+}
+
+/// <summary>Makes a quiet recording loud enough for a recogniser, all at once now that it's whole.</summary>
+public static class Loudness
+{
+    /// <summary>The most it raises a recording: about what the Show's microphones fall short by.</summary>
+    public const double MostGainDb = 30;
+
+    /// <summary>Where it puts the loudest sample: high enough to hear, with room before clipping.</summary>
+    public const double PeakTarget = 0.7;
+
+    /// <summary>The gain, as a multiplier, that brings <paramref name="pcm"/>'s loudest sample to <see cref="PeakTarget"/>.</summary>
+    public static double GainFor(ReadOnlySpan<short> pcm)
+    {
+        var peak = 0;
+        foreach (var s in pcm) peak = Math.Max(peak, Math.Abs((int)s));
+        if (peak == 0) return 1;
+        var wanted = PeakTarget * 32767 / peak;
+        return Math.Clamp(wanted, 1, Math.Pow(10, MostGainDb / 20));
+    }
+
+    /// <summary>A copy of 16-bit mono PCM, raised by <see cref="GainFor"/>, never clipping.</summary>
+    public static byte[] Raise(byte[] pcm)
+    {
+        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(pcm.AsSpan(0, pcm.Length & ~1));
+        var gain = GainFor(samples);
+        var raised = new byte[pcm.Length & ~1];
+        var into = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(raised.AsSpan());
+        for (var i = 0; i < samples.Length; i++)
+            into[i] = (short)Math.Clamp(Math.Round(samples[i] * gain), short.MinValue, short.MaxValue);
+        return raised;
+    }
+}

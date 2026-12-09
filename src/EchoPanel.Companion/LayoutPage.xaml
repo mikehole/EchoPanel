@@ -51,11 +51,14 @@
             <local:ScrollArea Grid.Row="1">
                 <VerticalStackLayout x:Name="PageList" Spacing="4" />
             </local:ScrollArea>
-            <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
-                <Button x:Name="AddPageButton" Text="Add" Clicked="OnAddPage" />
-                <Button x:Name="DeletePageButton" Grid.Column="1" Text="Delete" Clicked="OnDeletePage" />
+            <!-- A tab is another grid beside the home page's clock, picked from the buttons there; a page is swiped to. -->
+            <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+                <Button x:Name="AddPageButton" Text="Add page" Clicked="OnAddPage" />
+                <Button x:Name="AddTabButton" Grid.Column="1" Text="Add tab" Clicked="OnAddTab"
+                        ToolTipProperties.Text="Another grid beside the home page's clock, up to two" />
                 <Button x:Name="PageUpButton" Grid.Row="1" Text="Move up" Clicked="OnPageUp" />
                 <Button x:Name="PageDownButton" Grid.Row="1" Grid.Column="1" Text="Move down" Clicked="OnPageDown" />
+                <Button x:Name="DeletePageButton" Grid.Row="2" Text="Delete" Clicked="OnDeletePage" />
             </Grid>
             <VerticalStackLayout Grid.Row="3" Spacing="6" Margin="0,10,0,0">
                 <Label Text="Title" Style="{StaticResource Caption}" />

@@ -42,7 +42,7 @@ public class LayoutEditsTests
         Assert.Null(Sample.MovePage(0, 1));
         Assert.Null(Sample.MovePage(1, -1));
         Assert.Equal("media", Sample.MovePage(2, -1)!.Pages[1].Id);
-        Assert.Null(Sample.UpdatePage(1, p => p with { Style = PageStyle.Home }));
+        Assert.Null(Sample.UpdatePage(2, p => p with { Style = PageStyle.Home })); // after a grid page: not a tab
     }
 
     [Fact]

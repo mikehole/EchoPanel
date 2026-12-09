@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using EchoPanel.Core.Pc;
+using EchoPanel.Core.Voice;
 
 namespace EchoPanel.Core;
 
@@ -152,8 +153,12 @@ public sealed record TileCatalog
 
     public IReadOnlyList<ShortcutDefinition> Shortcuts { get; init; } = [];
 
+    /// <summary>The voice parts that are switched on, so tiles can show them. Absent in a catalog from before them.</summary>
+    public IReadOnlyList<VoicePart> Voice { get; init; } = [];
+
     [JsonIgnore]
-    public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0 && Zoom.Count == 0 && Meetings.Count == 0 && Pc.Count == 0 && Shortcuts.Count == 0;
+    public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0 && Zoom.Count == 0 && Meetings.Count == 0 && Pc.Count == 0 && Shortcuts.Count == 0
+        && Voice.Count == 0;
 
     /// <summary>Anything here works Zoom on the PC, so the companion should watch it.</summary>
     [JsonIgnore]
@@ -181,12 +186,17 @@ public sealed record TileCatalog
 
     public bool IsOn(PcPart part) => Pc.Contains(part);
 
+    /// <summary>The voice part with this id, when it is switched on.</summary>
+    public VoicePartInfo? FindVoice(string? id) => VoiceParts.Find(id) is { } part && Voice.Contains(part.Part) ? part : null;
+
+    public bool IsOn(VoicePart part) => Voice.Contains(part);
+
     public bool Contains(string? id) => FindWidget(id) is not null || FindAction(id) is not null || FindMeeting(id) is not null || FindZoom(id) is not null
-        || FindShortcut(id) is not null || FindPc(id) is not null;
+        || FindShortcut(id) is not null || FindPc(id) is not null || FindVoice(id) is not null;
 
     /// <summary>The name of whatever has this id, switched on or not, or null.</summary>
     public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name ?? FindMeeting(id)?.Name ?? FindShortcut(id)?.Name
-        ?? ZoomParts.Find(id)?.Name ?? PcParts.Find(id)?.Name;
+        ?? ZoomParts.Find(id)?.Name ?? PcParts.Find(id)?.Name ?? VoiceParts.Find(id)?.Name;
 
     /// <summary>A name like <paramref name="wanted"/> that nothing here has yet, ignoring case: "Lounge", then "Lounge 2".</summary>
     public string UniqueName(string wanted, string? except = null)
@@ -242,6 +252,14 @@ public sealed record TileCatalog
         Pc = on
             ? PcParts.All.Select(p => p.Part).Where(p => p == part || Pc.Contains(p)).ToList()
             : Pc.Where(p => p != part).ToList(),
+    };
+
+    /// <summary>Switches one of the voice parts on, so tiles can show it, or off. Tiles already showing it are the caller's to take off.</summary>
+    public TileCatalog SwitchVoice(VoicePart part, bool on) => this with
+    {
+        Voice = on
+            ? VoiceParts.All.Select(p => p.Part).Where(p => p == part || Voice.Contains(p)).ToList()
+            : Voice.Where(p => p != part).ToList(),
     };
 
     /// <summary>Switches one of Zoom's parts on, so tiles can show it, or off. Tiles already showing it are the caller's to take off.</summary>
@@ -310,6 +328,7 @@ public sealed record TileCatalog
     /// </summary>
     public TileDefinition? Resolve(TileDefinition tile, Func<string, string?>? stateText = null)
     {
+        tile = tile with { Voice = null };   // only a voice part's tile listens
         if (FindWidget(tile.Uses) is { } widget)
         {
             var entityId = widget.EntityId;
@@ -376,6 +395,14 @@ public sealed record TileCatalog
             {
                 Label = shortcut.Name, Icon = shortcut.Icon, Accent = shortcut.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
                 EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = true, Confirm = shortcut.Ask,
+            };
+        }
+        if (FindVoice(tile.Uses) is { } voice)
+        {
+            return tile with
+            {
+                Label = voice.Name, Icon = voice.Icon, Accent = voice.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
+                EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = false, Confirm = false, Voice = voice.Part,
             };
         }
         if (FindMeeting(tile.Uses) is { } meeting)

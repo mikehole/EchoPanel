@@ -136,6 +136,12 @@ public sealed record TileDefinition
     /// them; at any bigger size it draws them as buttons itself. An older panel draws a tile that does nothing.
     /// </summary>
     public bool ShowsPages { get; init; }
+
+    /// <summary>
+    /// A tap listens with the Show's microphone and does this with what was said (<see cref="Voice.VoiceParts"/>).
+    /// An older panel, which doesn't read it, draws the tile and does nothing when it is tapped.
+    /// </summary>
+    public Voice.VoicePart? Voice { get; init; }
 }
 
 /// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>

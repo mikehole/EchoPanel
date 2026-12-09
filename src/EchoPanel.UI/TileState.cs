@@ -190,6 +190,7 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
             PropertyChanged?.Invoke(this, new(nameof(Title)));
             PropertyChanged?.Invoke(this, new(nameof(Icon)));
             PropertyChanged?.Invoke(this, new(nameof(ShowsPageButtons)));
+            PropertyChanged?.Invoke(this, new(nameof(ShowsRail)));
         }
     }
 
@@ -198,20 +199,58 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
     public string Title => Definition.Title;
     public bool IsHome => Definition.Style == PageStyle.Home;
 
-    /// <summary>The icon the page is shown by, its own or a default (<see cref="PageJumps.IconOf"/>).</summary>
-    public string Icon => PageJumps.IconOf(Definition);
+    /// <summary>
+    /// A tab of the home page (<see cref="HomeTabs"/>): drawn beside the home page's clock, in its
+    /// <see cref="Tabs"/>, rather than as a page of its own.
+    /// </summary>
+    public bool IsTab { get; init; }
+
+    /// <summary>The icon the page is shown by, its own or a default (<see cref="PageJumps.IconOf(PageDefinition, bool)"/>).</summary>
+    public string Icon => PageJumps.IconOf(Definition, IsTab);
 
     /// <summary>The first page, which the others' home button goes back to.</summary>
     public bool IsFirst { get; init; }
 
-    /// <summary>The most buttons beside the clock; with more pages than this, the last opens the list of pages.</summary>
-    public const int MaxPageButtons = 4;
+    /// <summary>
+    /// The most buttons the column beside the clock holds, as many as fit its height: the tabs first,
+    /// then the pages, the last place opening the list of pages when there are more than fit.
+    /// </summary>
+    public const int MaxRailButtons = 6;
 
-    /// <summary>On a home page, the pages its buttons go to: every other page. Empty on other pages.</summary>
+    /// <summary>
+    /// On the home page, its grids, in order: its own and then each tab's. A list of one, the home page
+    /// alone, when it has no tabs; empty on every other page.
+    /// </summary>
+    public IReadOnlyList<PageState> Tabs { get; private set; } = [];
+
+    public bool HasTabs => Tabs.Count > 1;
+
+    int currentTab;
+
+    /// <summary>
+    /// On the home page, which of its <see cref="Tabs"/> is in view beside the clock: set by a tap on
+    /// its button or a swipe, and by the panel going back home.
+    /// </summary>
+    public int CurrentTab
+    {
+        get => currentTab;
+        set
+        {
+            value = Math.Clamp(value, 0, Math.Max(0, Tabs.Count - 1));
+            if (currentTab == value) return;
+            currentTab = value;
+            PropertyChanged?.Invoke(this, new(nameof(CurrentTab)));
+        }
+    }
+
+    /// <summary>On a home page, the pages its buttons go to: every page but it and its tabs. Empty on other pages.</summary>
     public IReadOnlyList<PageState> ButtonPages { get; private set; } = [];
 
-    /// <summary>Whether a home page draws its column of page buttons: turned on, and there is a page to go to.</summary>
-    public bool ShowsPageButtons => IsHome && Definition.PageButtons && ButtonPages.Count > 0;
+    /// <summary>Whether a home page draws buttons for the other pages: turned on, and there is a page to go to.</summary>
+    public bool ShowsPageButtons => IsHome && !IsTab && Definition.PageButtons && ButtonPages.Count > 0;
+
+    /// <summary>Whether a home page draws its column of buttons by the clock: for its tabs, its pages, or both.</summary>
+    public bool ShowsRail => HasTabs || ShowsPageButtons;
 
     IReadOnlyList<TileState> tiles = tiles;
 
@@ -227,18 +266,24 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
         }
     }
 
-    /// <summary>The pages of a layout, ready to draw; <paramref name="initiallyOn"/> names tiles to show lit.</summary>
+    /// <summary>
+    /// The pages of a layout, ready to draw, in the layout's order, tabs included
+    /// (<see cref="IsTab"/>); <paramref name="initiallyOn"/> names tiles to show lit.
+    /// </summary>
     public static IReadOnlyList<PageState> From(PanelLayout layout, IReadOnlySet<string>? initiallyOn = null)
     {
+        layout = HomeTabs.Settle(layout); // a home-style page past the tabs is drawn as a grid page
+        var homes = HomeTabs.Count(layout.Pages);
         var pages = layout.Pages
             .Select((p, i) => new PageState(p, p.Tiles
                 .Select(t => new TileState(t) { IsOn = initiallyOn?.Contains(t.Id) == true })
-                .ToList()) { IsFirst = i == 0 })
+                .ToList()) { IsFirst = i == 0, IsTab = i > 0 && i < homes })
             .ToList();
+        if (homes > 0) pages[0].Tabs = pages.Take(homes).ToList();
         // The buttons hold the other pages' own states, so a page renamed or given a new icon in the
         // designer shows on the home page's button without a rebuild.
-        foreach (var page in pages.Where(p => p.IsHome))
-            page.ButtonPages = pages.Where(p => p != page).ToList();
+        foreach (var page in pages.Where(p => p.IsHome && !p.IsTab))
+            page.ButtonPages = pages.Where(p => p != page && !p.IsTab).ToList();
         return pages;
     }
 }

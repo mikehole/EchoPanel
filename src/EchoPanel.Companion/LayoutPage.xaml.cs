@@ -1,5 +1,6 @@
 using EchoPanel.Core;
 using EchoPanel.Core.Pc;
+using EchoPanel.Core.Voice;
 using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 using EchoPanel.UI.Views;
@@ -15,7 +16,9 @@ namespace EchoPanel.Companion;
 /// </summary>
 public partial class LayoutPage : ContentPage
 {
-    static readonly string[] StyleNames = ["Home: clock and 6 tiles", "Grid: title and 8 tiles"];
+    static readonly string[] HomeStyleNames = ["Home: clock and 6 tiles", "Grid: title and 8 tiles"];
+    /// <summary>For any page but the first: home-style there is a tab of the home page (<see cref="HomeTabs"/>).</summary>
+    static readonly string[] TabStyleNames = ["Tab: 6 more tiles by the home clock", "Grid: title and 8 tiles"];
     static readonly PageStyle[] Styles = [PageStyle.Home, PageStyle.Grid];
     /// <summary>The layout to open when the page next appears, set by Home.</summary>
     public static string? Requested { get; set; }
@@ -46,7 +49,7 @@ public partial class LayoutPage : ContentPage
         pcTimer.Interval = TimeSpan.FromSeconds(1);
         pcTimer.Tick += (_, _) => ShowPcReadings();
 
-        PageStylePicker.ItemsSource = StyleNames;
+        PageStylePicker.ItemsSource = HomeStyleNames;
 
         Preview.ReturnHomeAfter = null; // the designer stays on the page being worked on
         Preview.EditMode = true;
@@ -61,6 +64,7 @@ public partial class LayoutPage : ContentPage
         layoutId = host.Layouts.DefaultId;
         layout = host.Layouts.Default.Layout;
         Status.Text = host.LinkProblem ?? host.LoadMessage;
+        SettleTabs();
         host.PanelsChanged += (_, _) => RefreshLayoutBar();
         host.CatalogSaved += (_, _) => OnCatalogSaved();
         host.HomeAssistant.Changed += (_, _) => RefreshPreviewTiles();
@@ -178,6 +182,7 @@ public partial class LayoutPage : ContentPage
         layout = host.Layouts.For(id).Layout;
         pageIndex = 0;
         tileId = null;
+        SettleTabs();
         RefreshLayoutBar();
         RebuildPreview();
         RefreshPages();
@@ -253,6 +258,19 @@ public partial class LayoutPage : ContentPage
         unsaved = false; // typing on a layout being deleted goes with it
         saveTimer.Stop();
         SaveLayouts(host.Layouts.Delete(layoutId), open: left.DefaultId);
+    }
+
+    /// <summary>
+    /// A layout saved with more tabs than the home page holds has the extra ones made grid pages
+    /// (<see cref="HomeTabs.Settle"/>), saved so its Shows draw what the designer shows.
+    /// </summary>
+    void SettleTabs()
+    {
+        var settled = HomeTabs.Settle(layout);
+        if (ReferenceEquals(settled, layout)) return;
+        var moved = settled.Pages.Where((p, i) => p.Style != layout.Pages[i].Style).Select(p => $"“{p.Title}”").ToList();
+        Apply(settled);
+        Status.Text = $"The home page holds {HomeTabs.Max - 1} tabs, so {string.Join(", ", moved)} {(moved.Count == 1 ? "is now a page" : "are now pages")} of {(moved.Count == 1 ? "its" : "their")} own.";
     }
 
     /// <summary>Takes an edit. Null means the edit would break a rule, and <paramref name="refusal"/> says which.</summary>
@@ -341,10 +359,13 @@ public partial class LayoutPage : ContentPage
             var page = layout.Pages[i];
             var index = i;
             var selected = i == pageIndex;
+            var tab = HomeTabs.IsTab(layout.Pages, i);
             var row = new Border
             {
                 StrokeThickness = 0,
                 Padding = new Thickness(10, 6),
+                // A tab sits in under its home page, as its grid sits beside the home page's clock.
+                Margin = new Thickness(tab ? 18 : 0, 0, 0, 0),
                 BackgroundColor = selected ? Color.FromArgb("#2C3540") : Colors.Transparent,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
                 // The page's icon, as the tiles that go to it show it, beside its name and summary.
@@ -356,7 +377,7 @@ public partial class LayoutPage : ContentPage
                     {
                         new IconView
                         {
-                            Icon = PageJumps.IconOf(page), Size = 20, Color = Theme.Teal,
+                            Icon = PageJumps.IconOf(page, tab), Size = 20, Color = Theme.Teal,
                             VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center,
                         },
                         Column(1, new VerticalStackLayout
@@ -366,7 +387,7 @@ public partial class LayoutPage : ContentPage
                                 new Label { Text = page.Title, FontSize = 14, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation },
                                 new Label
                                 {
-                                    Text = Summary(page),
+                                    Text = Summary(page, tab),
                                     FontSize = 11, TextColor = Theme.TextMuted,
                                 },
                             },
@@ -382,16 +403,19 @@ public partial class LayoutPage : ContentPage
 
         populating = true;
         PageTitle.Text = Page.Title;
+        var names = pageIndex == 0 ? HomeStyleNames : TabStyleNames;
+        if (!ReferenceEquals(PageStylePicker.ItemsSource, names)) PageStylePicker.ItemsSource = names;
         PageStylePicker.SelectedIndex = Array.IndexOf(Styles, Page.Style);
-        PageButtonsRow.IsVisible = Page.Style == PageStyle.Home;
+        PageButtonsRow.IsVisible = Page.Style == PageStyle.Home && pageIndex == 0;
         PageButtonsCheck.IsChecked = Page.PageButtons;
         populating = false;
 
         DeletePageButton.IsEnabled = layout.Pages.Count > 1;
+        AddTabButton.IsEnabled = layout.AddTab(pageIndex) is not null;
         PageUpButton.IsEnabled = layout.MovePage(pageIndex, -1) is not null;
         PageDownButton.IsEnabled = layout.MovePage(pageIndex, 1) is not null;
         AddTileButton.IsEnabled = PageGrid.HasRoom(Page, TileSize.Button);
-        PageIconGlyph.Icon = PageJumps.IconOf(Page);
+        PageIconGlyph.Icon = PageJumps.IconOf(layout, Page);
         PageIconName.Text = string.IsNullOrWhiteSpace(Page.Icon) ? "Default" : IconChoices.NameOf(Page.Icon);
         RefreshPalette(); // its pages to go to are every page but this one
     }
@@ -400,13 +424,13 @@ public partial class LayoutPage : ContentPage
     /// A page in a line for the list: "Grid · 3 tiles · room for 5 more", counted in tiles, and in
     /// buttons once there is no room left for a tile.
     /// </summary>
-    static string Summary(PageDefinition page)
+    static string Summary(PageDefinition page, bool tab)
     {
         var tiles = page.Tiles.Count == 1 ? "1 tile" : $"{page.Tiles.Count} tiles";
         var room = Room(page, TileSize.Tile);
         var buttons = Room(page, TileSize.Button);
         var free = room > 0 ? $"room for {room} more" : buttons == 1 ? "room for 1 button" : buttons > 0 ? $"room for {buttons} buttons" : "full";
-        return $"{page.Style} · {tiles} · {free}";
+        return $"{(tab ? "Tab" : page.Style.ToString())} · {tiles} · {free}";
     }
 
     /// <summary>How many more of <paramref name="size"/> the page has room for, as many as adding them one by one would place.</summary>
@@ -456,6 +480,26 @@ public partial class LayoutPage : ContentPage
         PageTitle.Focus();
     }
 
+    /// <summary>A new tab of the home page, after the tab in view or after the last.</summary>
+    void OnAddTab(object? sender, EventArgs e)
+    {
+        if (layout.AddTab(pageIndex) is not { } next)
+        {
+            Status.Text = HomeTabs.Count(layout.Pages) == 0
+                ? "Only a home page has tabs: make the first page a home page first."
+                : $"The home page has all the tabs it can: {HomeTabs.Max - 1}, beside its own grid.";
+            return;
+        }
+        var added = next.Pages.Select((p, i) => (p, i)).First(x => layout.Pages.All(old => old.Id != x.p.Id)).i;
+        Apply(next);
+        pageIndex = added;
+        tileId = null;
+        RebuildPreview();
+        RefreshPages();
+        RefreshTileEditor();
+        PageTitle.Focus();
+    }
+
     async void OnDeletePage(object? sender, EventArgs e)
     {
         var page = Page;
@@ -475,7 +519,7 @@ public partial class LayoutPage : ContentPage
 
     void MovePage(int by)
     {
-        if (!Apply(layout.MovePage(pageIndex, by), "The home page stays first.")) return;
+        if (!Apply(layout.MovePage(pageIndex, by), "The home page stays first, its tabs straight after it, and the other pages after them.")) return;
         pageIndex += by;
         RebuildPreview();
         RefreshPages();
@@ -513,8 +557,16 @@ public partial class LayoutPage : ContentPage
         var style = Styles[PageStylePicker.SelectedIndex];
         if (style == Page.Style) return;
 
-        var refusal = style == PageStyle.Home && !LayoutRules.MayBeHome(pageIndex)
-            ? "Only the first page can be a home page."
+        var homes = HomeTabs.Count(layout.Pages);
+        var refusal =
+            style == PageStyle.Home && homes == HomeTabs.Max && pageIndex >= homes
+                ? $"The home page has all the tabs it can: {HomeTabs.Max - 1}, beside its own grid."
+            : style == PageStyle.Home && !LayoutRules.MayBeHome(layout.Pages, pageIndex)
+                ? "A tab goes straight after the home page or another tab: move this page up to just after them first."
+            : style != PageStyle.Home && pageIndex == 0 && homes > 1
+                ? "The home page has tabs: make them pages or delete them first."
+            : style != PageStyle.Home && pageIndex < homes - 1
+                ? "Only the last tab can become a page: move this one down first."
             : Full(style) + " Make some smaller or delete some first.";
         if (!Apply(layout.UpdatePage(pageIndex, p => p with { Style = style }), refusal))
         {
@@ -532,7 +584,7 @@ public partial class LayoutPage : ContentPage
     async void OnChoosePageIcon(object? sender, TappedEventArgs e)
     {
         var page = pageIndex;
-        if (await IconPopup.Choose(this, $"The icon for “{Page.Title}”, on the tiles that go to it", PageJumps.IconOf(Page), offerDefault: true) is not { } chosen)
+        if (await IconPopup.Choose(this, $"The icon for “{Page.Title}”, on the tiles that go to it", PageJumps.IconOf(layout, Page), offerDefault: true) is not { } chosen)
             return;
         if (page == pageIndex) SetPageIcon(chosen.Icon);
     }
@@ -564,6 +616,7 @@ public partial class LayoutPage : ContentPage
             .Concat(host.Catalog.Meetings.Select(m => (m.Id, $"{m.Name} · Zoom meeting")))
             .Concat(host.Catalog.Pc.Select(p => PcParts.Of(p)).Select(p => (p.Id, $"{p.Name} · PC")))
             .Concat(host.Catalog.Shortcuts.Select(x => (x.Id, $"{x.Name} · PC shortcut")))
+            .Concat(host.Catalog.Voice.Select(VoiceParts.Of).Select(p => (p.Id, $"{p.Name} · voice")))
             .Append((PageJumps.PagesUses, "All the pages · pages"))
             .Concat(OtherPages().Select(p => (PageJumps.UsesFor(p.Id), $"Go to {p.Title} · page")))
             .ToList();
@@ -694,7 +747,8 @@ public partial class LayoutPage : ContentPage
             .Concat(catalog.Meetings.Select(m => (m.Id, m.Name, MeetingDefinition.Icon, MeetingDefinition.Accent))));
         Group("PC", catalog.Pc.Select(PcParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
             .Concat(catalog.Shortcuts.Select(x => (x.Id, x.Name, x.Icon, x.Accent))));
-        Group("Pages", OtherPages().Select(p => (PageJumps.UsesFor(p.Id), $"Go to {p.Title}", PageJumps.IconOf(p), PageJumps.Accent))
+        Group("Voice", catalog.Voice.Select(VoiceParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent)));
+        Group("Pages", OtherPages().Select(p => (PageJumps.UsesFor(p.Id), $"Go to {p.Title}", PageJumps.IconOf(layout, p), PageJumps.Accent))
             .Prepend((PageJumps.PagesUses, "All the pages", PageJumps.PagesIcon, PageJumps.Accent)));
         if (Palette.Children.Count == 0)
             Palette.Children.Add(new Label

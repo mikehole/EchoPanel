@@ -41,9 +41,21 @@ public static class PageJumps
     /// <summary>A tile filled in from the layout rather than the catalog: a page tile or the Pages tile.</summary>
     public static bool IsLayoutTile(string? uses) => IsJump(uses) || IsPages(uses);
 
-    /// <summary>The icon a page is shown by: its own, or a house for a home page and an arrow for any other.</summary>
-    public static string IconOf(PageDefinition page) =>
-        string.IsNullOrWhiteSpace(page.Icon) ? page.Style == PageStyle.Home ? HomeIcon : Icon : page.Icon;
+    /// <summary>
+    /// The icon a page is shown by: its own, or a house for a home page, a tab for a tab of it
+    /// (<paramref name="tab"/>, <see cref="HomeTabs"/>) and an arrow for any other.
+    /// </summary>
+    public static string IconOf(PageDefinition page, bool tab = false) =>
+        !string.IsNullOrWhiteSpace(page.Icon) ? page.Icon
+        : page.Style != PageStyle.Home ? Icon
+        : tab ? HomeTabs.Icon : HomeIcon;
+
+    /// <summary>The icon a page of <paramref name="layout"/> is shown by, a tab's default if it is a tab.</summary>
+    public static string IconOf(PanelLayout layout, PageDefinition page)
+    {
+        var index = layout.Pages.ToList().FindIndex(p => p.Id == page.Id);
+        return IconOf(page, HomeTabs.IsTab(layout.Pages, index));
+    }
 
     /// <summary>The page in <paramref name="layout"/> a tile goes to; null when it is not a page tile or the page is gone.</summary>
     public static PageDefinition? Target(string? uses, PanelLayout layout) =>
@@ -57,7 +69,7 @@ public static class PageJumps
     {
         if (IsPages(tile.Uses))
             return Plain(tile) with { Label = "Pages", Icon = PagesIcon, ShowsPages = true };
-        return Target(tile.Uses, layout) is { } page ? Plain(tile) with { Label = page.Title, Icon = IconOf(page), GoToPage = page.Id } : null;
+        return Target(tile.Uses, layout) is { } page ? Plain(tile) with { Label = page.Title, Icon = IconOf(layout, page), GoToPage = page.Id } : null;
     }
 
     static TileDefinition Plain(TileDefinition tile) => tile with

@@ -9,12 +9,31 @@ public static class LayoutEdits
     public static IEnumerable<string> Ids(this PanelLayout layout) =>
         layout.Pages.SelectMany(p => p.Tiles.Select(t => t.Id).Prepend(p.Id));
 
-    /// <summary>A new grid page after <paramref name="after"/>; its index is <paramref name="after"/> + 1.</summary>
+    /// <summary>
+    /// A new grid page after <paramref name="after"/>, its index <paramref name="after"/> + 1; or, when
+    /// that is the home page or among its tabs, after the last tab, since a grid page there would cut
+    /// the tabs after it off from the home page.
+    /// </summary>
     public static PanelLayout AddPage(this PanelLayout layout, int after, string title = "New page")
     {
         var page = new PageDefinition { Id = LayoutRules.NewId("page", layout.Ids()), Title = title };
         var at = Math.Clamp(after + 1, 0, layout.Pages.Count);
-        if (layout.Pages.Count > 0 && layout.Pages[0].Style == PageStyle.Home) at = Math.Max(at, 1);
+        at = Math.Max(at, HomeTabs.Count(layout.Pages));
+        return layout with { Pages = layout.Pages.Insert(at, page) };
+    }
+
+    /// <summary>
+    /// A new tab of the home page (<see cref="HomeTabs"/>): an empty home-style page after
+    /// <paramref name="after"/> when that is the home page or a tab, else after the last tab. Null when
+    /// the first page isn't a home page, so there is nothing for it to be a tab of, or it has all the
+    /// tabs it can (<see cref="HomeTabs.Max"/>).
+    /// </summary>
+    public static PanelLayout? AddTab(this PanelLayout layout, int after, string title = "New tab")
+    {
+        if (!HomeTabs.HasRoom(layout.Pages)) return null;
+        var homes = HomeTabs.Count(layout.Pages);
+        var page = new PageDefinition { Id = LayoutRules.NewId("page", layout.Ids()), Title = title, Style = PageStyle.Home };
+        var at = after >= 0 && after < homes ? after + 1 : homes;
         return layout with { Pages = layout.Pages.Insert(at, page) };
     }
 
@@ -34,27 +53,32 @@ public static class LayoutEdits
         };
     }
 
-    /// <summary>Moves a page by <paramref name="by"/> places. Null if that moves it off the end or
-    /// moves the home page from first place.</summary>
+    /// <summary>Moves a page by <paramref name="by"/> places. Null if that moves it off the end, moves the
+    /// home page from first place, or moves a tab among the pages or a page among the tabs.</summary>
     public static PanelLayout? MovePage(this PanelLayout layout, int index, int by)
     {
         var to = index + by;
         if (to < 0 || to >= layout.Pages.Count || by == 0) return null;
         if (layout.Pages[0].Style == PageStyle.Home && (index == 0 || to == 0)) return null;
-        return layout with { Pages = layout.Pages.Move(index, to) };
+        var moved = layout.Pages.Move(index, to);
+        if (!HomeTabs.InOrder(moved) || HomeTabs.Count(moved) != HomeTabs.Count(layout.Pages)) return null;
+        return layout with { Pages = moved };
     }
 
     /// <summary>
-    /// Null when the change would break a rule: a home page that isn't first, or a tile that fits
-    /// nowhere on the page's grid. Every tile's place is written in as it will be drawn
+    /// Null when the change would break a rule: a home page that isn't first or a tab straight after
+    /// the home page, a home page made a grid page while it has tabs, or a tile that fits nowhere on
+    /// the page's grid. Every tile's place is written in as it will be drawn
     /// (<see cref="PageGrid.Settle"/>), so what is saved is what the panel shows.
     /// </summary>
     public static PanelLayout? UpdatePage(this PanelLayout layout, int index, Func<PageDefinition, PageDefinition> change)
     {
         var page = change(layout.Pages[index]);
-        if (page.Style == PageStyle.Home && !LayoutRules.MayBeHome(index)) return null;
         if (PageGrid.Settle(page) is not { } settled) return null;
-        return layout with { Pages = layout.Pages.SetAt(index, settled) };
+        var pages = layout.Pages.SetAt(index, settled);
+        if (page.Style != layout.Pages[index].Style && !HomeTabs.InOrder(pages)) return null;
+        if (page.Style == PageStyle.Home && !LayoutRules.MayBeHome(pages, index)) return null;
+        return layout with { Pages = pages };
     }
 
     /// <summary>
