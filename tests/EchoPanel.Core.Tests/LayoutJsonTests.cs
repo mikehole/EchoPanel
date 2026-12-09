@@ -35,6 +35,18 @@ public class LayoutJsonTests
     }
 
     [Fact]
+    public void Page_buttons_are_on_unless_turned_off_and_round_trip()
+    {
+        var old = LayoutJson.Deserialize("""{"version":1,"pages":[{"id":"home","title":"Home","style":"home"}]}""");
+        Assert.True(old.Pages[0].PageButtons);
+
+        var off = new PanelLayout { Pages = [new PageDefinition { Id = "home", Title = "Home", Style = PageStyle.Home, PageButtons = false }] };
+        var json = LayoutJson.Serialize(off);
+        Assert.Contains("\"pageButtons\":false", json);
+        Assert.False(LayoutJson.Deserialize(json).Pages[0].PageButtons);
+    }
+
+    [Fact]
     public void Fields_this_build_does_not_know_are_ignored()
     {
         const string json = """

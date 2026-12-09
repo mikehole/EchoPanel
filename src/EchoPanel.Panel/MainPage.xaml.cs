@@ -55,7 +55,7 @@ public partial class MainPage : ContentPage
         };
         Panel.PagesRequested += (_, tile) =>
         {
-            if (Panel.Pages is { } pages) PageList.Open(pages, Panel.CurrentPage, tile.Accent);
+            if (Panel.Pages is { } pages) PageList.Open(pages, Panel.CurrentPage, tile?.Accent ?? Theme.Teal);
         };
         PageList.PageChosen += index => Panel.ShowPage(index, animate: true);
         Panel.TileHeld += (_, tile) => Brightness.Open(tile);

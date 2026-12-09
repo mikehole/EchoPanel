@@ -6,7 +6,7 @@ sends them to the Show, and carries out anything the Show asks of the PC.
 
 ## On the Show
 
-![The home page: clock and date on the left, light tiles, media buttons and shortcut buttons on the right](images/show-home.png)
+![The home page: clock, date and weather on the left with a button for each page beside them, light tiles, media buttons and shortcut buttons on the right](images/show-home.png)
 
 ### Pages
 
@@ -46,6 +46,8 @@ your finger.
 
 ### Getting around
 
+- **Page buttons** beside the clock on the home page, one per page with its icon. With more than
+  four pages, the last button opens the list of pages. They can be turned off per layout.
 - **A page tile** goes to another page when tapped, showing that page's icon.
 - **The pages tile** shows every page. As a button it opens a list; at any bigger size it draws the
   pages as buttons itself.
@@ -154,7 +156,8 @@ The designer shows the page exactly as the Show will draw it, using the same dra
 - **Drag** a tile from the list on the right onto the page, exactly where you want it, or click it
   to add it in the first free space. Drag a tile off the page to remove it.
 - Click a tile on the page to resize it or change what it shows.
-- Add, remove, reorder and rename pages, and give each an icon and a style (home or grid).
+- Add, remove, reorder and rename pages, and give each an icon and a style (home or grid). The
+  home page's page buttons are switched on or off under its style.
 - Keep **several layouts**, and choose per Show which one it draws. One is the default for new Shows.
 
 ### Actions and widgets
@@ -166,7 +169,7 @@ you can try it without walking over to the Show.
 
 ### Panels
 
-![Per-Show settings: name, layout, return home, clock, brightness and night dimming](images/companion-panels.png)
+![Per-Show settings: name, layout, return home, clock, brightness, night dimming and the weather's town](images/companion-panels.png)
 
 One entry per paired Show: its name, which layout it draws, when it goes back home, the clock,
 brightness and night dimming, and the town and units for its weather (search by name; the results

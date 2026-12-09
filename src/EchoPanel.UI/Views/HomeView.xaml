@@ -10,8 +10,9 @@
     <!-- Direction A: the clock on the left; on the right a grid of 6 × 4 cells, room for six tiles. -->
     <Grid ColumnDefinitions="1*,1.3*" ColumnSpacing="22" Padding="26,20,24,30">
 
-        <Grid RowDefinitions="Auto,*,Auto">
-            <HorizontalStackLayout Spacing="8">
+        <!-- The clock column; the page buttons, when shown, take its right-hand edge, so the tiles keep their size. -->
+        <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto">
+            <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="8">
                 <Label Text="{local:Icon wifi}" FontFamily="MDI" FontSize="16"
                        TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
                 <Label Text="{Binding Text, Source={x:Static local:PanelName.Instance}, x:DataType=local:PanelName}" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
@@ -24,8 +25,11 @@
                 <Label Text="{Binding Date}" FontSize="18" TextColor="{x:Static local:Theme.TextSecondary}" />
             </VerticalStackLayout>
 
+            <!-- A button for each other page (HomeView.xaml.cs), when the page has them turned on. -->
+            <VerticalStackLayout x:Name="PageButtons" Grid.Row="1" Grid.Column="1" Spacing="10" VerticalOptions="Center" />
+
             <!-- The weather the Show fetched for its place; hidden when none is set or the last reading is too old. -->
-            <HorizontalStackLayout Grid.Row="2" Spacing="8"
+            <HorizontalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="8"
                                    BindingContext="{x:Static local:WeatherNow.Instance}" x:DataType="local:WeatherNow"
                                    IsVisible="{Binding IsVisible}">
                 <Label Text="{Binding Glyph}" FontFamily="MDI" FontSize="22"

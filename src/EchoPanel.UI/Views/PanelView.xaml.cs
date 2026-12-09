@@ -91,10 +91,13 @@ public partial class PanelView : ContentView
             }
     }
 
-    /// <summary>The Pages tile asked for the list of pages to choose from (on the panel, not in the designer).</summary>
-    public event EventHandler<TileState>? PagesRequested;
+    /// <summary>
+    /// The Pages tile, or the home page's "more pages" button (null), asked for the list of pages to
+    /// choose from (on the panel, not in the designer).
+    /// </summary>
+    public event EventHandler<TileState?>? PagesRequested;
 
-    internal void OnPagesRequested(TileState tile) => PagesRequested?.Invoke(this, tile);
+    internal void OnPagesRequested(TileState? tile) => PagesRequested?.Invoke(this, tile);
 
     internal void OnTileTapped(TileState tile) => TileSelected?.Invoke(this, tile);
 

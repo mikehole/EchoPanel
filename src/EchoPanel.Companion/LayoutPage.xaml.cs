@@ -347,16 +347,30 @@ public partial class LayoutPage : ContentPage
                 Padding = new Thickness(10, 6),
                 BackgroundColor = selected ? Color.FromArgb("#2C3540") : Colors.Transparent,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
-                Content = new VerticalStackLayout
+                // The page's icon, as the tiles that go to it show it, beside its name and summary.
+                Content = new Grid
                 {
+                    ColumnDefinitions = { new ColumnDefinition(28), new ColumnDefinition(GridLength.Star) },
+                    ColumnSpacing = 8,
                     Children =
                     {
-                        new Label { Text = page.Title, FontSize = 14, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation },
-                        new Label
+                        new IconView
                         {
-                            Text = Summary(page),
-                            FontSize = 11, TextColor = Theme.TextMuted,
+                            Icon = PageJumps.IconOf(page), Size = 20, Color = Theme.Teal,
+                            VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center,
                         },
+                        Column(1, new VerticalStackLayout
+                        {
+                            Children =
+                            {
+                                new Label { Text = page.Title, FontSize = 14, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation },
+                                new Label
+                                {
+                                    Text = Summary(page),
+                                    FontSize = 11, TextColor = Theme.TextMuted,
+                                },
+                            },
+                        }),
                     },
                 },
             };
@@ -369,6 +383,8 @@ public partial class LayoutPage : ContentPage
         populating = true;
         PageTitle.Text = Page.Title;
         PageStylePicker.SelectedIndex = Array.IndexOf(Styles, Page.Style);
+        PageButtonsRow.IsVisible = Page.Style == PageStyle.Home;
+        PageButtonsCheck.IsChecked = Page.PageButtons;
         populating = false;
 
         DeletePageButton.IsEnabled = layout.Pages.Count > 1;
@@ -465,13 +481,27 @@ public partial class LayoutPage : ContentPage
         RefreshPages();
     }
 
+    /// <summary>The home page's column of page buttons beside the clock, on or off.</summary>
+    void OnPageButtonsChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (populating || e.Value == Page.PageButtons) return;
+        if (!Apply(layout.UpdatePage(pageIndex, p => p with { PageButtons = e.Value }))) return;
+        if (PreviewPage is { } page) page.Definition = Page;
+    }
+
+    static T Column<T>(int column, T view) where T : BindableObject
+    {
+        Grid.SetColumn(view, column);
+        return view;
+    }
+
     void OnPageTitleChanged(object? sender, TextChangedEventArgs e)
     {
         if (populating) return;
         var title = e.NewTextValue ?? "";
         if (!Apply(layout.UpdatePage(pageIndex, p => p with { Title = title }), soon: true)) return;
         if (PreviewPage is { } page) page.Definition = Page;
-        if (PageList.Children.ElementAtOrDefault(pageIndex) is Border { Content: VerticalStackLayout { Children: [Label name, ..] } })
+        if (PageList.Children.ElementAtOrDefault(pageIndex) is Border { Content: Grid { Children: [_, VerticalStackLayout { Children: [Label name, ..] }] } })
             name.Text = title;
         RefreshPreviewTiles(); // tiles that go to this page are labelled with its title
         RefreshPalette();

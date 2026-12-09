@@ -189,6 +189,7 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
             PropertyChanged?.Invoke(this, new(nameof(Definition)));
             PropertyChanged?.Invoke(this, new(nameof(Title)));
             PropertyChanged?.Invoke(this, new(nameof(Icon)));
+            PropertyChanged?.Invoke(this, new(nameof(ShowsPageButtons)));
         }
     }
 
@@ -202,6 +203,15 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
 
     /// <summary>The first page, which the others' home button goes back to.</summary>
     public bool IsFirst { get; init; }
+
+    /// <summary>The most buttons beside the clock; with more pages than this, the last opens the list of pages.</summary>
+    public const int MaxPageButtons = 4;
+
+    /// <summary>On a home page, the pages its buttons go to: every other page. Empty on other pages.</summary>
+    public IReadOnlyList<PageState> ButtonPages { get; private set; } = [];
+
+    /// <summary>Whether a home page draws its column of page buttons: turned on, and there is a page to go to.</summary>
+    public bool ShowsPageButtons => IsHome && Definition.PageButtons && ButtonPages.Count > 0;
 
     IReadOnlyList<TileState> tiles = tiles;
 
@@ -218,10 +228,17 @@ public sealed class PageState(PageDefinition definition, IReadOnlyList<TileState
     }
 
     /// <summary>The pages of a layout, ready to draw; <paramref name="initiallyOn"/> names tiles to show lit.</summary>
-    public static IReadOnlyList<PageState> From(PanelLayout layout, IReadOnlySet<string>? initiallyOn = null) =>
-        layout.Pages
+    public static IReadOnlyList<PageState> From(PanelLayout layout, IReadOnlySet<string>? initiallyOn = null)
+    {
+        var pages = layout.Pages
             .Select((p, i) => new PageState(p, p.Tiles
                 .Select(t => new TileState(t) { IsOn = initiallyOn?.Contains(t.Id) == true })
                 .ToList()) { IsFirst = i == 0 })
             .ToList();
+        // The buttons hold the other pages' own states, so a page renamed or given a new icon in the
+        // designer shows on the home page's button without a rebuild.
+        foreach (var page in pages.Where(p => p.IsHome))
+            page.ButtonPages = pages.Where(p => p != page).ToList();
+        return pages;
+    }
 }

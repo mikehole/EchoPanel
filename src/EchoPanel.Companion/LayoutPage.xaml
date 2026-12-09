@@ -62,6 +62,10 @@
                 <Entry x:Name="PageTitle" TextChanged="OnPageTitleChanged" />
                 <Label Text="Style" Style="{StaticResource Caption}" />
                 <Picker x:Name="PageStylePicker" SelectedIndexChanged="OnPageStyleChanged" />
+                <HorizontalStackLayout x:Name="PageButtonsRow" Spacing="4">
+                    <CheckBox x:Name="PageButtonsCheck" CheckedChanged="OnPageButtonsChanged" Color="{x:Static ui:Theme.Amber}" />
+                    <Label Text="Page buttons beside the clock" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
                 <Label Text="Icon, on tiles that go to the page" Style="{StaticResource Caption}" />
                 <Border x:Name="PageIconButton" StrokeThickness="1" Stroke="#262D35" BackgroundColor="#1A1E23" Padding="10,6">
                     <Border.StrokeShape><RoundRectangle CornerRadius="6" /></Border.StrokeShape>

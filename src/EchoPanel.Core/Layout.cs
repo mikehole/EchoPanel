@@ -39,6 +39,13 @@ public sealed record PageDefinition
     /// house for a home page and an arrow for any other.
     /// </summary>
     public string? Icon { get; init; }
+
+    /// <summary>
+    /// On a home page, a column of buttons beside the clock, one for each other page. On unless turned
+    /// off, so a layout saved before it has them; ignored on other pages, and by a panel from before it.
+    /// </summary>
+    public bool PageButtons { get; init; } = true;
+
     public IReadOnlyList<TileDefinition> Tiles { get; init; } = [];
 }
 
