@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EchoPanel.Core;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.Weather;
 using EchoPanel.UI;
 
 namespace EchoPanel.Companion;
@@ -10,14 +11,18 @@ public partial class PanelsPage : ContentPage
 {
     static readonly string[] ReturnHomeNames = ["Never", "After 30 seconds", "After 1 minute", "After 2 minutes", "After 5 minutes", "After 10 minutes"];
     static readonly string[] ClockNames = ["24-hour (21:05)", "12-hour (9:05)"];
+    static readonly string[] UnitNames = ["Celsius (°C)", "Fahrenheit (°F)"];
 
     /// <summary>The Show to select when the page next appears, set by Home's Settings buttons.</summary>
     public static string? Requested { get; set; }
 
     readonly CompanionHost host = CompanionHost.Instance;
     readonly IDispatcherTimer sendTimer;
+    readonly OpenMeteo weatherSource = new(new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
     string? selectedId;
     bool populating;
+    /// <summary>The selected Show's weather place as edited here; it has no control of its own to read back.</summary>
+    WeatherPlace? weatherPlace;
 
     public PanelsPage()
     {
@@ -31,6 +36,7 @@ public partial class PanelsPage : ContentPage
 
         ReturnHomePicker.ItemsSource = ReturnHomeNames;
         ClockPicker.ItemsSource = ClockNames;
+        UnitPicker.ItemsSource = UnitNames;
 
         host.PanelsChanged += (_, _) => Refresh();
         host.LayoutSaved += (_, _) => FillLayoutPicker();
@@ -142,6 +148,11 @@ public partial class PanelsPage : ContentPage
         NightFromPicker.Time = s.NightFrom.ToTimeSpan();
         NightToPicker.Time = s.NightTo.ToTimeSpan();
         NightSlider.Value = s.NightBrightness;
+        weatherPlace = s.Weather;
+        UnitPicker.SelectedIndex = s.Fahrenheit ? 1 : 0;
+        WeatherSearchEntry.Text = "";
+        WeatherResults.Children.Clear();
+        WeatherSearchMessage.IsVisible = false;
         populating = false;
         RefreshLabels();
     }
@@ -157,6 +168,8 @@ public partial class PanelsPage : ContentPage
         NightTo = TimeOnly.FromTimeSpan(NightToPicker.Time ?? new TimeSpan(7, 0, 0)),
         NightBrightness = (int)Math.Round(NightSlider.Value),
         LayoutId = host.Layouts.Layouts.ElementAtOrDefault(LayoutPicker.SelectedIndex)?.Id ?? Selected?.Settings.LayoutId,
+        Weather = weatherPlace,
+        Fahrenheit = UnitPicker.SelectedIndex == 1,
     }.Normalised();
 
     void RefreshLabels()
@@ -165,7 +178,52 @@ public partial class PanelsPage : ContentPage
         NightValue.Text = $"{(int)Math.Round(NightSlider.Value)}%";
         NightFields.IsEnabled = NightCheck.IsChecked;
         NightFields.Opacity = NightCheck.IsChecked ? 1 : 0.4;
+        WeatherPlaceLabel.Text = weatherPlace is { } place ? $"Showing the weather for {place.Name}" : "No weather on the home page. Search for the town the Show is in.";
+        WeatherOffButton.IsVisible = weatherPlace is not null;
     }
+
+    async void OnWeatherSearch(object? sender, EventArgs e)
+    {
+        var name = WeatherSearchEntry.Text?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        WeatherResults.Children.Clear();
+        ShowSearchMessage("Searching…");
+        try
+        {
+            var places = await weatherSource.Search(name);
+            if (WeatherSearchEntry.Text?.Trim() != name) return; // another search has started
+            if (places.Count == 0)
+            {
+                ShowSearchMessage($"No place called “{name}” was found.");
+                return;
+            }
+            WeatherSearchMessage.IsVisible = false;
+            foreach (var place in places)
+            {
+                var button = new Button { Text = place.Name, HorizontalOptions = LayoutOptions.Fill };
+                button.Clicked += (_, _) => ChooseWeatherPlace(place);
+                WeatherResults.Children.Add(button);
+            }
+        }
+        catch (WeatherException ex) { ShowSearchMessage(ex.Message); }
+    }
+
+    void ShowSearchMessage(string text)
+    {
+        WeatherSearchMessage.Text = text;
+        WeatherSearchMessage.IsVisible = true;
+    }
+
+    void ChooseWeatherPlace(WeatherPlace? place)
+    {
+        weatherPlace = place;
+        WeatherResults.Children.Clear();
+        WeatherSearchMessage.IsVisible = false;
+        WeatherSearchEntry.Text = "";
+        OnChanged(this, EventArgs.Empty);
+    }
+
+    void OnWeatherOff(object? sender, EventArgs e) => ChooseWeatherPlace(null);
 
     void OnChanged(object? sender, EventArgs e)
     {

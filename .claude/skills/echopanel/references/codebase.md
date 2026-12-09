@@ -12,11 +12,12 @@
 | `TileCatalog.cs`, `TileCatalogStore.cs` | What tiles are made from: `WidgetDefinition` (HA entity + tap), `ActionDefinition` (HA service), `ZoomParts`, `MeetingDefinition`, PC parts switched on, `ShortcutDefinition`s; `tiles.json`. Upgrades version 1 catalogs. |
 | `PageJumps.cs` | Tiles that go to a page, and the pages tile. |
 | `Icons.cs`, `IconIndex.cs` | Icon strings: `mdi:` or bare MDI names, `si:<slug>` brand logos, `app:<16 hex>` pictures. The picture registry (`pictures.json`). |
-| `PanelSettings.cs` | Per-Show settings: name, return home, brightness, night dimming, clock, layout id. |
+| `PanelSettings.cs` | Per-Show settings: name, return home, brightness, night dimming, clock, layout id, weather place and °F. |
 | `SampleLayout.cs` | The layout used before any is saved. |
 | `Pc/PcParts.cs` | `PcPart` built-ins (media, editing keys, desktop, power, status) with name, icon, accent, confirm text and key combo; `ShortcutDefinition` (Open / Script / Keys, `Ask`, `SwitchTo`); `PcApps` (`shell:AppsFolder\<AUMID>` targets). |
 | `Pc/KeyCombo.cs` | Parses "Ctrl+Shift+S" style combos. |
 | `Pc/PcState.cs` | What the PC reports to Shows (now playing, volume, CPU, memory, activity, app in front). |
+| `Weather/` | `OpenMeteo` (forecast and place search, the only `IWeatherSource`), `WeatherPlace` (rounded to 2 decimals), `WeatherReport`, `WeatherCodes` (WMO code → text and MDI icon), `WeatherLine` ("7° · Light rain from 15:00" from a report and the time now). |
 | `Zoom/` | `ZoomReader` turns Zoom's MSAA names into `ZoomState`; `ZoomLink` builds join links. |
 | `HomeAssistant/` | `HaDiscovery` + `Mdns` (zeroconf), `HaProbe`, `HaApi` (REST), `HaSocket` (WebSocket API, state subscriptions), `HaAddress`. |
 | `Link/` | Show ↔ PC link. `PanelLink` constants (service `_echopanel._tcp`, port 8790, `/pair`, `/events`, `/run`). `CompanionServer` (TLS listener, SSE events: layout, settings, homeassistant, pc), `CompanionClient` (the Show's side), `Pairing` + `PairingCode` (code both sides show), `LinkCertificate` (pinned at pairing), `Sse`. |
@@ -26,11 +27,11 @@
 | File | What it holds |
 |---|---|
 | `Views/PanelView` | The swiping carousel of pages, page dots, return home. `ShowPage(index, animate)`. |
-| `Views/HomeView`, `Views/GridPageView`, `Views/PageTemplateSelector` | The two page styles. The home page's weather is a placeholder here. |
+| `Views/HomeView`, `Views/GridPageView`, `Views/PageTemplateSelector` | The two page styles. The home page's weather line binds to `WeatherNow`. |
 | `Views/TileGrid`, `Views/TileView` | Tile placement and drawing; press-in; hold detection. |
 | `TileState.cs` | View models (`PageState.Tiles` is replaced in place so the designer preview doesn't jump). |
 | `IconView.cs`, `Mdi.cs` | Draws MDI glyphs, brand logos and pictures. |
-| `Theme.cs`, `Clock.cs`, `PanelName.cs` | Colours, the shared clock, the Show's name. |
+| `Theme.cs`, `Clock.cs`, `PanelName.cs`, `WeatherNow.cs` | Colours, the shared clock, the Show's name, the weather line. |
 
 ## src/EchoPanel.Panel (Android)
 
@@ -40,6 +41,7 @@
 | `CompanionLink.cs` | Pairing, the SSE stream from the companion, `/run` requests; pinned fingerprint and token in `Preferences`. |
 | `Platforms/Android/CompanionFinder.cs` | Finds companions by mDNS. |
 | `HomeAssistantConnection.cs` | The Show's own HA WebSocket connection. |
+| `WeatherFeed.cs` | Fetches the forecast for the place in the settings every 20 minutes, caches it in `Preferences`, redraws the line every minute. |
 | `BrightnessSheet.cs`, `ConfirmSheet.cs`, `PagesSheet.cs` | Hold-for-brightness, yes/no before risky taps, the list of pages. |
 | `Platforms/Android/MainActivity.cs` | Declares the HOME activity; full screen. |
 

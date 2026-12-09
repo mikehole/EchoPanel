@@ -9,12 +9,14 @@ public partial class MainPage : ContentPage
     readonly LayoutStore cache = new(Path.Combine(FileSystem.AppDataDirectory, "layout.json"));
     readonly CompanionLink link = new();
     readonly HomeAssistantConnection homeAssistant = new();
+    readonly WeatherFeed weather = new();
 
     public MainPage()
     {
         InitializeComponent();
         Apply(CompanionLink.Settings);
         Draw(LoadCached());
+        weather.Start(Dispatcher);
         // Night dimming starts and ends on the clock, not on a message.
         Dispatcher.StartTimer(TimeSpan.FromSeconds(30), () => { ApplyBrightness(); return true; });
 
@@ -86,6 +88,7 @@ public partial class MainPage : ContentPage
         PanelName.Instance.Text = next.Name;
         Clock.Instance.Use24Hour = next.Clock24Hour;
         Panel.ReturnHomeAfter = next.ReturnHomeAfter;
+        weather.Use(next);
         ApplyBrightness();
     }
 

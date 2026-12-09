@@ -24,11 +24,13 @@
                 <Label Text="{Binding Date}" FontSize="18" TextColor="{x:Static local:Theme.TextSecondary}" />
             </VerticalStackLayout>
 
-            <!-- Placeholder until Home Assistant supplies the weather. -->
-            <HorizontalStackLayout Grid.Row="2" Spacing="8">
-                <Label Text="{local:Icon weather-rainy}" FontFamily="MDI" FontSize="22"
+            <!-- The weather the Show fetched for its place; hidden when none is set or the last reading is too old. -->
+            <HorizontalStackLayout Grid.Row="2" Spacing="8"
+                                   BindingContext="{x:Static local:WeatherNow.Instance}" x:DataType="local:WeatherNow"
+                                   IsVisible="{Binding IsVisible}">
+                <Label Text="{Binding Glyph}" FontFamily="MDI" FontSize="22"
                        TextColor="{x:Static local:Theme.TextSecondary}" VerticalOptions="Center" />
-                <Label Text="7° · Light rain later" FontSize="15" TextColor="{x:Static local:Theme.TextSecondary}" VerticalOptions="Center" />
+                <Label Text="{Binding Text}" FontSize="15" TextColor="{x:Static local:Theme.TextSecondary}" VerticalOptions="Center" />
             </HorizontalStackLayout>
         </Grid>
 

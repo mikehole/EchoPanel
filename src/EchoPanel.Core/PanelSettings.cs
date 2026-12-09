@@ -1,3 +1,5 @@
+using EchoPanel.Core.Weather;
+
 namespace EchoPanel.Core;
 
 /// <summary>
@@ -36,6 +38,15 @@ public sealed record PanelSettings
     /// </summary>
     public string? LayoutId { get; init; }
 
+    /// <summary>
+    /// Where the home page's weather is for; null shows no weather. The Show fetches it itself from
+    /// Open-Meteo, so it keeps working with the PC off. A panel from before weather ignores it.
+    /// </summary>
+    public WeatherPlace? Weather { get; init; }
+
+    /// <summary>Temperatures in °F rather than °C.</summary>
+    public bool Fahrenheit { get; init; }
+
     /// <summary>The same settings with every value in range, whatever was sent or saved.</summary>
     public PanelSettings Normalised()
     {
@@ -47,6 +58,7 @@ public sealed record PanelSettings
             ReturnHomeSeconds = Math.Clamp(ReturnHomeSeconds, 0, 3600),
             Brightness = Math.Clamp(Brightness, MinBrightness, 100),
             NightBrightness = Math.Clamp(NightBrightness, 1, 100),
+            Weather = Weather?.Normalised(),
         };
     }
 

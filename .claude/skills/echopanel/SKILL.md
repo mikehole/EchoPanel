@@ -105,7 +105,7 @@ Work out where it is before doing anything. Each step only reads or boots; none 
 | `adb connect` refused after a reboot | Used `adb tcpip 5555`, which doesn't survive a reboot. Over USB: `adb root`, `adb shell setprop persist.adb.tcp.port 5555`. |
 | Home Assistant tiles read Off for ~30 s after the panel restarts | Normal: waiting for the first state from Home Assistant's WebSocket. |
 | Zoom tiles stuck or wrong after a Zoom update | Zoom renamed its accessibility names. `ZoomReader.cs` documents the names it expects (read via MSAA, not UI Automation). |
-| Weather on the home page never changes | It's a placeholder in `HomeView.xaml`, not a bug. |
+| No weather line on the home page | No town set for that Show (companion → Panels → Weather), or the Show can't reach `api.open-meteo.com`. A reading older than three hours is hidden on purpose (`WeatherReport.MaxAge`); `WeatherFeed.cs` retries every 5 minutes. |
 | PC tiles offline | Companion not running, PC asleep, or the Show isn't paired. HA tiles still work. |
 
 ## Conventions

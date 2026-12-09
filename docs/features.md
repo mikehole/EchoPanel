@@ -11,7 +11,7 @@ sends them to the Show, and carries out anything the Show asks of the PC.
 ### Pages
 
 - **The home page** has the clock and date on the left and room for tiles on the right. The Show's
-  name sits in the top corner.
+  name sits in the top corner, and the weather under the clock.
 - **More pages** sit to the right of it: swipe left to get to them. Each has a title and its own
   icon, a grid of tiles, and a home button in the corner. Dots along the bottom show where you are.
 - After a while on another page the Show slides back home. How long (or never) is set per Show.
@@ -56,10 +56,22 @@ your finger.
 Per Show, set in the companion: screen brightness, a 12- or 24-hour clock, and a dim period at
 night with its own brightness (say 15% from 22:00 to 06:30).
 
+### Weather
+
+The home page can show the weather under the clock: the temperature, the conditions, and when they
+change in the next twelve hours, such as "7° · Light rain from 15:00" or "4° · Rain until 18:00".
+Choose the town and °C or °F per Show in the companion's Panels page. With no town set, there is no
+weather line.
+
+The Show fetches the forecast itself from [Open-Meteo](https://open-meteo.com) every 20 minutes, so
+it needs neither the PC nor Home Assistant, and no account or key. The request carries the town's
+position rounded to about a kilometre. If a new forecast can't be had, the Show keeps showing the
+last one for up to three hours, then hides the line rather than show an old reading.
+
 ### Without the PC
 
 The Show keeps the last layout it was sent, and Home Assistant tiles talk to Home Assistant
-directly. With the PC off, everything but the PC and Zoom tiles carries on working. Those show the
+directly. With the PC off, everything but the PC and Zoom tiles carries on working, the weather included. Those show the
 PC as offline.
 
 ## What a tile can do
@@ -157,7 +169,8 @@ you can try it without walking over to the Show.
 ![Per-Show settings: name, layout, return home, clock, brightness and night dimming](images/companion-panels.png)
 
 One entry per paired Show: its name, which layout it draws, when it goes back home, the clock,
-brightness and night dimming. **Forget this Show** unpairs it.
+brightness and night dimming, and the town and units for its weather (search by name; the results
+come from Open-Meteo). **Forget this Show** unpairs it.
 
 ### Home Assistant
 
@@ -185,8 +198,6 @@ including what Windows Firewall is doing about it.
 
 ## Not done yet
 
-- **The weather on the home page is a placeholder.** It always reads "7° · Light rain later" until
-  it is wired to a Home Assistant weather entity.
 - **No prebuilt downloads.** Both apps are built from source. See [setup](setup.md#5-install-echopanel).
 - **The companion is Windows only.** A Mac version (as a menu bar item) is planned; the code builds
   for Mac Catalyst but the PC and Zoom parts are Windows-only.

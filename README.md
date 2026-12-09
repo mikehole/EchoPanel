@@ -25,7 +25,9 @@ working with the PC off.
   and shortcuts that open an app (or switch to it if it's already open), run a script or press keys.
 - **Zoom**: mute, camera, raise hand, share and leave, with live state, and tiles that join your own
   meetings.
-- **Pages** of tiles in six sizes, page buttons, and a home page with the clock.
+- **Pages** of tiles in six sizes, page buttons, and a home page with the clock and the weather.
+- **Weather** fetched by the Show itself from Open-Meteo: free, no account or key, and no Home
+  Assistant needed.
 - **A layout designer** on the PC that previews exactly what the Show will draw, with drag and drop,
   thousands of icons, brand logos and your apps' own icons.
 - **Per-Show settings**: name, brightness, dimming at night, clock style, which layout it draws.
@@ -60,8 +62,8 @@ Then choose your PC on the Show, and approve the code in the companion.
 
 ## Status
 
-EchoPanel is young, and runs on one Show so far. There are no prebuilt downloads yet, the
-companion is Windows only, and the home page's weather is a placeholder. See
+EchoPanel is young, and runs on one Show so far. There are no prebuilt downloads yet, and the
+companion is Windows only. See
 [Not done yet](docs/features.md#not-done-yet).
 
 ## The code
@@ -94,6 +96,8 @@ EchoPanel stands on other people's work:
   the unlock and TWRP for this Show, building on **xyz`**'s original amonet.
 - **R0rt1z2** for the [LineageOS 18.1 build](https://github.com/amazon-oss/releases/releases/tag/lineage-18.1-checkers-v0.7)
   for `checkers`.
+- **[Open-Meteo](https://open-meteo.com)** for the weather forecasts and place search (data under
+  CC BY 4.0).
 - **Pictogrammers** for Material Design Icons, and **Simple Icons** for the brand logos.
 
 ## Licence
