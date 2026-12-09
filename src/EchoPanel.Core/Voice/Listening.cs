@@ -33,18 +33,23 @@ public sealed class SpeechEnd
     const double FloorRms = 4;
 
     readonly int sampleRate;
-    double room = -1, roomSum;
-    long roomSamples, samples, speechSamples, quietSamples;
+    double room = -1;
+    readonly List<double> learnt = [];
+    long samples, speechSamples, quietSamples;
     bool started;
 
     public SpeechEnd(int sampleRate) => this.sampleRate = sampleRate;
 
     public TimeSpan Elapsed => TimeSpan.FromSeconds((double)samples / sampleRate);
 
-    /// <summary>The level meter starts this far over the room, so the room's own wobble shows nothing…</summary>
-    const double LevelFromDb = 3;
-    /// <summary>…and is full this much further up, past where speech sits (about 25 dB over the room).</summary>
-    const double LevelSpanDb = 30;
+    /// <summary>
+    /// The level meter starts this far over the room, a gate: a quiet room wobbles about ±2 dB from one 20 ms
+    /// piece to the next (measured on the Show), with the odd piece further out, and 3 dB drew a flickering line.
+    /// Under <see cref="SpeechOverRoomDb"/>, so the meter still moves before speech is counted…
+    /// </summary>
+    const double LevelFromDb = 8;
+    /// <summary>…and is full this much further up: speech, about 25 dB over the room, fills two-thirds.</summary>
+    const double LevelSpanDb = 25;
 
     /// <summary>The loudness of the last piece over the room, 0 to 1, for a level meter: 0 while it learns the room.</summary>
     public double Level { get; private set; }
@@ -61,11 +66,13 @@ public sealed class SpeechEnd
         if (samples <= Seconds(Learning))
         {
             Level = 0;
-            roomSum += rms * piece.Length;
-            roomSamples += piece.Length;
+            // Only the second half counts, so a recorder that starts slowly (silence or a ramp before the
+            // microphone is really on) doesn't make the room seem quieter than it is, which would read the real
+            // room as sound and lower the bar for speech. The median, so one click doesn't count either.
+            if (samples - piece.Length >= Seconds(Learning) / 2) learnt.Add(rms);
             return Heard.Waiting;
         }
-        if (room < 0) room = Math.Max(FloorRms, roomSamples > 0 ? roomSum / roomSamples : FloorRms);
+        if (room < 0) room = Math.Max(FloorRms, Median(learnt) ?? rms);
         // Measured from the room, not from full scale: the mic may have gain applied before it gets here
         // (the controller's 24 dB for the Assistant), which made a quiet room read three-quarters full.
         Level = Math.Clamp((20 * Math.Log10(Math.Max(rms, 1) / room) - LevelFromDb) / LevelSpanDb, 0, 1);
@@ -95,6 +102,14 @@ public sealed class SpeechEnd
     }
 
     long Seconds(TimeSpan t) => (long)(t.TotalSeconds * sampleRate);
+
+    static double? Median(List<double> values)
+    {
+        if (values.Count == 0) return null;
+        values.Sort();
+        var mid = values.Count / 2;
+        return values.Count % 2 == 1 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+    }
 }
 
 /// <summary>Makes a quiet recording loud enough for a recogniser, all at once now that it's whole.</summary>

@@ -132,7 +132,8 @@ Actions → Voice. While a tile listens, the page dims and shows what it's doing
   neither the PC nor the companion once it's set up.
 - **Dictate** types what you say on the PC, into whatever app is in front. The Show turns your speech
   into words through Home Assistant's preferred Assist pipeline, shows you what it heard, and types it
-  only when you press **Type it**. Cancel, or 30 seconds without an answer, drops it. It needs the
+  only when you press **Type it**, or **Type it & press Enter** to send a message or run a search
+  straight away. Cancel, or 30 seconds without an answer, drops it. It needs the
   Show's Home Assistant link and the PC on.
 
 Setting up the Assistant takes three steps:

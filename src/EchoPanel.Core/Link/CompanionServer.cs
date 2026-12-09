@@ -109,10 +109,11 @@ public sealed class CompanionServer : IAsyncDisposable
     public Func<string, string, bool>? Run { get; set; }
 
     /// <summary>
-    /// Types what a paired panel heard on this PC: given the panel's id and the text, it returns false if it
-    /// couldn't. Called on the connection's thread, so it should start the work and return.
+    /// Types what a paired panel heard on this PC: given the panel's id, the text, and whether to press Enter
+    /// after it, it returns false if it couldn't. Called on the connection's thread, so it should start the
+    /// work and return.
     /// </summary>
-    public Func<string, string, bool>? Type { get; set; }
+    public Func<string, string, bool, bool>? Type { get; set; }
 
     /// <summary>A panel was paired or forgotten, or connected or went away.</summary>
     public event EventHandler? PanelsChanged;
@@ -503,7 +504,7 @@ public sealed class CompanionServer : IAsyncDisposable
         try { body = JsonSerializer.Deserialize<TypeRequest>(request.Body, LayoutJson.Options); }
         catch (JsonException) { body = null; }
         if (body is null || string.IsNullOrWhiteSpace(body.Text) || body.Text.Length > PanelLink.MaxTypeLength) { await Respond(stream, 400); return; }
-        var typed = Type?.Invoke(panel.Id, body.Text) ?? false;
+        var typed = Type?.Invoke(panel.Id, body.Text, body.Enter) ?? false;
         await Respond(stream, typed ? 200 : 404);
     }
 

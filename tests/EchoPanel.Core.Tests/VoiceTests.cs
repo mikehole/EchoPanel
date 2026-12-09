@@ -129,6 +129,41 @@ public class SpeechTests
         Assert.True(end.Level > 0.5, $"speech read {end.Level}");
     }
 
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(15.85)]
+    public void The_rooms_own_wobble_draws_no_line(double gain)
+    {
+        // Measured on the Show (2026-12-09): a quiet room's level moves about ±2 dB from one 20 ms piece to
+        // the next, with the odd piece further out. Nothing short of speech should draw on the meter.
+        var end = new SpeechEnd(16000);
+        Feed(end, Tone(500, 60 * gain));
+        Feed(end, Tone(20, 60 * gain * 2.24));   // 7 dB over the room
+        Assert.Equal(0, end.Level);
+    }
+
+    [Fact]
+    public void A_recorder_that_starts_silent_doesnt_make_the_room_read_as_sound()
+    {
+        // Android's recorder can hand over silence (or a ramp) before the microphone is really on.
+        const double room = 60 * 15.85;   // with the controller's 24 dB of gain
+        var end = new SpeechEnd(16000);
+        Feed(end, new short[16000 * 150 / 1000]);
+        Feed(end, Tone(250, room));
+        Assert.True(end.Level < 0.05, $"room read {end.Level}");
+        Assert.Equal(Heard.Waiting, Feed(end, Tone(500, room)));
+    }
+
+    [Fact]
+    public void A_click_while_it_learns_the_room_doesnt_deafen_it()
+    {
+        var end = new SpeechEnd(16000);
+        Feed(end, Tone(160, 60));
+        Feed(end, Tone(20, 1200));                                   // a click, 26 dB over the room
+        Feed(end, Tone(320, 60));
+        Assert.Equal(Heard.Speaking, Feed(end, Tone(300, 60 * 5.6)));   // speech only 15 dB over the room
+    }
+
     [Fact]
     public void A_quiet_recording_is_raised_to_the_target_but_by_no_more_than_30_dB()
     {

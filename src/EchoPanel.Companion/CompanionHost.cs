@@ -296,10 +296,10 @@ public sealed class CompanionHost
     }
 
     /// <summary>Types what a Show heard, while Dictate is switched on. Called on a connection's thread.</summary>
-    bool TypeForShow(string panelId, string text)
+    bool TypeForShow(string panelId, string text, bool enter)
     {
 #if WINDOWS
-        return Catalog.IsOn(VoicePart.Dictate) && Pc.Type(text);
+        return Catalog.IsOn(VoicePart.Dictate) && Pc.Type(text, enter);
 #else
         return false;
 #endif

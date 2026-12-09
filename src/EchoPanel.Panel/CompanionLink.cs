@@ -93,14 +93,14 @@ public sealed class CompanionLink
     /// <summary>This Show's EchoMuse credentials, or null: stop being an EchoMuse device, and forget them (also raised when unpaired).</summary>
     public event Action<EchoPanel.Core.EchoMuse.EchoMuseAccess?>? EchoMuseReceived;
 
-    /// <summary>Asks the PC to type what was said; false if it couldn't be asked or said no.</summary>
-    public async Task<bool> Type(string text)
+    /// <summary>Asks the PC to type what was said, then press Enter if <paramref name="enter"/>; false if it couldn't be asked or said no.</summary>
+    public async Task<bool> Type(string text, bool enter = false)
     {
         if (!IsPaired || finder.Find(Preferences.Get(CompanionIdKey, "")) is not { } companion) return false;
         try
         {
             using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            return await client.Type(companion.Address, Preferences.Get(TokenKey, "")!, text, limit.Token);
+            return await client.Type(companion.Address, Preferences.Get(TokenKey, "")!, text, enter, limit.Token);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or SocketException or OperationCanceledException or NotPairedException)
         {

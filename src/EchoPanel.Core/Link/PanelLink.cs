@@ -101,6 +101,9 @@ public sealed record RunRequest
 public sealed record TypeRequest
 {
     public required string Text { get; init; }
+
+    /// <summary>Press Enter after it, to send a message or run a search. A companion from before this ignores it.</summary>
+    public bool Enter { get; init; }
 }
 
 /// <summary>

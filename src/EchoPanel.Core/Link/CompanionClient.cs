@@ -91,13 +91,13 @@ public sealed class CompanionClient(HttpClient http)
         return true;
     }
 
-    /// <summary>Asks the companion to type <paramref name="text"/> on the PC; false if it couldn't.</summary>
+    /// <summary>Asks the companion to type <paramref name="text"/> on the PC, then press Enter if <paramref name="enter"/>; false if it couldn't.</summary>
     /// <exception cref="NotPairedException">The companion refused the token.</exception>
-    public async Task<bool> Type(Uri companion, string token, string text, CancellationToken ct = default)
+    public async Task<bool> Type(Uri companion, string token, string text, bool enter = false, CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(companion, PanelLink.TypePath));
         request.Headers.Authorization = new("Bearer", token);
-        request.Content = new StringContent(JsonSerializer.Serialize(new TypeRequest { Text = text }, LayoutJson.Options), Encoding.UTF8, "application/json");
+        request.Content = new StringContent(JsonSerializer.Serialize(new TypeRequest { Text = text, Enter = enter }, LayoutJson.Options), Encoding.UTF8, "application/json");
         using var response = await http.SendAsync(request, ct);
         if (response.StatusCode == HttpStatusCode.Unauthorized) throw new NotPairedException();
         if (!response.IsSuccessStatusCode) return false;

@@ -45,10 +45,15 @@ public sealed class PcControl : IDisposable
     /// itself (Unicode input, so any keyboard layout and any language), a line break as Enter. False when the
     /// PC is locked, since typing then would go nowhere a person could see.
     /// </summary>
-    public bool Type(string text)
+    /// <summary>Types <paramref name="text"/> into the app in front, then presses Enter if <paramref name="enter"/>.</summary>
+    public bool Type(string text, bool enter = false)
     {
         if (Native.IsLocked()) return false;
-        _ = Task.Run(() => Native.Type(text));
+        _ = Task.Run(() =>
+        {
+            Native.Type(text);
+            if (enter) Native.Tap(0x0D);   // VK_RETURN
+        });
         return true;
     }
 

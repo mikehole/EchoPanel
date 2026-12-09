@@ -249,13 +249,14 @@ public sealed class LinkTests : IAsyncDisposable
     public async Task Type_types_what_a_paired_panel_heard_and_refuses_anyone_else()
     {
         var token = await Pair();
-        var typed = new List<(string Panel, string Text)>();
-        server.Type = (panel, text) => { lock (typed) typed.Add((panel, text)); return true; };
+        var typed = new List<(string Panel, string Text, bool Enter)>();
+        server.Type = (panel, text, enter) => { lock (typed) typed.Add((panel, text, enter)); return true; };
 
         Assert.True(await client.Type(companion, token, "Dear Sam, café at three."));
+        Assert.True(await client.Type(companion, token, "What's the weather", enter: true));
         Assert.False(await client.Type(companion, token, new string('x', PanelLink.MaxTypeLength + 1)));
         await Assert.ThrowsAsync<NotPairedException>(() => client.Type(companion, "made-up", "hi"));
-        Assert.Equal([(Me.PanelId, "Dear Sam, café at three.")], typed);
+        Assert.Equal([(Me.PanelId, "Dear Sam, café at three.", false), (Me.PanelId, "What's the weather", true)], typed);
     }
 
     [Fact]
