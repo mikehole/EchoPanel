@@ -1,0 +1,194 @@
+# Features
+
+EchoPanel has two halves. The **panel** is the app on the Show: it draws the layout and talks to
+Home Assistant itself. The **companion** is a tray app on a Windows PC: it designs the layouts,
+sends them to the Show, and carries out anything the Show asks of the PC.
+
+## On the Show
+
+![The home page: clock and date on the left, light tiles, media buttons and shortcut buttons on the right](images/show-home.png)
+
+### Pages
+
+- **The home page** has the clock and date on the left and room for tiles on the right. The Show's
+  name sits in the top corner.
+- **More pages** sit to the right of it: swipe left to get to them. Each has a title and its own
+  icon, a grid of tiles, and a home button in the corner. Dots along the bottom show where you are.
+- After a while on another page the Show slides back home. How long (or never) is set per Show.
+
+![A Media page with track buttons, a wide play/pause tile showing the track, and app shortcuts](images/show-media.png)
+
+### Tiles
+
+Tiles come in six sizes, measured in grid cells. The home page has 6 × 4 cells beside the clock,
+other pages 8 × 4.
+
+| Size | Cells | Good for |
+|---|---|---|
+| Button | 1 × 1 | An icon alone: a shortcut, a media key |
+| Short | 2 × 1 | Icon and a label of up to two lines |
+| Tile | 2 × 2 | The usual: icon, name and state |
+| Wide | 4 × 2 | Something with a long state line, such as what's playing |
+| Tall | 2 × 4 | A narrow column beside wider tiles |
+| Large | 4 × 4 | The pages tile, drawn as a grid of page buttons |
+
+A tile is one of three kinds:
+
+- **Toggle**: a light, switch or lock. Lights up in its own colour when on. Tap to switch it.
+- **Action**: a scene, a script, a command on the PC. Lights up briefly when tapped.
+- **Sensor**: a reading. Shows its value and does nothing when tapped.
+
+Every tap gives a quick press-in, so you can feel that it registered. Anything that can't be undone
+casually (leaving a meeting, shutting the PC down, or any shortcut you mark that way) asks first.
+
+**Hold a dimmable light** to get a brightness bar: drag it, or tap a point on it. The light follows
+your finger.
+
+### Getting around
+
+- **A page tile** goes to another page when tapped, showing that page's icon.
+- **The pages tile** shows every page. As a button it opens a list; at any bigger size it draws the
+  pages as buttons itself.
+- **The home button** in the corner of each page goes home.
+
+### Brightness and night
+
+Per Show, set in the companion: screen brightness, a 12- or 24-hour clock, and a dim period at
+night with its own brightness (say 15% from 22:00 to 06:30).
+
+### Without the PC
+
+The Show keeps the last layout it was sent, and Home Assistant tiles talk to Home Assistant
+directly. With the PC off, everything but the PC and Zoom tiles carries on working. Those show the
+PC as offline.
+
+## What a tile can do
+
+### Home Assistant
+
+- **Widgets** show one entity: a light, switch, lock, sensor or anything else with a state. A tap
+  can do nothing, toggle the entity, or run an action.
+- **Actions** call one Home Assistant service on one entity, such as `scene.turn_on` on
+  `scene.movie_night`.
+
+Each Show has its own Home Assistant token, issued by the companion when you connect Home
+Assistant, and keeps a live connection to Home Assistant's WebSocket API, so tiles change as soon as
+the light does.
+
+### The PC
+
+Built-in parts, each switched on in the companion before it can go on a tile:
+
+| Group | Parts |
+|---|---|
+| Media | Play/pause (lights up and shows the track while playing), next, previous, volume (shows the level; tap to mute), volume up, volume down |
+| Editing | Cut, copy, paste, undo, redo, select all, pressed in whatever app is in front |
+| Desktop | Screenshot (Windows' snipping bar), show desktop, switch app |
+| Power | Lock, sleep, restart, shut down. All but lock ask first |
+| Status | CPU, memory, PC activity (in use, idle for how long, or locked), the app in front |
+
+**Shortcuts** are your own:
+
+- **Open something**: an app, file, folder or web address, as a double-click would. **Choose an
+  app…** lists everything in the PC's Start menu, Store apps included. Tick **Switch to it if it's
+  already open** and a tap brings the app's window to the front instead of starting another copy.
+- **Run a script**: PowerShell for `.ps1`, otherwise whatever Windows opens it with.
+- **Press keys**: a combination such as `Win+Shift+S`, pressed in the app in front.
+
+Any shortcut can **ask on the Show first**. What a shortcut opens or runs stays on the PC; the Show
+only knows its name and icon, and asks the PC to do it.
+
+![A shortcut in the companion: open Spotify, switching to it if it's already open](images/companion-actions.png)
+
+### Zoom
+
+The companion reads and works the Zoom desktop app on the PC:
+
+- **Microphone** (lights coral while people can hear you), **camera**, **raise hand**, **share**
+  (opens Zoom's share picker, or stops sharing) and **leave meeting** (asks first).
+- **Meeting** shows whether you're in one, and its name when one of yours started it.
+- **Meetings** of your own: paste an invitation link and a tile joins it. The link, passcode and
+  all, stays on the PC.
+
+Zoom has no API for its desktop app, so the companion reads the names Zoom gives its controls for
+screen readers, about once a second, and presses them the same way. A Zoom update that renames its
+controls can break this until EchoPanel catches up.
+
+![The Zoom page on the Show, outside a meeting](images/show-zoom.png)
+
+## Icons
+
+Any tile or page can use:
+
+- **Material Design Icons**, all 7,000-odd, by category or by search, named as Home Assistant names
+  them (`mdi:lightbulb`), so an entity's own icon can be used as it is.
+- **Brand logos** from Simple Icons, in their own colours.
+- **App icons** taken from the PC's Start menu, or from any program, shortcut or picture file. The
+  companion sends the picture to the Show with the layout.
+
+![The icon chooser](images/companion-icons.png)
+
+## The companion
+
+The companion is a tray app; click its icon to open the window. Everything is saved as you go and
+sent to the Show straight away.
+
+### Layout
+
+![The layout designer: pages on the left, a live preview in the middle, tiles to drag on the right](images/companion-layout.png)
+
+The designer shows the page exactly as the Show will draw it, using the same drawing code.
+
+- **Drag** a tile from the list on the right onto the page, exactly where you want it, or click it
+  to add it in the first free space. Drag a tile off the page to remove it.
+- Click a tile on the page to resize it or change what it shows.
+- Add, remove, reorder and rename pages, and give each an icon and a style (home or grid).
+- Keep **several layouts**, and choose per Show which one it draws. One is the default for new Shows.
+
+### Actions and widgets
+
+Everything tiles are made from, in one tree: Home Assistant widgets and actions, the PC's built-in
+parts, your shortcuts, Zoom's parts and your Zoom meetings. Change a name, icon or colour here and
+every tile that uses it changes, in every layout. **Test** runs a PC action from the companion, so
+you can try it without walking over to the Show.
+
+### Panels
+
+![Per-Show settings: name, layout, return home, clock, brightness and night dimming](images/companion-panels.png)
+
+One entry per paired Show: its name, which layout it draws, when it goes back home, the clock,
+brightness and night dimming. **Forget this Show** unpairs it.
+
+### Home Assistant
+
+![The companion's Home Assistant page, connected](images/companion-home-assistant.png)
+
+Finds Home Assistant on your network, signs in through Home Assistant's own login page (or takes a
+long-lived token), and shows which Shows have a token of their own.
+
+### Home
+
+![The companion's home page: paired Shows, layouts and the connection](images/companion-home.png)
+
+Your Shows and whether they're connected, your layouts, and whether Shows can reach this PC,
+including what Windows Firewall is doing about it.
+
+## Security
+
+- **Pairing** is started on the Show and approved on the PC, after checking that both show the same
+  code.
+- The link is **TLS**, and each side pins the other's certificate at pairing, so a different machine
+  can't stand in for either one later.
+- **Each Show gets its own Home Assistant token**, so one can be revoked without touching the others.
+- Shortcut targets, scripts and meeting links **never leave the PC**. The Show only names what it
+  wants done.
+
+## Not done yet
+
+- **The weather on the home page is a placeholder.** It always reads "7° · Light rain later" until
+  it is wired to a Home Assistant weather entity.
+- **No prebuilt downloads.** Both apps are built from source. See [setup](setup.md#5-install-echopanel).
+- **The companion is Windows only.** A Mac version (as a menu bar item) is planned; the code builds
+  for Mac Catalyst but the PC and Zoom parts are Windows-only.
+- **One device.** Only the Echo Show 5 1st gen has been tested. See [Which Echo](device.md).
+- **No voice.** The Show's microphones and speaker aren't used.

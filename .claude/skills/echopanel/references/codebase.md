@@ -1,0 +1,80 @@
+# EchoPanel code map
+
+## src/EchoPanel.Core (plain .NET, unit-tested)
+
+| File | What it holds |
+|---|---|
+| `Layout.cs` | `PanelLayout` → `PageDefinition` (Home or Grid style, icon) → `TileDefinition` (place, size, icon, accent, kind, HA entity and tap service, `RunsOnPc`, `Confirm`, `GoToPage`, `ShowsPages`). `Accents`. |
+| `PageGrid.cs` | `TileSize` (Button 1×1, Short 2×1, Tile 2×2, Wide 4×2, Tall 2×4, Large 4×4) and placing tiles on a page's grid: 6×4 cells on a home page, 8×4 elsewhere. |
+| `LayoutEdits.cs`, `LayoutRules.cs` | Edits the designer makes (add, move, resize, remove) and what makes a layout valid. |
+| `LayoutLibrary.cs`, `LayoutLibraryStore.cs` | Several named layouts, one default; `layouts.json`. |
+| `LayoutJson.cs`, `LayoutStore.cs` | JSON options and atomic saves. |
+| `TileCatalog.cs`, `TileCatalogStore.cs` | What tiles are made from: `WidgetDefinition` (HA entity + tap), `ActionDefinition` (HA service), `ZoomParts`, `MeetingDefinition`, PC parts switched on, `ShortcutDefinition`s; `tiles.json`. Upgrades version 1 catalogs. |
+| `PageJumps.cs` | Tiles that go to a page, and the pages tile. |
+| `Icons.cs`, `IconIndex.cs` | Icon strings: `mdi:` or bare MDI names, `si:<slug>` brand logos, `app:<16 hex>` pictures. The picture registry (`pictures.json`). |
+| `PanelSettings.cs` | Per-Show settings: name, return home, brightness, night dimming, clock, layout id. |
+| `SampleLayout.cs` | The layout used before any is saved. |
+| `Pc/PcParts.cs` | `PcPart` built-ins (media, editing keys, desktop, power, status) with name, icon, accent, confirm text and key combo; `ShortcutDefinition` (Open / Script / Keys, `Ask`, `SwitchTo`); `PcApps` (`shell:AppsFolder\<AUMID>` targets). |
+| `Pc/KeyCombo.cs` | Parses "Ctrl+Shift+S" style combos. |
+| `Pc/PcState.cs` | What the PC reports to Shows (now playing, volume, CPU, memory, activity, app in front). |
+| `Zoom/` | `ZoomReader` turns Zoom's MSAA names into `ZoomState`; `ZoomLink` builds join links. |
+| `HomeAssistant/` | `HaDiscovery` + `Mdns` (zeroconf), `HaProbe`, `HaApi` (REST), `HaSocket` (WebSocket API, state subscriptions), `HaAddress`. |
+| `Link/` | Show ↔ PC link. `PanelLink` constants (service `_echopanel._tcp`, port 8790, `/pair`, `/events`, `/run`). `CompanionServer` (TLS listener, SSE events: layout, settings, homeassistant, pc), `CompanionClient` (the Show's side), `Pairing` + `PairingCode` (code both sides show), `LinkCertificate` (pinned at pairing), `Sse`. |
+
+## src/EchoPanel.UI (MAUI library both apps draw with)
+
+| File | What it holds |
+|---|---|
+| `Views/PanelView` | The swiping carousel of pages, page dots, return home. `ShowPage(index, animate)`. |
+| `Views/HomeView`, `Views/GridPageView`, `Views/PageTemplateSelector` | The two page styles. The home page's weather is a placeholder here. |
+| `Views/TileGrid`, `Views/TileView` | Tile placement and drawing; press-in; hold detection. |
+| `TileState.cs` | View models (`PageState.Tiles` is replaced in place so the designer preview doesn't jump). |
+| `IconView.cs`, `Mdi.cs` | Draws MDI glyphs, brand logos and pictures. |
+| `Theme.cs`, `Clock.cs`, `PanelName.cs` | Colours, the shared clock, the Show's name. |
+
+## src/EchoPanel.Panel (Android)
+
+| File | What it holds |
+|---|---|
+| `MainPage` | Hosts `PanelView`; caches the last layout in `layout.json` in app data so it survives restarts with the PC off. |
+| `CompanionLink.cs` | Pairing, the SSE stream from the companion, `/run` requests; pinned fingerprint and token in `Preferences`. |
+| `Platforms/Android/CompanionFinder.cs` | Finds companions by mDNS. |
+| `HomeAssistantConnection.cs` | The Show's own HA WebSocket connection. |
+| `BrightnessSheet.cs`, `ConfirmSheet.cs`, `PagesSheet.cs` | Hold-for-brightness, yes/no before risky taps, the list of pages. |
+| `Platforms/Android/MainActivity.cs` | Declares the HOME activity; full screen. |
+
+## src/EchoPanel.Companion (Windows tray app)
+
+| File | What it holds |
+|---|---|
+| `CompanionHost.cs` | Owns the stores, the server, and what a Show's `/run` does (`RunForShow`). |
+| `HomePage`, `LayoutPage`, `PanelsPage`, `HomeAssistantPage`, `ActionsPage` | The five pages in the window. `LayoutPage` is the designer (drag and drop, `RebuildPreview`). |
+| `Popup.cs`, `IconPopup.cs`, `AppPopup.cs`, `IconPicker.cs`, `IconChoices.cs` | The card-over-dimmed-page popups, the icon chooser and the app chooser. |
+| `HomeAssistantLink.cs` | Companion's HA sign-in (browser login via loopback redirect, or long-lived token) and per-Show tokens. |
+| `LinkIdentity.cs` | The companion's TLS certificate, DPAPI-protected. |
+| `Platforms/Windows/PcControl.cs` | Carries out PC parts and shortcuts (media session, volume, key presses, power). |
+| `Platforms/Windows/AppWindows.cs` | "Switch to it if it's already open": finds a taskbar window by AUMID or process path and brings it forward. `Sta.Run` for shell COM work. |
+| `Platforms/Windows/AppIcons.cs` | Lists Start menu apps (shell AppsFolder) and extracts their icons. |
+| `Platforms/Windows/ZoomControl.cs` | Polls Zoom's accessibility tree once a second and presses its controls. |
+| `Platforms/Windows/MdnsAdvertiser.cs`, `FirewallCheck.cs`, `TrayIcon.cs`, `Dpapi.cs` | Advertising to Shows, firewall diagnosis, tray icon, secret storage. |
+
+## Recipes
+
+**A new built-in PC part.** Add it to `PcPart` and `PcParts.All` (name, icon, accent, `PcGroup`,
+kind, description; `Confirm` for anything destructive; `Keys` if it is only a key press). A part
+with `Keys` is pressed by the fall-through case in `PcControl.cs`'s `switch (part)`; any other part
+needs a `case` of its own there. `PcTests.cs` lists the key-press parts by name
+(`Only_key_press_parts_have_keys_and_every_part_has_a_group_name`), so a new one with `Keys` goes on
+that list too, and every part needs a distinct id. Parts
+start switched off: the user turns them on in Actions and widgets (`TileCatalog.SwitchPc`), and
+nothing else is needed for that. If it reports state, add the field to `PcState` and read it in
+`PcControl.Read()`, which is what the Shows are sent. `Audio` covers the speaker (default render
+endpoint) only; anything about the microphone needs the capture endpoint. Add a test in
+`PcTests.cs`, and add the part to its group's row in `docs/features.md`.
+
+**A new optional field on a tile.** Add it to `TileDefinition` as nullable or defaulted, say in its
+doc comment what an older panel does with it, fill it in where the companion resolves tiles from the
+catalog, read it in `EchoPanel.UI`, and add a round-trip case to `LayoutJsonTests.cs`.
+
+**A new tile size.** Add it to `TileSize.All` in `PageGrid.cs`, then the designer's size buttons in
+`LayoutPage.xaml`, and check `TileView` lays out icon and text sensibly at that size.

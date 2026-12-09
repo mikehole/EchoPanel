@@ -1,115 +1,106 @@
 # EchoPanel
 
-A touch panel for an unlocked Amazon Echo Show, written in .NET MAUI. It runs as the Show's home
-screen, draws its own layout on the device itself and will talk to Home Assistant directly. There is
-no dashboard server and no streamed UI: Home Assistant supplies the data, the Show does the drawing.
+A touch panel for an unlocked Amazon Echo Show 5, written in .NET MAUI. It replaces the Show's home
+screen with tiles for Home Assistant, your Windows PC and Zoom, drawn on the Show itself. There is no
+dashboard server and no web page in a kiosk browser. Home Assistant supplies the data, and the Show
+does the drawing.
 
-A **companion tray app** on the PC designs the layout and pushes it to the panel, and runs the
-panel's PC commands, so the Show doubles as a control panel for the computer. Tiles for Home
-Assistant still talk to Home Assistant directly, so they work with the PC off.
+![EchoPanel's home page on an Echo Show 5](docs/images/show-home.png)
+
+A **companion tray app** on the PC designs the layout and sends it to the Show, and carries out
+anything the Show asks of the PC. Home Assistant tiles talk to Home Assistant directly, so they keep
+working with the PC off.
 
 ```
- PC: companion (tray)  ── layout over SSE ──▶  Show: panel
-          ▲            ◀── PC commands, HTTP ──     │
+ PC: companion (tray)  ── layout, over TLS ──▶  Show: panel
+          ▲            ◀── PC commands ──────       │
           └──────────── Home Assistant ◀────────────┘
 ```
 
-Status: early. The panel runs full screen as the Show's launcher, drawing a sample layout
-(`src/EchoPanel.Core/SampleLayout.cs`); taps change only what is drawn. The companion so far is a
-tray icon and a preview window.
+## What it does
+
+- **Home Assistant**: lights, switches, locks, sensors, scenes and scripts. Hold a dimmable light for
+  a brightness bar.
+- **Your PC**: media keys and volume, copy and paste, screenshots, lock and power, CPU and memory,
+  and shortcuts that open an app (or switch to it if it's already open), run a script or press keys.
+- **Zoom**: mute, camera, raise hand, share and leave, with live state, and tiles that join your own
+  meetings.
+- **Pages** of tiles in six sizes, page buttons, and a home page with the clock.
+- **A layout designer** on the PC that previews exactly what the Show will draw, with drag and drop,
+  thousands of icons, brand logos and your apps' own icons.
+- **Per-Show settings**: name, brightness, dimming at night, clock style, which layout it draws.
+
+![The layout designer in the companion](docs/images/companion-layout.png)
+
+More, with pictures, in [Features](docs/features.md).
+
+## What you need
+
+- An **Echo Show 5, 1st generation** (2019, model H23K37), on Fire OS **older than 6575.1**.
+  No other Echo has been tested. [Which Echo](docs/device.md) explains how to tell.
+- The Show **unlocked**, running **LineageOS 18.1**. This can brick the device, so read the guide
+  first.
+- A **Windows PC** with the .NET 10 SDK, to build both apps and run the companion.
+- **Home Assistant**, for the Home Assistant tiles. The PC and Zoom tiles work without it.
+
+## Getting started
+
+[**Setting up a Show**](docs/setup.md) goes from Amazon's box to EchoPanel: checking the
+firmware, the unlock, installing LineageOS, then building, deploying and pairing EchoPanel.
+
+If your Show already runs LineageOS with adb over Wi-Fi:
+
+```powershell
+./deploy.ps1 -Device <show-address>:5555
+adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
+dotnet run --project src/EchoPanel.Companion
+```
+
+Then choose your PC on the Show, and approve the code in the companion.
+
+## Status
+
+EchoPanel is young, and runs on one Show so far. There are no prebuilt downloads yet, the
+companion is Windows only, and the home page's weather is a placeholder. See
+[Not done yet](docs/features.md#not-done-yet).
 
 ## The code
 
 | Project | What it is |
 |---|---|
-| `src/EchoPanel.Core` | The layout (pages and tiles) and its JSON form. Plain .NET, no UI. |
-| `src/EchoPanel.UI` | The panel's look: tiles, pages, the swiping panel, theme, fonts and icons. A MAUI library both apps draw with, so the companion's preview matches the Show. |
+| `src/EchoPanel.Core` | Layouts, the tile catalog, the Show–PC link and pairing, the Home Assistant client, PC and Zoom state. Plain .NET, no UI. |
+| `src/EchoPanel.UI` | How the panel looks: tiles, pages, the swiping panel, theme, fonts and icons. A MAUI library both apps draw with, so the companion's preview matches the Show. |
 | `src/EchoPanel.Panel` | The Android app on the Show. |
-| `src/EchoPanel.Companion` | The tray app on the PC. Windows now; Mac (as a menu bar item) later. |
-| `tests/EchoPanel.Core.Tests` | Tests for the layout and its JSON. |
-
-## What it looks like
-
-- **Home page:** the clock, date and weather on the left, six tiles on the right.
-- **More pages:** swipe left for pages of eight tiles each, with dots along the bottom showing which
-  page is up. After two minutes on another page the panel slides back home.
-- **Tiles:** a toggle (light, switch, lock) lights up in its own colour when on. An action (scene,
-  script) lights up for a moment when tapped. A sensor shows its reading. Every tap gives a quick
-  press-in.
-- **Icons:** Material Design Icons, named as Home Assistant names them (`mdi:lightbulb`), so an
-  entity's own icon can be used as it is; brands' logos from Simple Icons, in their own colours; and
-  apps' own icons, taken from the PC's Start menu or any program, shortcut or picture file and sent
-  to the Show with the layout. The chooser lists them by category, or finds them by name.
-
-## The device
-
-Built and tested on an **Echo Show 5, 1st gen (2019, `checkers`)** running LineageOS 18.1
-(Android 11). Getting there means unlocking the Show with
-[amonet-checkers](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-1st-gen-2019-checkers.4762900/)
-and installing R0rt1z2's LineageOS 18.1 build from TWRP. Follow that thread exactly; it is the
-part that can brick a device.
-
-Things about this hardware the project depends on:
-
-- **The userspace is 32-bit** (`armeabi-v7a`) even though the kernel is 64-bit. .NET 10 no longer
-  builds 32-bit ARM by default, so the project sets `<RuntimeIdentifiers>android-arm</RuntimeIdentifiers>`.
-  Without it the install fails with `IncompatibleCpuAbiException`.
-- **The screen is 960×480** landscape at a density of about 1.22.
-- **Buttons after the unlock:** hold only *Volume Up* while plugging in power for TWRP, only
-  *Volume Down* for fastboot. The old three-button combination no longer works.
-
-## Building
-
-Needs Windows with the .NET 10 SDK, then once, from an admin prompt:
-
-```powershell
-dotnet workload install maui-android maui-windows
-winget install Microsoft.OpenJDK.17
-```
-
-and once, from this folder, to fetch the Android SDK into your profile:
-
-```powershell
-dotnet build src/EchoPanel.Panel -t:InstallAndroidDependencies "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" -p:AcceptAndroidSDKLicenses=True
-```
-
-The tests:
+| `src/EchoPanel.Companion` | The tray app on the PC. |
+| `tests/EchoPanel.Core.Tests` | Tests for the core. |
 
 ```powershell
 dotnet test tests/EchoPanel.Core.Tests
 ```
 
-The companion:
+### Working on it with Claude Code
 
-```powershell
-dotnet run --project src/EchoPanel.Companion
-```
+The repository includes a [Claude Code](https://claude.com/claude-code) skill,
+[`.claude/skills/echopanel`](.claude/skills/echopanel/SKILL.md), that gives Claude the project's
+build and deploy steps, a map of the code, and the safety rules for working on a Show. Claude Code
+picks it up when you work in this folder.
 
-## Deploying over Wi-Fi
+## Thanks
 
-On the Show, turn on Developer options → USB debugging, connect USB once and run `adb tcpip 5555`.
-Then:
+EchoPanel stands on other people's work:
 
-```powershell
-./deploy.ps1 -Device <show-address>:5555
-```
-
-`adb tcpip` lasts until the Show reboots.
-
-## Making it the home screen
-
-The app declares itself a HOME activity. After the first install:
-
-```powershell
-adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-```
-
-It then starts on boot and the Home button returns to it. To leave it: swipe down from the top edge
-for the system bars, then the quick settings gear. To go back to the normal launcher: Settings → Apps
-→ Default apps → Home app.
+- **R0rt1z2 (Rortiz2), k4y0z and bengris32** for
+  [amonet-checkers](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-1st-gen-2019-checkers.4762900/),
+  the unlock and TWRP for this Show, building on **xyz`**'s original amonet.
+- **R0rt1z2** for the [LineageOS 18.1 build](https://github.com/amazon-oss/releases/releases/tag/lineage-18.1-checkers-v0.7)
+  for `checkers`.
+- **Pictogrammers** for Material Design Icons, and **Simple Icons** for the brand logos.
 
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The bundled fonts keep their own licences: Material Design Icons under
 Apache 2.0, Simple Icons under CC0 and Open Sans under the SIL Open Font License. See
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+EchoPanel isn't affiliated with or endorsed by Amazon. Echo and Echo Show are Amazon's trademarks.
+Unlocking your Show voids any warranty it has left.
