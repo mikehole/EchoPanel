@@ -115,6 +115,20 @@ public class SpeechTests
         Assert.Equal(Heard.TooLong, Feed(talker, Tone(20000, 3000)));
     }
 
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(15.85)]   // the controller's 24 dB of mic gain
+    public void The_level_reads_from_the_room_so_a_quiet_room_shows_nothing_at_any_gain(double gain)
+    {
+        var end = new SpeechEnd(16000);
+        Feed(end, Tone(200, 60 * gain));
+        Assert.Equal(0, end.Level);                 // still learning the room
+        Feed(end, Tone(1000, 60 * gain));
+        Assert.True(end.Level < 0.05, $"room read {end.Level}");
+        Feed(end, Tone(300, 60 * gain * 17.8));     // speech, 25 dB over the room
+        Assert.True(end.Level > 0.5, $"speech read {end.Level}");
+    }
+
     [Fact]
     public void A_quiet_recording_is_raised_to_the_target_but_by_no_more_than_30_dB()
     {

@@ -159,6 +159,11 @@ public sealed class VoiceAssistant
                 return;
             }
             sheet.Heard(words);
+            if (!await sheet.Confirm("Type this on the PC?") || ct.IsCancellationRequested)
+            {
+                if (running == cts && !showingAssistant) sheet.Close();   // unless something else has the sheet now
+                return;
+            }
             sheet.Show("Typing it on the PC…");
             if (await link.Type(words))
             {

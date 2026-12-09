@@ -12,6 +12,8 @@ sends them to the Show, and carries out anything the Show asks of the PC.
 
 - **The home page** has the clock and date on the left and room for tiles on the right. The Show's
   name sits in the top corner, and the weather under the clock.
+- **Tabs**: the home page can have up to two more grids of tiles beside the same clock. Swipe up
+  and down to move between them, or tap a tab's button by the clock.
 - **More pages** sit to the right of it: swipe left to get to them. Each has a title and its own
   icon, a grid of tiles, and a home button in the corner. Dots along the bottom show where you are.
 - After a while on another page the Show slides back home. How long (or never) is set per Show.
@@ -46,8 +48,10 @@ your finger.
 
 ### Getting around
 
-- **Page buttons** beside the clock on the home page, one per page with its icon. With more than
-  four pages, the last button opens the list of pages. They can be turned off per layout.
+- **Page buttons** beside the clock on the home page, one per page with its icon. A home page with
+  tabs has a button for each tab first, the one in view lit, then the page buttons below a short
+  line. With more than fit, the last button opens the list of pages. Page buttons can be turned off
+  per layout.
 - **A page tile** goes to another page when tapped, showing that page's icon.
 - **The pages tile** shows every page. As a button it opens a list; at any bigger size it draws the
   pages as buttons itself.
@@ -73,8 +77,8 @@ last one for up to three hours, then hides the line rather than show an old read
 ### Without the PC
 
 The Show keeps the last layout it was sent, and Home Assistant tiles talk to Home Assistant
-directly. With the PC off, everything but the PC and Zoom tiles carries on working, the weather included. Those show the
-PC as offline.
+directly. With the PC off, everything but the PC, Zoom and Dictate tiles carries on working, the
+weather and the Assistant included. Those show the PC as offline.
 
 ## What a tile can do
 
@@ -113,6 +117,35 @@ Any shortcut can **ask on the Show first**. What a shortcut opens or runs stays 
 only knows its name and icon, and asks the PC to do it.
 
 ![A shortcut in the companion: open Spotify, switching to it if it's already open](images/companion-actions.png)
+
+### Voice
+
+Two built-in voice tiles use the Show's own microphone, each switched on in the companion's
+Actions → Voice. While a tile listens, the page dims and shows what it's doing.
+
+- **Assistant** makes the Show a voice satellite of [EchoMuse](https://github.com/wilbowes/EchoMuse),
+  as an Echo Dot is, except that it has no wake word. A tap works like the Dot's action button: it
+  starts a conversation, or ends the one going on. Speak, and the Show stops listening when you stop
+  talking. The answer is spoken through the Show's speaker, not shown. When the assistant asks
+  something back, the Show listens again without a tap. Because it goes through the same EchoMuse
+  controller and Home Assistant Assist pipeline as your Dots, it shares their conversation. It needs
+  neither the PC nor the companion once it's set up.
+- **Dictate** types what you say on the PC, into whatever app is in front. The Show turns your speech
+  into words through Home Assistant's preferred Assist pipeline, shows you what it heard, and types it
+  only when you press **Type it**. Cancel, or 30 seconds without an answer, drops it. It needs the
+  Show's Home Assistant link and the PC on.
+
+Setting up the Assistant takes three steps:
+
+1. Switch the Assistant tile on in the companion. The companion adds each paired Show to your
+   EchoMuse controller through Home Assistant, as your Home Assistant user, who must be an EchoMuse
+   admin. No EchoMuse password is asked for.
+2. In the EchoMuse dashboard, approve the Show as you would a new Echo Dot. If your Echos listen on
+   the controller, set the Show's listening to **On this Echo**: it has no wake word, so it listens
+   only when its tile is tapped.
+3. In Home Assistant, add the new ESPHome device (named after the Show, "… Voice Assistant") and set
+   its **Assistant** to **Preferred**, as your Dots are. Skip its "Set up voice assistant" wizard,
+   which asks for a wake word.
 
 ### Zoom
 
@@ -158,12 +191,16 @@ The designer shows the page exactly as the Show will draw it, using the same dra
 - Click a tile on the page to resize it or change what it shows.
 - Add, remove, reorder and rename pages, and give each an icon and a style (home or grid). The
   home page's page buttons are switched on or off under its style.
+- **Add tab** gives the home page another grid beside its clock, up to two. The designer shows one
+  tab at a time; pick which from the buttons by the clock.
 - Keep **several layouts**, and choose per Show which one it draws. One is the default for new Shows.
 
 ### Actions and widgets
 
 Everything tiles are made from, in one tree: Home Assistant widgets and actions, the PC's built-in
-parts, your shortcuts, Zoom's parts and your Zoom meetings. Change a name, icon or colour here and
+parts, your shortcuts, Zoom's parts and your Zoom meetings, and the voice tiles. The Assistant's
+entry says how the Shows stand with EchoMuse, with **Join again** to add them afresh (after a Show
+was removed in EchoMuse, or the controller moved). Change a name, icon or colour here and
 every tile that uses it changes, in every layout. **Test** runs a PC action from the companion, so
 you can try it without walking over to the Show.
 
@@ -196,6 +233,11 @@ including what Windows Firewall is doing about it.
 - The link is **TLS**, and each side pins the other's certificate at pairing, so a different machine
   can't stand in for either one later.
 - **Each Show gets its own Home Assistant token**, so one can be revoked without touching the others.
+- **Each Show gets its own EchoMuse link token**, minted by the controller for that Show and sent to
+  it alone. The Show talks to EchoMuse over TLS only, trusting nothing but the controller's own
+  certificate authority. It listens only for a turn the controller opens (after a tap, for a
+  follow-up question, or when Home Assistant asks it something), and ends the turn itself when you
+  stop talking.
 - Shortcut targets, scripts and meeting links **never leave the PC**. The Show only names what it
   wants done.
 
@@ -205,4 +247,10 @@ including what Windows Firewall is doing about it.
 - **The companion is Windows only.** A Mac version (as a menu bar item) is planned; the code builds
   for Mac Catalyst but the PC and Zoom parts are Windows-only.
 - **One device.** Only the Echo Show 5 1st gen has been tested. See [Which Echo](device.md).
-- **No voice.** The Show's microphones and speaker aren't used.
+- **No wake word.** The Assistant listens only when its tile is tapped, or for a follow-up question.
+- **The Assistant needs EchoMuse as a Home Assistant add-on.** The companion reaches the controller
+  through Home Assistant, so a standalone EchoMuse container can't be joined yet.
+- **EchoMuse treats the Show as a device it can't maintain.** The Show has no root shell for the
+  controller to use, so EchoMuse's firmware updates, maintenance and terminal do nothing for it:
+  expect "Update available" against it, failed maintenance attempts in the controller's log, and a
+  failed update if you deploy to every device.

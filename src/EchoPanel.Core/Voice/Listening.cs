@@ -41,7 +41,12 @@ public sealed class SpeechEnd
 
     public TimeSpan Elapsed => TimeSpan.FromSeconds((double)samples / sampleRate);
 
-    /// <summary>The loudness of the last piece, 0 to 1, for a level meter.</summary>
+    /// <summary>The level meter starts this far over the room, so the room's own wobble shows nothing…</summary>
+    const double LevelFromDb = 3;
+    /// <summary>…and is full this much further up, past where speech sits (about 25 dB over the room).</summary>
+    const double LevelSpanDb = 30;
+
+    /// <summary>The loudness of the last piece over the room, 0 to 1, for a level meter: 0 while it learns the room.</summary>
     public double Level { get; private set; }
 
     /// <summary>Takes the next piece of the recording (16-bit mono samples) and says where things stand.</summary>
@@ -52,15 +57,18 @@ public sealed class SpeechEnd
         foreach (var s in piece) sum += (double)s * s;
         var rms = Math.Sqrt(sum / piece.Length);
         samples += piece.Length;
-        Level = Math.Clamp((20 * Math.Log10(Math.Max(rms, 1) / 32768) + 70) / 50, 0, 1);
 
         if (samples <= Seconds(Learning))
         {
+            Level = 0;
             roomSum += rms * piece.Length;
             roomSamples += piece.Length;
             return Heard.Waiting;
         }
         if (room < 0) room = Math.Max(FloorRms, roomSamples > 0 ? roomSum / roomSamples : FloorRms);
+        // Measured from the room, not from full scale: the mic may have gain applied before it gets here
+        // (the controller's 24 dB for the Assistant), which made a quiet room read three-quarters full.
+        Level = Math.Clamp((20 * Math.Log10(Math.Max(rms, 1) / room) - LevelFromDb) / LevelSpanDb, 0, 1);
 
         var loud = rms >= room * Math.Pow(10, SpeechOverRoomDb / 20);
         if (loud)

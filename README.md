@@ -25,7 +25,12 @@ working with the PC off.
   and shortcuts that open an app (or switch to it if it's already open), run a script or press keys.
 - **Zoom**: mute, camera, raise hand, share and leave, with live state, and tiles that join your own
   meetings.
-- **Pages** of tiles in six sizes, page buttons, and a home page with the clock and the weather.
+- **Voice**: an **Assistant** tile makes the Show a voice satellite of
+  [EchoMuse](https://github.com/wilbowes/EchoMuse), working like an Echo Dot's action button: tap
+  to talk, and the answer comes back spoken through Home Assistant's Assist, follow-up questions
+  included. **Dictate** types what you say on the PC.
+- **Pages** of tiles in six sizes, page buttons, and a home page with the clock, the weather and up
+  to two tabs of tiles beside them.
 - **Weather** fetched by the Show itself from Open-Meteo: free, no account or key, and no Home
   Assistant needed.
 - **A layout designer** on the PC that previews exactly what the Show will draw, with drag and drop,
@@ -44,6 +49,7 @@ More, with pictures, in [Features](docs/features.md).
   first.
 - A **Windows PC** with the .NET 10 SDK, to build both apps and run the companion.
 - **Home Assistant**, for the Home Assistant tiles. The PC and Zoom tiles work without it.
+- **EchoMuse**, installed as a Home Assistant add-on, for the Assistant tile only.
 
 ## Getting started
 
@@ -70,7 +76,7 @@ companion is Windows only. See
 
 | Project | What it is |
 |---|---|
-| `src/EchoPanel.Core` | Layouts, the tile catalog, the Show–PC link and pairing, the Home Assistant client, PC and Zoom state. Plain .NET, no UI. |
+| `src/EchoPanel.Core` | Layouts, the tile catalog, the Show–PC link and pairing, the Home Assistant client, PC and Zoom state, and the EchoMuse device client. Plain .NET, no UI. |
 | `src/EchoPanel.UI` | How the panel looks: tiles, pages, the swiping panel, theme, fonts and icons. A MAUI library both apps draw with, so the companion's preview matches the Show. |
 | `src/EchoPanel.Panel` | The Android app on the Show. |
 | `src/EchoPanel.Companion` | The tray app on the PC. |
@@ -96,6 +102,8 @@ EchoPanel stands on other people's work:
   the unlock and TWRP for this Show, building on **xyz`**'s original amonet.
 - **R0rt1z2** for the [LineageOS 18.1 build](https://github.com/amazon-oss/releases/releases/tag/lineage-18.1-checkers-v0.7)
   for `checkers`.
+- **[EchoMuse](https://github.com/wilbowes/EchoMuse)**, whose controller the Assistant tile joins
+  as a device, and whose device protocol it is written against.
 - **[Open-Meteo](https://open-meteo.com)** for the weather forecasts and place search (data under
   CC BY 4.0).
 - **Pictogrammers** for Material Design Icons, and **Simple Icons** for the brand logos.

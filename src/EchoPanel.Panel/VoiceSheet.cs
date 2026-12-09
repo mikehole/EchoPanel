@@ -5,13 +5,16 @@ namespace EchoPanel.Panel;
 
 /// <summary>
 /// What a voice tile shows while it works, over the dimmed page: its icon and what it's doing (listening,
-/// with a level that moves with the voice; thinking; speaking), and for Dictate what was heard. A tap
-/// anywhere stops it and closes it (for the Assistant, that is the action button: it ends the
-/// conversation); it closes itself when the work is done.
+/// with a level that moves with the voice; thinking; speaking), and for Dictate what was heard, with a
+/// choice of typing it or not. A tap anywhere stops it and closes it (for the Assistant, that is the
+/// action button: it ends the conversation), except while it asks that choice, when only its two buttons
+/// answer; it closes itself when the work is done.
 /// </summary>
 public sealed class VoiceSheet : ContentView
 {
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(350);
+    /// <summary>How long it waits for an answer to <see cref="Confirm"/> before taking it as no.</summary>
+    static readonly TimeSpan ConfirmWait = TimeSpan.FromSeconds(30);
 
     readonly IconView icon = new() { Size = 40, HorizontalOptions = LayoutOptions.Center };
     readonly Label status = new()
@@ -24,8 +27,12 @@ public sealed class VoiceSheet : ContentView
         FontSize = 18, TextColor = Theme.TextSecondary, HorizontalTextAlignment = TextAlignment.Center,
         LineBreakMode = LineBreakMode.WordWrap, FontAttributes = FontAttributes.Italic,
     };
-    readonly IDispatcherTimer closer;
-    DateTime openedAt;
+    readonly HorizontalStackLayout choices;
+    readonly IDispatcherTimer closer, unanswered;
+    TaskCompletionSource<bool>? confirming;
+    Button? primaryChoice;
+    /// <summary>Taps before this are ignored: the tap that opened it, or a button press reaching the card too.</summary>
+    DateTime ignoreTapsUntil;
     Color accent = Theme.Teal;
 
     /// <summary>The person tapped to stop: cancel whatever is going on.</summary>
@@ -37,6 +44,16 @@ public sealed class VoiceSheet : ContentView
         closer = Dispatcher.CreateTimer();
         closer.IsRepeating = false;
         closer.Tick += (_, _) => Close();
+        unanswered = Dispatcher.CreateTimer();
+        unanswered.IsRepeating = false;
+        unanswered.Interval = ConfirmWait;
+        unanswered.Tick += (_, _) => Answer(false);
+
+        choices = new HorizontalStackLayout
+        {
+            Spacing = 16, HorizontalOptions = LayoutOptions.Center, IsVisible = false, Margin = new Thickness(0, 6, 0, 0),
+            Children = { Choice("Cancel", primary: false, false), Choice("Type it", primary: true, true) },
+        };
 
         var card = new Border
         {
@@ -54,7 +71,7 @@ public sealed class VoiceSheet : ContentView
                 {
                     icon, status,
                     new Grid { HeightRequest = 6, WidthRequest = 240, HorizontalOptions = LayoutOptions.Center, Children = { level } },
-                    heard,
+                    heard, choices,
                 },
             },
         };
@@ -62,7 +79,7 @@ public sealed class VoiceSheet : ContentView
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) =>
         {
-            if (DateTime.UtcNow - openedAt < Settle) return;   // the tap that opened it
+            if (DateTime.UtcNow < ignoreTapsUntil || confirming is not null) return;
             Stopped?.Invoke();
             Close();
         };
@@ -78,8 +95,10 @@ public sealed class VoiceSheet : ContentView
     public void Open(string? iconName, Color tileAccent)
     {
         closer.Stop();
-        openedAt = DateTime.UtcNow;
+        Answer(false);
+        ignoreTapsUntil = DateTime.UtcNow + Settle;
         accent = tileAccent;
+        if (primaryChoice is not null) primaryChoice.BackgroundColor = Theme.Tint(accent, 0.3f);
         icon.Icon = iconName;
         icon.Color = Theme.Soft(accent);
         level.Color = accent;
@@ -102,6 +121,47 @@ public sealed class VoiceSheet : ContentView
 
     public void Heard(string text) => heard.Text = $"“{text}”";
 
+    /// <summary>
+    /// Asks whether to go ahead with what was heard: true for "Type it"; false for "Cancel", for no answer
+    /// within <see cref="ConfirmWait"/>, or if the sheet closes or is opened again meanwhile.
+    /// </summary>
+    public Task<bool> Confirm(string doing)
+    {
+        Answer(false);
+        Show(doing);
+        var asked = confirming = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        choices.IsVisible = true;
+        unanswered.Start();
+        return asked.Task;
+    }
+
+    void Answer(bool yes)
+    {
+        unanswered.Stop();
+        choices.IsVisible = false;
+        if (confirming is not { } asked) return;
+        confirming = null;
+        ignoreTapsUntil = DateTime.UtcNow + Settle;
+        asked.TrySetResult(yes);
+    }
+
+    Button Choice(string text, bool primary, bool yes)
+    {
+        var button = new Button
+        {
+            Text = text,
+            FontSize = 18,
+            BackgroundColor = primary ? Theme.Tint(accent, 0.3f) : Theme.Background,
+            TextColor = Theme.Text,
+            CornerRadius = 14,
+            Padding = new Thickness(28, 12),
+            MinimumWidthRequest = 160,
+        };
+        button.Clicked += (_, _) => Answer(yes);
+        if (primary) primaryChoice = button;
+        return button;
+    }
+
     /// <summary>Something went wrong: says what, and closes after long enough to read it.</summary>
     public void Problem(string message)
     {
@@ -122,6 +182,7 @@ public sealed class VoiceSheet : ContentView
     public void Close()
     {
         closer.Stop();
+        Answer(false);
         IsVisible = false;
     }
 }
