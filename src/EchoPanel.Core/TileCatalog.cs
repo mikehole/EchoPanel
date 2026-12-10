@@ -128,6 +128,24 @@ public sealed record ActionDefinition
 }
 
 /// <summary>
+/// Text sent to the OpenClaw agent through Home Assistant when its tile is tapped, after the Show asks.
+/// The agent carries it out and answers through the <c>echopanel_reply</c> script.
+/// </summary>
+public sealed record PromptDefinition
+{
+    public const int MaxTextLength = 2000;
+
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>What the agent is asked, as typed; null until something is.</summary>
+    public string? Text { get; init; }
+
+    public string Icon { get; init; } = "message-processing-outline";
+    public string Accent { get; init; } = Accents.Violet;
+}
+
+/// <summary>
 /// What tiles are made from: Home Assistant widgets and actions, the built-in parts of Zoom and of the
 /// PC that are switched on, Zoom meetings, and shortcuts on the PC. A tile in a layout names one of them (<see cref="TileDefinition.Uses"/>)
 /// and takes its name, icon and colour from it, so changing one changes every tile that uses it, in
@@ -156,9 +174,12 @@ public sealed record TileCatalog
     /// <summary>The voice parts that are switched on, so tiles can show them. Absent in a catalog from before them.</summary>
     public IReadOnlyList<VoicePart> Voice { get; init; } = [];
 
+    /// <summary>Text for the OpenClaw agent, each with a tile that sends it. Absent in a catalog from before them.</summary>
+    public IReadOnlyList<PromptDefinition> Prompts { get; init; } = [];
+
     [JsonIgnore]
     public bool IsEmpty => Widgets.Count == 0 && Actions.Count == 0 && Zoom.Count == 0 && Meetings.Count == 0 && Pc.Count == 0 && Shortcuts.Count == 0
-        && Voice.Count == 0;
+        && Voice.Count == 0 && Prompts.Count == 0;
 
     /// <summary>Anything here works Zoom on the PC, so the companion should watch it.</summary>
     [JsonIgnore]
@@ -168,11 +189,12 @@ public sealed record TileCatalog
     [JsonIgnore]
     public bool UsesPc => Pc.Count > 0 || Shortcuts.Count > 0;
 
-    IEnumerable<string> Ids => Widgets.Select(w => w.Id).Concat(Actions.Select(a => a.Id)).Concat(Meetings.Select(m => m.Id)).Concat(Shortcuts.Select(s => s.Id));
+    IEnumerable<string> Ids => Widgets.Select(w => w.Id).Concat(Actions.Select(a => a.Id)).Concat(Meetings.Select(m => m.Id)).Concat(Shortcuts.Select(s => s.Id)).Concat(Prompts.Select(p => p.Id));
 
     public WidgetDefinition? FindWidget(string? id) => Widgets.FirstOrDefault(w => w.Id == id);
     public ActionDefinition? FindAction(string? id) => Actions.FirstOrDefault(a => a.Id == id);
     public MeetingDefinition? FindMeeting(string? id) => Meetings.FirstOrDefault(m => m.Id == id);
+    public PromptDefinition? FindPrompt(string? id) => Prompts.FirstOrDefault(p => p.Id == id);
 
     /// <summary>The Zoom part with this id, when it is switched on.</summary>
     public ZoomPartInfo? FindZoom(string? id) => ZoomParts.Find(id) is { } part && Zoom.Contains(part.Part) ? part : null;
@@ -192,10 +214,10 @@ public sealed record TileCatalog
     public bool IsOn(VoicePart part) => Voice.Contains(part);
 
     public bool Contains(string? id) => FindWidget(id) is not null || FindAction(id) is not null || FindMeeting(id) is not null || FindZoom(id) is not null
-        || FindShortcut(id) is not null || FindPc(id) is not null || FindVoice(id) is not null;
+        || FindShortcut(id) is not null || FindPc(id) is not null || FindVoice(id) is not null || FindPrompt(id) is not null;
 
     /// <summary>The name of whatever has this id, switched on or not, or null.</summary>
-    public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name ?? FindMeeting(id)?.Name ?? FindShortcut(id)?.Name
+    public string? NameOf(string? id) => FindWidget(id)?.Name ?? FindAction(id)?.Name ?? FindMeeting(id)?.Name ?? FindShortcut(id)?.Name ?? FindPrompt(id)?.Name
         ?? ZoomParts.Find(id)?.Name ?? PcParts.Find(id)?.Name ?? VoiceParts.Find(id)?.Name;
 
     /// <summary>A name like <paramref name="wanted"/> that nothing here has yet, ignoring case: "Lounge", then "Lounge 2".</summary>
@@ -206,6 +228,7 @@ public sealed record TileCatalog
             .Concat(Actions.Where(a => a.Id != except).Select(a => a.Name))
             .Concat(Meetings.Where(m => m.Id != except).Select(m => m.Name))
             .Concat(Shortcuts.Where(x => x.Id != except).Select(x => x.Name))
+            .Concat(Prompts.Where(p => p.Id != except).Select(p => p.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (!taken.Contains(name)) return name;
         for (var n = 2; ; n++)
@@ -244,6 +267,12 @@ public sealed record TileCatalog
     {
         id = LayoutRules.NewId("shortcut", Ids);
         return this with { Shortcuts = [.. Shortcuts, new ShortcutDefinition { Id = id, Name = UniqueName(name) }] };
+    }
+
+    public TileCatalog AddPrompt(string name, out string id)
+    {
+        id = LayoutRules.NewId("prompt", Ids);
+        return this with { Prompts = [.. Prompts, new PromptDefinition { Id = id, Name = UniqueName(name) }] };
     }
 
     /// <summary>Switches one of the PC's parts on, so tiles can show it, or off. Tiles already showing it are the caller's to take off.</summary>
@@ -311,7 +340,19 @@ public sealed record TileCatalog
         return this with { Shortcuts = Shortcuts.Select(x => x.Id == shortcut.Id ? shortcut with { Name = name } : x).ToList() };
     }
 
-    /// <summary>Removes a widget, action, meeting or shortcut. A widget whose tap ran a deleted action goes back to doing nothing.</summary>
+    /// <summary>
+    /// A prompt's name is kept unique and never blank: a blank one keeps the old name. Its text is trimmed
+    /// and cut to <see cref="PromptDefinition.MaxTextLength"/>; blank is none.
+    /// </summary>
+    public TileCatalog Replace(PromptDefinition prompt)
+    {
+        var old = FindPrompt(prompt.Id) ?? throw new ArgumentException($"No prompt '{prompt.Id}'.", nameof(prompt));
+        var name = string.IsNullOrWhiteSpace(prompt.Name) ? old.Name : UniqueName(prompt.Name, except: prompt.Id);
+        var text = prompt.Text?.Trim() is { Length: > 0 } t ? t[..Math.Min(t.Length, PromptDefinition.MaxTextLength)] : null;
+        return this with { Prompts = Prompts.Select(p => p.Id == prompt.Id ? prompt with { Name = name, Text = text } : p).ToList() };
+    }
+
+    /// <summary>Removes a widget, action, meeting, shortcut or prompt. A widget whose tap ran a deleted action goes back to doing nothing.</summary>
     public TileCatalog Delete(string id) => this with
     {
         Widgets = Widgets.Where(w => w.Id != id)
@@ -320,6 +361,7 @@ public sealed record TileCatalog
         Actions = Actions.Where(a => a.Id != id).ToList(),
         Meetings = Meetings.Where(m => m.Id != id).ToList(),
         Shortcuts = Shortcuts.Where(x => x.Id != id).ToList(),
+        Prompts = Prompts.Where(p => p.Id != id).ToList(),
     };
 
     /// <summary>
@@ -328,7 +370,7 @@ public sealed record TileCatalog
     /// </summary>
     public TileDefinition? Resolve(TileDefinition tile, Func<string, string?>? stateText = null)
     {
-        tile = tile with { Voice = null };   // only a voice part's tile listens
+        tile = tile with { Voice = null, Prompt = null };   // only a voice part's tile listens, and only a prompt's sends
         if (FindWidget(tile.Uses) is { } widget)
         {
             var entityId = widget.EntityId;
@@ -403,6 +445,15 @@ public sealed record TileCatalog
             {
                 Label = voice.Name, Icon = voice.Icon, Accent = voice.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
                 EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = false, Confirm = false, Voice = voice.Part,
+            };
+        }
+        if (FindPrompt(tile.Uses) is { } prompt)
+        {
+            return tile with
+            {
+                Label = prompt.Name, Icon = prompt.Icon, Accent = prompt.Accent, Kind = TileKind.Action, OnText = null,
+                OffText = prompt.Text is null ? "No prompt yet" : null,
+                EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = false, Confirm = true, Prompt = prompt.Text,
             };
         }
         if (FindMeeting(tile.Uses) is { } meeting)

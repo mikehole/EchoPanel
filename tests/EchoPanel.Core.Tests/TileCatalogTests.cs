@@ -167,4 +167,53 @@ public sealed class TileCatalogTests : IDisposable
         File.WriteAllText(path, """{"version":1,"widgets":[]}""");
         Assert.Equal(1, new TileCatalogStore(path).Load()!.Version);
     }
+    [Fact]
+    public void A_prompt_is_drawn_as_an_action_that_asks_first_and_carries_its_text()
+    {
+        var catalog = new TileCatalog().AddPrompt("Joke", out var id);
+        catalog = catalog.Replace(catalog.FindPrompt(id)! with { Text = "  Tell me a joke  " });
+        var drawn = catalog.Resolve(Using("t1", id))!;
+        Assert.Equal((TileKind.Action, true, "Tell me a joke", (string?)null), (drawn.Kind, drawn.Confirm, drawn.Prompt, drawn.TapService));
+    }
+
+    [Fact]
+    public void A_prompt_with_no_text_says_so_and_sends_nothing()
+    {
+        var catalog = new TileCatalog().AddPrompt("Empty", out var id);
+        var drawn = catalog.Resolve(Using("t1", id))!;
+        Assert.Null(drawn.Prompt);
+        Assert.Equal("No prompt yet", drawn.OffText);
+    }
+
+    [Fact]
+    public void Only_a_prompt_tile_carries_a_prompt()
+    {
+        var catalog = new TileCatalog().AddAction("Lamp", out var id);
+        Assert.Null(catalog.Resolve(Using("t1", id) with { Prompt = "stale" })!.Prompt);
+    }
+
+    [Fact]
+    public void A_prompt_is_capped_and_its_name_kept_unique()
+    {
+        var catalog = new TileCatalog().AddAction("Joke", out _).AddPrompt("joke", out var id);
+        catalog = catalog.Replace(catalog.FindPrompt(id)! with { Text = new string('x', 2500) });
+        Assert.Equal("joke 2", catalog.NameOf(id));
+        Assert.Equal(PromptDefinition.MaxTextLength, catalog.FindPrompt(id)!.Text!.Length);
+        Assert.False(catalog.IsEmpty);
+        Assert.Null(catalog.Delete(id).FindPrompt(id));
+    }
+
+    [Fact]
+    public void Prompts_are_saved_and_a_catalog_from_before_them_reads_with_none()
+    {
+        var catalog = new TileCatalog().AddPrompt("Joke", out var id);
+        catalog = catalog.Replace(catalog.FindPrompt(id)! with { Text = "Tell me a joke\nabout \"cats\"" });
+        var store = new TileCatalogStore(Path.Combine(dir, "tiles.json"));
+        store.Save(catalog);
+        Assert.Equal(catalog.Prompts, store.Load()!.Prompts);
+
+        var older = Path.Combine(dir, "older.json");
+        File.WriteAllText(older, """{"version":2,"widgets":[]}""");
+        Assert.Empty(new TileCatalogStore(older).Load()!.Prompts);
+    }
 }

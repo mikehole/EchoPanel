@@ -142,6 +142,13 @@ public sealed record TileDefinition
     /// An older panel, which doesn't read it, draws the tile and does nothing when it is tapped.
     /// </summary>
     public Voice.VoicePart? Voice { get; init; }
+
+    /// <summary>
+    /// A tap asks first, then sends this to the OpenClaw agent through Home Assistant, and the agent's
+    /// answer comes back to the Show (<see cref="PromptDefinition"/>). An older panel, which doesn't
+    /// read it, draws the tile and does nothing when it is tapped.
+    /// </summary>
+    public string? Prompt { get; init; }
 }
 
 /// <summary>The accent names a tile may use. The panel's theme decides the colour of each.</summary>
