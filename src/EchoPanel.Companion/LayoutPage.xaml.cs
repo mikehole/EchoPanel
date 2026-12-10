@@ -612,6 +612,7 @@ public partial class LayoutPage : ContentPage
     List<(string Id, string Text)> Choices() =>
         host.Catalog.Widgets.Select(w => (w.Id, $"{w.Name} · widget"))
             .Concat(host.Catalog.Actions.Select(a => (a.Id, $"{a.Name} · action")))
+            .Concat(host.Catalog.Prompts.Select(x => (x.Id, $"{x.Name} · prompt")))
             .Concat(host.Catalog.Zoom.Select(p => ZoomParts.Of(p)).Select(p => (p.Id, $"{p.Name} · Zoom")))
             .Concat(host.Catalog.Meetings.Select(m => (m.Id, $"{m.Name} · Zoom meeting")))
             .Concat(host.Catalog.Pc.Select(p => PcParts.Of(p)).Select(p => (p.Id, $"{p.Name} · PC")))
@@ -742,7 +743,8 @@ public partial class LayoutPage : ContentPage
             foreach (var item in list) Palette.Children.Add(PaletteRow(item.Id, item.Name, item.Icon, item.Accent));
         }
         Group("Home Assistant", catalog.Widgets.Select(w => (w.Id, w.Name, w.Icon, w.Accent))
-            .Concat(catalog.Actions.Select(a => (a.Id, a.Name, a.Icon, a.Accent))));
+            .Concat(catalog.Actions.Select(a => (a.Id, a.Name, a.Icon, a.Accent)))
+            .Concat(catalog.Prompts.Select(x => (x.Id, x.Name, x.Icon, x.Accent))));
         Group("Zoom", catalog.Zoom.Select(ZoomParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
             .Concat(catalog.Meetings.Select(m => (m.Id, m.Name, MeetingDefinition.Icon, MeetingDefinition.Accent))));
         Group("PC", catalog.Pc.Select(PcParts.Of).Select(p => (p.Id, p.Name, p.Icon, p.Accent))
