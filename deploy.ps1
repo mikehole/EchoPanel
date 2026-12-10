@@ -19,5 +19,9 @@ if (-not $env:JAVA_HOME) {
 }
 
 adb connect $Device | Out-Host
+# Always an .apk, never the Release default .aab: deploying an app bundle uninstalls the app first
+# (.NET for Android's _DeployAppBundle), which deletes its pairing, Home Assistant access and settings,
+# so the Show has to be paired again. An .apk is installed over the old one and keeps them.
 dotnet build "$PSScriptRoot\src\EchoPanel.Panel\EchoPanel.Panel.csproj" -t:Run -f net10.0-android -c $Configuration `
+    -p:AndroidPackageFormat=apk `
     "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" "-p:JavaSdkDirectory=$env:JAVA_HOME" "-p:AdbTarget=-s $Device"

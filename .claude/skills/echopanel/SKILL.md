@@ -62,7 +62,11 @@ dotnet run --project src/EchoPanel.Companion             # the debug companion, 
   locks its own output folder and the build fails with a file-in-use error. The installed one runs
   from `%LOCALAPPDATA%\Programs\EchoPanel Companion` and doesn't get in the way.
 - `deploy.ps1` finds JDK 17 under `C:\Program Files\Microsoft` when `JAVA_HOME` isn't set, connects
-  adb and runs `-t:Run` on the panel.
+  adb and runs `-t:Run` on the panel. The live Show gets `-Configuration Release`.
+- **Always deploy an `.apk` (`-p:AndroidPackageFormat=apk`, which `deploy.ps1` passes), never the
+  Release default `.aab`.** Deploying an app bundle uninstalls the app first, which deletes the Show's
+  pairing, Home Assistant access and settings, so it has to be paired again. Check after a deploy:
+  `dumpsys package com.mikehole.echopanel` should show the same `firstInstallTime` as before.
 - `./emulator.ps1` runs the debug panel on an x86_64 Android 11 emulator (`EchoShow5`, 960 × 480,
   density 196), building it with `-p:ForEmulator=true` (android-x64). It needs no permission to
   deploy, so prefer it for checking UI work. mDNS doesn't cross the emulator's NAT, so that build
