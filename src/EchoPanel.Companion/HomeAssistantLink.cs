@@ -200,6 +200,21 @@ public sealed class HomeAssistantLink
         return await work(socket, address);
     }
 
+    /// <summary>
+    /// Creates the script with this id in Home Assistant when it has none; true if it made it. Leaves one
+    /// that exists alone, edited or not. False, doing nothing, while not signed in.
+    /// </summary>
+    /// <exception cref="HaException">Home Assistant refused, or isn't answering.</exception>
+    public async Task<bool> EnsureScript(string scriptId, System.Text.Json.Nodes.JsonObject config)
+    {
+        if (Status != State.Connected || Address is not { } address) return false;
+        var api = new HaApi(http, address);
+        var token = await Access(api);
+        if (await api.HasScript(token, scriptId)) return false;
+        await api.SaveScript(token, scriptId, config);
+        return true;
+    }
+
     /// <summary>Where Home Assistant's name points here, if that is a private LAN address a Show can dial.</summary>
     static async Task<string?> FindLanAddress(Uri address)
     {

@@ -1,7 +1,9 @@
 using System.Net.Sockets;
 using EchoPanel.Core;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.HomeAssistant;
 using EchoPanel.Core.Pc;
+using EchoPanel.Core.Prompts;
 using EchoPanel.Core.Voice;
 using EchoPanel.Core.Zoom;
 
@@ -113,6 +115,7 @@ public sealed class CompanionHost
         Server?.Publish(Resolved);
         PublishPc();
         _ = SyncEchoMuse();
+        _ = EnsurePromptScript();
         try
         {
             catalogStore.Save(Catalog);
@@ -216,6 +219,7 @@ public sealed class CompanionHost
             {
                 _ = SyncShowAccess();
                 _ = SyncEchoMuse();
+                _ = EnsurePromptScript();
             }
             else if (HomeAssistant.Status == HomeAssistantLink.State.NotSet) SendShowAccess();
         };
@@ -292,6 +296,31 @@ public sealed class CompanionHost
         var on = Catalog.IsOn(VoicePart.Assistant);
         foreach (var panel in Server.Panels)
             Server.SetEchoMuse(panel.Id, on && !panel.NeedsPairing ? EchoMuse.AccessFor(panel.Id) : null);
+    }
+
+    /// <summary>Why the reply script for prompt tiles couldn't be made in Home Assistant, or null.</summary>
+    public string? PromptScriptProblem { get; private set; }
+
+    bool promptScriptMade;
+
+    /// <summary>
+    /// Once there is a prompt, makes sure Home Assistant has the script the agent answers through
+    /// (<see cref="PromptReply.ScriptConfig"/>). Asked again on each save and sign-in until it is there.
+    /// </summary>
+    async Task EnsurePromptScript()
+    {
+        if (promptScriptMade || Catalog.Prompts.Count == 0) return;
+        try
+        {
+            if (await HomeAssistant.EnsureScript(PromptReply.ScriptId, PromptReply.ScriptConfig()))
+                System.Diagnostics.Debug.WriteLine($"Made {PromptReply.Service} in Home Assistant.");
+            promptScriptMade = HomeAssistant.Status == HomeAssistantLink.State.Connected;
+            PromptScriptProblem = null;
+        }
+        catch (HaException e)
+        {
+            PromptScriptProblem = $"Couldn't add {PromptReply.Service} to Home Assistant: {e.Message}";
+        }
     }
 
     /// <summary>Types what a Show heard, while Dictate is switched on. Called on a connection's thread.</summary>

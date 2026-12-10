@@ -327,6 +327,32 @@ public sealed class HaApiTests
         var e = await Assert.ThrowsAsync<HaException>(() => path == "/auth/token" ? api.Refresh("R", Client) : api.GetConfig("A"));
         Assert.Equal(signInAgain, e.SignInAgain);
     }
+    [Fact]
+    public async Task A_missing_script_is_found_missing_and_saved_with_its_config()
+    {
+        var fake = new Fake(r => Json("{}", r.Method == HttpMethod.Get ? HttpStatusCode.NotFound : HttpStatusCode.OK));
+        var api = new HaApi(new HttpClient(fake), Ha);
+        Assert.False(await api.HasScript("token", "echopanel_reply"));
+        await api.SaveScript("token", "echopanel_reply", EchoPanel.Core.Prompts.PromptReply.ScriptConfig());
+        var (request, body) = fake.Seen[1];
+        Assert.Equal((HttpMethod.Post, "/api/config/script/config/echopanel_reply"), (request.Method, request.RequestUri!.AbsolutePath));
+        Assert.Equal("Bearer token", request.Headers.Authorization!.ToString());
+        Assert.Contains("\"event\":\"echopanel_reply\"", body);
+    }
+
+    [Fact]
+    public async Task A_script_that_exists_is_found()
+    {
+        var api = new HaApi(new HttpClient(new Fake(_ => Json("{}"))), Ha);
+        Assert.True(await api.HasScript("token", "echopanel_reply"));
+    }
+
+    [Fact]
+    public async Task A_refusal_asking_about_a_script_is_an_error_not_a_missing_script()
+    {
+        var api = new HaApi(new HttpClient(new Fake(_ => Json("{}", HttpStatusCode.InternalServerError))), Ha);
+        await Assert.ThrowsAsync<HaException>(() => api.HasScript("token", "echopanel_reply"));
+    }
 }
 
 public sealed class HaProbeTests

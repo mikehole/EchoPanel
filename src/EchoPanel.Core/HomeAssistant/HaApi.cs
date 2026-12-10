@@ -149,6 +149,24 @@ public sealed class HaApi(HttpClient http, Uri address)
         return await Read<HaConfig>(response, ct);
     }
 
+    /// <summary>Whether Home Assistant has a script with this id (its script config API, which needs an admin).</summary>
+    public async Task<bool> HasScript(string accessToken, string scriptId, CancellationToken ct = default)
+    {
+        using var response = await Send(() => new HttpRequestMessage(HttpMethod.Get, ScriptUri(scriptId)), accessToken, ct, alsoAccept: HttpStatusCode.NotFound);
+        return response.StatusCode != HttpStatusCode.NotFound;
+    }
+
+    /// <summary>Creates or replaces the script with this id; Home Assistant reloads its scripts itself.</summary>
+    public async Task SaveScript(string accessToken, string scriptId, System.Text.Json.Nodes.JsonObject config, CancellationToken ct = default)
+    {
+        using var response = await Send(() => new HttpRequestMessage(HttpMethod.Post, ScriptUri(scriptId))
+        {
+            Content = new StringContent(config.ToJsonString(), System.Text.Encoding.UTF8, "application/json"),
+        }, accessToken, ct);
+    }
+
+    Uri ScriptUri(string scriptId) => new(Address, $"api/config/script/config/{Uri.EscapeDataString(scriptId)}");
+
     /// <summary>How many entities Home Assistant has, from /api/states.</summary>
     public async Task<int> CountEntities(string accessToken, CancellationToken ct = default)
     {
@@ -205,7 +223,7 @@ public sealed class HaApi(HttpClient http, Uri address)
         return await Read<HaTokens>(response, ct);
     }
 
-    async Task<HttpResponseMessage> Send(Func<HttpRequestMessage> build, string? accessToken, CancellationToken ct)
+    async Task<HttpResponseMessage> Send(Func<HttpRequestMessage> build, string? accessToken, CancellationToken ct, HttpStatusCode? alsoAccept = null)
     {
         using var request = build();
         if (accessToken is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -229,7 +247,7 @@ public sealed class HaApi(HttpClient http, Uri address)
             throw new HaException($"Home Assistant at {Address} didn't answer in time.", inner: e);
         }
 
-        if (response.IsSuccessStatusCode) return response;
+        if (response.IsSuccessStatusCode || response.StatusCode == alsoAccept) return response;
         var status = response.StatusCode;
         response.Dispose();
         throw status switch
