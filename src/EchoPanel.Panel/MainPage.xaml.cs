@@ -113,7 +113,7 @@ public partial class MainPage : ContentPage
     {
         jobs.Sending(tileId, DateTime.UtcNow);
         ShowJob(tileId);
-        jobs.Sent(tileId, await homeAssistant.Ask(prompt, tileId));
+        jobs.Sent(tileId, await homeAssistant.Ask(prompt, tileId, settings.Name));
         ShowJob(tileId);
     }
 

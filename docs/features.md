@@ -133,7 +133,9 @@ may take minutes.
 The agent answers by calling the Home Assistant script `script.echopanel_reply`, naming the Show
 and the tile. The companion adds that script to Home Assistant the first time you make a prompt; if
 your agent can only use what is exposed to Assist, expose the script to it. The answer opens on a
-card over the page and stays there until you tap **Dismiss**. Answers that come while one is showing
+card over the page and stays there until you tap **Dismiss**. The agent is also asked to announce
+the answer on the Show's voice assistant (`assist_satellite.announce`), finding it by the Show's
+name, so it is spoken too once the [Assistant](#voice) is set up. Answers that come while one is showing
 wait their turn.
 
 If nothing has come after five minutes the tile reads **No answer yet**; an answer that comes later

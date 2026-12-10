@@ -10,9 +10,18 @@ public sealed class PromptTests
     [Fact]
     public void The_message_is_the_prompt_verbatim_then_how_to_reply()
     {
-        var text = PromptReply.Message("Say \"hi\"\nthen {{ stop }}", "p1", "t9");
+        var text = PromptReply.Message("Say \"hi\"\nthen {{ stop }}", "p1", "t9", "Kitchen Show");
         Assert.StartsWith("Say \"hi\"\nthen {{ stop }}\n\n", text);
         Assert.Contains("script.echopanel_reply with panel \"p1\", tile \"t9\"", text);
+    }
+
+    [Fact]
+    public void The_message_asks_for_the_result_as_an_announcement_on_the_Show_too()
+    {
+        var text = PromptReply.Message("Tell me a joke", "p1", "t9", "Kitchen Show");
+        Assert.Contains("assist_satellite.announce", text);
+        Assert.Contains("\"Kitchen Show\"", text);
+        Assert.True(text.IndexOf("assist_satellite.announce") > text.IndexOf("script.echopanel_reply"));
     }
 
     [Fact]

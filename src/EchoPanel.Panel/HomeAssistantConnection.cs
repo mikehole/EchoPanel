@@ -91,7 +91,7 @@ public sealed class HomeAssistantConnection(string panelId)
     /// or Home Assistant refused. A call that runs past the socket's wait counts as sent: Home Assistant
     /// holds it while the agent starts, and it was taken.
     /// </summary>
-    public async Task<bool> Ask(string prompt, string tileId)
+    public async Task<bool> Ask(string prompt, string tileId, string panelName)
     {
         Log($"ask the agent for tile {tileId}");
         if (socket is not { } s) return false;
@@ -104,7 +104,7 @@ public sealed class HomeAssistantConnection(string panelId)
             }
             await s.CallService("conversation.process", null, new System.Text.Json.Nodes.JsonObject
             {
-                ["agent_id"] = agent, ["text"] = PromptReply.Message(prompt, panelId, tileId),
+                ["agent_id"] = agent, ["text"] = PromptReply.Message(prompt, panelId, tileId, panelName),
             });
             return true;
         }

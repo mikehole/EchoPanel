@@ -15,11 +15,16 @@ public static class PromptReply
     public const string Service = "script." + ScriptId;
     public const string EventType = "echopanel_reply";
 
-    /// <summary>The prompt as typed, then how to answer, for this Show's tile.</summary>
-    public static string Message(string prompt, string panelId, string tileId) =>
+    /// <summary>
+    /// The prompt as typed, then how to answer, for this Show's tile: the reply script, which puts the
+    /// answer on the screen, then an announcement of the same text on the Show's voice assistant, which
+    /// says it out loud. The Show is named by <paramref name="panelName"/>, as its owner named it.
+    /// </summary>
+    public static string Message(string prompt, string panelId, string tileId, string panelName) =>
         $"{prompt}\n\nWhen you have finished, send your result to the panel by calling the Home Assistant script {Service} "
         + $"with panel \"{panelId}\", tile \"{tileId}\" and message set to your result, written to be read on a small screen. "
-        + "Do not reply any other way.";
+        + $"Then send the same text to the Echo Show called \"{panelName}\" as an announcement, by calling assist_satellite.announce "
+        + "on its voice assistant in Home Assistant. Do not reply any other way.";
 
     /// <summary>The script, as Home Assistant's script config API takes it: one step that fires the reply event.</summary>
     public static JsonObject ScriptConfig() => new()
