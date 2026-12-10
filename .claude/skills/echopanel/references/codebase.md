@@ -19,6 +19,7 @@
 | `Pc/PcState.cs` | What the PC reports to Shows (now playing, volume, CPU, memory, activity, app in front). |
 | `Weather/` | `OpenMeteo` (forecast and place search, the only `IWeatherSource`), `WeatherPlace` (rounded to 2 decimals), `WeatherReport`, `WeatherCodes` (WMO code → text and MDI icon), `WeatherLine` ("7° · Light rain from 15:00" from a report and the time now). |
 | `Zoom/` | `ZoomReader` turns Zoom's MSAA names into `ZoomState`; `ZoomLink` builds join links. |
+| `Prompts/` | Prompt tiles: `PromptReply` (the text sent to the OpenClaw agent, the `echopanel_reply` script's config, reading its event), `PromptAgent` (finds the agent's entity), `PromptJobs` (Sending, Working, Done, No answer yet after five minutes). |
 | `HomeAssistant/` | `HaDiscovery` + `Mdns` (zeroconf), `HaProbe`, `HaApi` (REST), `HaSocket` (WebSocket API, state subscriptions), `HaAddress`. |
 | `Link/` | Show ↔ PC link. `PanelLink` constants (service `_echopanel._tcp`, port 8790, `DebugPort` 8791, `/pair`, `/events`, `/run`). `CompanionServer` (TLS listener, SSE events: layout, settings, homeassistant, pc), `CompanionClient` (the Show's side), `Pairing` + `PairingCode` (code both sides show), `LinkCertificate` (pinned at pairing), `Sse`. |
 
@@ -42,7 +43,8 @@
 | `Platforms/Android/CompanionFinder.cs` | Finds companions by mDNS. |
 | `HomeAssistantConnection.cs` | The Show's own HA WebSocket connection. |
 | `WeatherFeed.cs` | Fetches the forecast for the place in the settings every 20 minutes, caches it in `Preferences`, redraws the line every minute. |
-| `BrightnessSheet.cs`, `ConfirmSheet.cs`, `PagesSheet.cs` | Hold-for-brightness, yes/no before risky taps, the list of pages. |
+| `BrightnessSheet.cs`, `ConfirmSheet.cs`, `PagesSheet.cs` | Hold-for-brightness, yes/no before risky taps (and Send for a prompt), the list of pages. |
+| `AnswerSheet.cs` | The OpenClaw agent's answer to a prompt tile, until dismissed; later answers queue. |
 | `Platforms/Android/MainActivity.cs` | Declares the HOME activity; full screen. |
 
 ## src/EchoPanel.Companion (Windows tray app)

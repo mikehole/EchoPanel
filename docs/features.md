@@ -89,6 +89,10 @@ weather and the Assistant included. Those show the PC as offline.
 - **Actions** call one Home Assistant service on one entity, such as `scene.turn_on` on
   `scene.movie_night`.
 
+- **Prompts** send a request you typed in the companion, such as "Tell me a joke", to an
+  [OpenClaw](https://github.com/ddrayne/openclaw-homeassistant) agent through Home Assistant. See
+  [Prompts](#prompts) below.
+
 Each Show has its own Home Assistant token, issued by the companion when you connect Home
 Assistant, and keeps a live connection to Home Assistant's WebSocket API, so tiles change as soon as
 the light does.
@@ -117,6 +121,24 @@ Any shortcut can **ask on the Show first**. What a shortcut opens or runs stays 
 only knows its name and icon, and asks the PC to do it.
 
 ![A shortcut in the companion: open Spotify, switching to it if it's already open](images/companion-actions.png)
+
+### Prompts
+
+A prompt tile carries a request for an OpenClaw agent you have set up in Home Assistant. Tap it and
+the Show asks first, showing the start of the request, with **Send** and **Cancel**. Send passes it
+to the agent through Home Assistant's `conversation.process`, with a note telling the agent how to
+answer, and the Show doesn't wait: the tile reads **Working…** while the agent gets on with it, which
+may take minutes.
+
+The agent answers by calling the Home Assistant script `script.echopanel_reply`, naming the Show
+and the tile. The companion adds that script to Home Assistant the first time you make a prompt; if
+your agent can only use what is exposed to Assist, expose the script to it. The answer opens on a
+card over the page and stays there until you tap **Dismiss**. Answers that come while one is showing
+wait their turn.
+
+If nothing has come after five minutes the tile reads **No answer yet**; an answer that comes later
+still opens. The Show has to be on and connected to Home Assistant when the answer is sent: one sent
+while it is off is lost. If Home Assistant can't be reached, the tile reads **Couldn't send**.
 
 ### Voice
 
@@ -202,7 +224,8 @@ Everything tiles are made from, in one tree: Home Assistant widgets and actions,
 parts, your shortcuts, Zoom's parts and your Zoom meetings, and the voice tiles. The Assistant's
 entry says how the Shows stand with EchoMuse, with **Join again** to add them afresh (after a Show
 was removed in EchoMuse, or the controller moved). Change a name, icon or colour here and
-every tile that uses it changes, in every layout. **Test** runs a PC action from the companion, so
+every tile that uses it changes, in every layout. **+ Prompt**, under Home Assistant, makes a
+prompt tile: give it a name and type what to ask. **Test** runs a PC action from the companion, so
 you can try it without walking over to the Show.
 
 ### Panels
