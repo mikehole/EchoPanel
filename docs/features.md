@@ -125,7 +125,7 @@ only knows its name and icon, and asks the PC to do it.
 ### Prompts
 
 A prompt tile carries a request for an OpenClaw agent you have set up in Home Assistant. Tap it and
-the Show asks first, showing the start of the request, with **Send** and **Cancel**. Send passes it
+the Show asks first, showing the start of the request, with **Send** and **No**. Send passes it
 to the agent through Home Assistant's `conversation.process`, with a note telling the agent how to
 answer, and the Show doesn't wait: the tile reads **Working…** while the agent gets on with it, which
 may take minutes.
@@ -140,7 +140,9 @@ wait their turn.
 
 If nothing has come after five minutes the tile reads **No answer yet**; an answer that comes later
 still opens. The Show has to be on and connected to Home Assistant when the answer is sent: one sent
-while it is off is lost. If Home Assistant can't be reached, the tile reads **Couldn't send**.
+while it is off is lost. If Home Assistant can't be reached, the tile reads **Couldn't send**. Prompts need the companion
+signed in to Home Assistant as an administrator: Home Assistant lets only administrators add the
+script and hear its answers. Signed in as anyone else, everything else on the Show still works.
 
 ### Voice
 

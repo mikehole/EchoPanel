@@ -26,6 +26,21 @@ public static class PromptReply
         + $"Then send the same text to the Echo Show called \"{panelName}\" as an announcement, by calling assist_satellite.announce "
         + "on its voice assistant in Home Assistant. Do not reply any other way.";
 
+    /// <summary>
+    /// Subscribes to <see cref="EventType"/>; false if Home Assistant refused. It lets only administrators
+    /// subscribe to event types outside its allowlist, so a Show signed in as anyone else can't hear the
+    /// agent's answers: its prompts can't work, but nothing else on it should stop working.
+    /// </summary>
+    public static async Task<bool> Subscribe(HomeAssistant.HaSocket socket, CancellationToken ct = default)
+    {
+        try
+        {
+            await socket.Subscribe(EventType, ct);
+            return true;
+        }
+        catch (HomeAssistant.HaException e) when (!e.SignInAgain && e.Message != HomeAssistant.HaSocket.NoAnswer) { return false; }
+    }
+
     /// <summary>The script, as Home Assistant's script config API takes it: one step that fires the reply event.</summary>
     public static JsonObject ScriptConfig() => new()
     {
@@ -68,8 +83,20 @@ public static class PromptReply
         if (!eventMessage.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return null;
         if (!string.Equals(Text(data, "panel"), panelId, StringComparison.Ordinal)) return null;
         if (Text(data, "tile") is not { Length: > 0 } tile) return null;
-        return Text(data, "message") is { Length: > 0 } message && !string.IsNullOrWhiteSpace(message) ? new PromptAnswer(tile, message) : null;
+        return Shown(data) is { Length: > 0 } message && !string.IsNullOrWhiteSpace(message) ? new PromptAnswer(tile, message) : null;
     }
+
+    /// <summary>
+    /// The answer as text. Home Assistant reads a rendered template back as a Python literal, so an answer
+    /// shaped like a list or a dict arrives as JSON: a list shows one item a line, an object as it came.
+    /// </summary>
+    static string? Shown(JsonElement data) =>
+        !data.TryGetProperty("message", out var v) ? null : v.ValueKind switch
+        {
+            JsonValueKind.Array => string.Join('\n', v.EnumerateArray().Select(i => i.ValueKind == JsonValueKind.String ? i.GetString() : i.GetRawText())),
+            JsonValueKind.Object => v.GetRawText(),
+            _ => Text(data, "message"),
+        };
 
     static string? Text(JsonElement o, string name) =>
         !o.TryGetProperty(name, out var v) ? null : v.ValueKind switch

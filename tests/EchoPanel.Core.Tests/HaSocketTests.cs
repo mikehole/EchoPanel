@@ -94,6 +94,26 @@ public sealed class HaSocketTests : IAsyncDisposable
         await Task.CompletedTask;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Prompt_replies_refused_to_a_non_admin_leave_the_connection_working(bool admin)
+    {
+        // Home Assistant lets only admins subscribe to event types outside its allowlist, and echopanel_reply is one.
+        answer = c => (c["type"]!.GetValue<string>(), c["event_type"]?.GetValue<string>()) switch
+        {
+            ("subscribe_events", "echopanel_reply") when !admin =>
+                [$$$"""{"id":{{{Id(c)}}},"type":"result","success":false,"error":{"code":"unauthorized","message":"Unauthorized"}}"""],
+            ("subscribe_events", _) => [Ok(c, "null")],
+            ("get_states", _) => [Ok(c, """[{"entity_id":"light.lamp","state":"on","attributes":{}}]""")],
+            _ => [],
+        };
+        await using var ha = await HaSocket.Connect(address, "good");
+
+        Assert.Equal(admin, await EchoPanel.Core.Prompts.PromptReply.Subscribe(ha));
+        Assert.Equal(["light.lamp"], (await ha.GetStates()).Select(s => s.EntityId));
+    }
+
     [Fact]
     public async Task A_refused_token_says_to_sign_in_again()
     {

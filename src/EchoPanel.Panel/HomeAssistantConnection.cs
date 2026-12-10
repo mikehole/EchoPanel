@@ -83,6 +83,7 @@ public sealed class HomeAssistantConnection(string panelId)
     }
 
     HaSocket? agentOn;
+    bool promptsWork;
     string? agent;
 
     /// <summary>
@@ -95,6 +96,11 @@ public sealed class HomeAssistantConnection(string panelId)
     {
         Log($"ask the agent for tile {tileId}");
         if (socket is not { } s) return false;
+        if (!promptsWork)
+        {
+            Log("not asking: this Show can't hear the answer (its Home Assistant user isn't an administrator)");
+            return false;
+        }
         try
         {
             if (agentOn != s || agent is null)
@@ -178,7 +184,8 @@ public sealed class HomeAssistantConnection(string panelId)
                 // Subscribe first, then read everything, so no change falls between the two.
                 connected.Event += (_, e) => OnEvent(e);
                 await connected.Subscribe("state_changed", ct);
-                await connected.Subscribe(PromptReply.EventType, ct);
+                var hearsAnswers = await PromptReply.Subscribe(connected, ct);
+                if (!hearsAnswers) Log("Home Assistant won't let this Show hear the agent's answers: its user isn't an administrator");
                 var all = await connected.GetStates(ct);
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -186,6 +193,7 @@ public sealed class HomeAssistantConnection(string panelId)
                     states.Clear();
                     foreach (var entity in all) states[entity.EntityId] = entity;
                     socket = connected;
+                    promptsWork = hearsAnswers;
                     Reloaded?.Invoke();
                 });
                 failures = 0;

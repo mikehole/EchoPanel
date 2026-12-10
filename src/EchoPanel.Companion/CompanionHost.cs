@@ -319,7 +319,10 @@ public sealed class CompanionHost
         }
         catch (HaException e)
         {
-            PromptScriptProblem = $"Couldn't add {PromptReply.Service} to Home Assistant: {e.Message}";
+            // The companion is signed in, so a refusal here is Home Assistant keeping scripts to administrators.
+            PromptScriptProblem = e.SignInAgain
+                ? $"Couldn't add {PromptReply.Service} to Home Assistant: only an administrator can, and prompts need one. Sign the companion in as a Home Assistant administrator."
+                : $"Couldn't add {PromptReply.Service} to Home Assistant: {e.Message}";
         }
     }
 

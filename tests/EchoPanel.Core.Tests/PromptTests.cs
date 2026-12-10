@@ -24,6 +24,18 @@ public sealed class PromptTests
         Assert.True(text.IndexOf("assist_satellite.announce") > text.IndexOf("script.echopanel_reply"));
     }
 
+    [Theory]
+    // Home Assistant reads a rendered template back as a Python literal, so an answer shaped like a list or a
+    // dict arrives as JSON: still an answer, shown as text.
+    [InlineData("""["Pasta","Curry"]""", "Pasta\nCurry")]
+    [InlineData("""{"a":1}""", """{"a":1}""")]
+    [InlineData("""[1,true]""", "1\ntrue")]
+    public void An_answer_that_arrives_as_a_list_or_object_is_still_shown(string message, string shown)
+    {
+        using var doc = JsonDocument.Parse("""{"event_type":"echopanel_reply","data":{"panel":"p1","tile":"t9","message":""" + message + "}}");
+        Assert.Equal(new PromptAnswer("t9", shown), PromptReply.Read(doc.RootElement, "p1"));
+    }
+
     [Fact]
     public void The_script_fires_the_reply_event_with_its_three_fields()
     {
