@@ -19,8 +19,11 @@ public interface ISatelliteLink
 /// registered on it, then <c>/data</c> from the same address once the controller has accepted it. Both
 /// carry the link token. A receive is always pending on each socket, so the controller's WebSocket
 /// pings are answered (it drops a connection after 30 s without a pong), and its JSON pings are
-/// answered here too. Messages and frames are raised on the receiving thread; sends are queued and
-/// written in order by one writer per socket. Losing either socket ends the whole connection.
+/// answered here too. Both sockets also ping the controller themselves (<see cref="KeepAlive"/>) and end the
+/// connection when it stops answering: a controller that vanished without closing (Wi-Fi dropped, its PC lost
+/// power, an emulator snapshot restored) would otherwise leave the Show waiting on a dead link for ever.
+/// Messages and frames are raised on the receiving thread; sends are queued and written in order by one writer
+/// per socket. Losing either socket ends the whole connection.
 /// </summary>
 public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
 {
@@ -45,14 +48,21 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
     /// <summary>Completes, with why, when the connection has ended for any reason.</summary>
     public Task<string> Ended => ended.Task;
 
-    EchoMuseConnection(Uri baseUri, EchoMuseAccess access, HttpMessageInvoker invoker)
+    /// <summary>How often each socket pings the controller, and how long it waits for the pong.</summary>
+    public static readonly TimeSpan KeepAlive = TimeSpan.FromSeconds(15);
+
+    EchoMuseConnection(Uri baseUri, EchoMuseAccess access, HttpMessageInvoker invoker, TimeSpan keepAlive)
     {
         this.access = access;
         this.invoker = invoker;
         controlUri = new Uri(baseUri, EchoMuseProtocol.ControlPath);
         dataUri = new Uri(baseUri, EchoMuseProtocol.DataPath);
         foreach (var socket in new[] { control, data })
+        {
             socket.Options.SetRequestHeader(EchoMuseProtocol.TokenHeader, access.Token);
+            socket.Options.KeepAliveInterval = keepAlive;
+            socket.Options.KeepAliveTimeout = keepAlive;
+        }
     }
 
     /// <summary>The controller's device link: wss to the address and TLS port it reported.</summary>
@@ -61,11 +71,13 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
     /// <summary>
     /// Opens the control plane at <paramref name="baseUri"/> and registers. The data plane follows when the
     /// controller acknowledges. <paramref name="invoker"/> decides which certificate to trust
-    /// (<see cref="EchoMuseTls.Handler"/>); tests pass their own.
+    /// (<see cref="EchoMuseTls.Handler"/>); tests pass their own, and a shorter <paramref name="keepAlive"/>
+    /// than <see cref="KeepAlive"/>.
     /// </summary>
-    public static async Task<EchoMuseConnection> Open(Uri baseUri, EchoMuseAccess access, string version, HttpMessageInvoker invoker, CancellationToken ct = default)
+    public static async Task<EchoMuseConnection> Open(Uri baseUri, EchoMuseAccess access, string version, HttpMessageInvoker invoker, CancellationToken ct = default,
+        TimeSpan? keepAlive = null)
     {
-        var connection = new EchoMuseConnection(baseUri, access, invoker);
+        var connection = new EchoMuseConnection(baseUri, access, invoker, keepAlive ?? KeepAlive);
         try
         {
             await connection.control.ConnectAsync(connection.controlUri, invoker, ct);
@@ -115,9 +127,9 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
                 Message?.Invoke(read);
             }
         }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException)
+        catch (Exception e) // anything: a reader that died without ending the connection would leave it hanging
         {
-            End(e is OperationCanceledException ? "stopped" : $"the control connection dropped ({e.Message})");
+            End(stop.IsCancellationRequested ? "stopped" : $"the control connection dropped ({e.Message})");
         }
     }
 
@@ -131,9 +143,9 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
             _ = Write(data, dataOut.Reader, (s, f, t) => s.SendAsync(new ArraySegment<byte>(f), WebSocketMessageType.Binary, true, t));
             await ReadData();
         }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException or HttpRequestException)
+        catch (Exception e) // anything, as above
         {
-            End(e is OperationCanceledException ? "stopped" : $"the audio connection failed ({e.Message})");
+            End(stop.IsCancellationRequested ? "stopped" : $"the audio connection failed ({e.Message})");
         }
     }
 
@@ -162,9 +174,9 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
         {
             await foreach (var item in queue.ReadAllAsync(stop.Token)) await send(socket, item, stop.Token);
         }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException)
+        catch (Exception e) // anything, as above
         {
-            End(e is OperationCanceledException ? "stopped" : $"sending failed ({e.Message})");
+            End(stop.IsCancellationRequested ? "stopped" : $"sending failed ({e.Message})");
         }
     }
 

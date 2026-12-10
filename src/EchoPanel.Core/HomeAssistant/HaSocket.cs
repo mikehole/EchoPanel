@@ -49,7 +49,10 @@ public sealed class HaSocket : IAsyncDisposable
     public static async Task<HaSocket> Connect(Uri address, string accessToken, HttpMessageInvoker? invoker = null, CancellationToken ct = default)
     {
         var socket = new ClientWebSocket();
+        // Pings that want a pong, so a Home Assistant that vanished without closing (Wi-Fi dropped, an
+        // emulator snapshot restored) ends the socket and the panel reconnects, rather than tiles going stale.
         socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
+        socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(20);
         var ha = new HaSocket(socket);
         try
         {

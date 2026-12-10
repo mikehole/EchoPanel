@@ -540,6 +540,16 @@ public sealed class EchoMuseConnectionTests : IAsyncDisposable
     static async Task<T> Within<T>(Task<T> task) => await task.WaitAsync(TimeSpan.FromSeconds(10));
 
     [Fact]
+    public async Task A_controller_that_answers_keep_alive_pings_keeps_the_connection()
+    {
+        await using var connection = await EchoMuseConnection.Open(new Uri($"ws://localhost:{address.Port}/"), Access, "1", invoker,
+            keepAlive: TimeSpan.FromMilliseconds(300));
+        await Within(controlSocket.Task);
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        Assert.False(connection.Ended.IsCompleted, connection.Ended.IsCompleted ? connection.Ended.Result : null);
+    }
+
+    [Fact]
     public async Task It_registers_then_opens_the_data_plane_on_ack_with_the_token_on_both()
     {
         var wsAddress = new Uri($"ws://localhost:{address.Port}/");
@@ -708,5 +718,46 @@ public class EchoMuseProvisioningTests
         Assert.Throws<EchoMuseSetupException>(() => EchoMuseProvisioning.Link(Of("""{"link":{"ip":"192.0.2.40","port":8767,"tls_port":0}}""")));
         Assert.Throws<EchoMuseSetupException>(() => EchoMuseProvisioning.Link(Of("""{"link":{"ip":"","tls_port":8770}}""")));
         Assert.Throws<EchoMuseSetupException>(() => EchoMuseProvisioning.Link(Of("""{"controller_version":"2.0"}""")));
+    }
+}
+
+public class EchoMuseSilentControllerTests
+{
+    /// <summary>
+    /// A controller that completes the WebSocket handshake and then never says anything again, not even a
+    /// pong: what a connection looks like after the controller's host vanished without closing it (Wi-Fi
+    /// dropped, the controller's PC lost power, an emulator snapshot restored). Without its own keep-alive,
+    /// the Show would wait on it for ever while the assistant button's presses went nowhere.
+    /// </summary>
+    [Fact]
+    public async Task A_controller_that_stops_answering_ends_the_connection()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var server = Task.Run(async () =>
+        {
+            var client = await listener.AcceptTcpClientAsync();
+            var stream = client.GetStream();
+            var request = new StringBuilder();
+            var buffer = new byte[4096];
+            while (!request.ToString().Contains("\r\n\r\n"))
+                request.Append(Encoding.ASCII.GetString(buffer, 0, await stream.ReadAsync(buffer)));
+            var key = request.ToString().Split("\r\n").First(l => l.StartsWith("Sec-WebSocket-Key:", StringComparison.OrdinalIgnoreCase))[18..].Trim();
+            var accept = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"));
+            return client; // kept open, and silent
+        });
+
+        var access = new EchoMuseAccess { DeviceId = "echopanel-test", CaPem = "", Token = "t", Host = "127.0.0.1", TlsPort = port };
+        using var invoker = new HttpMessageInvoker(new SocketsHttpHandler());
+        await using var connection = await EchoMuseConnection.Open(new Uri($"ws://127.0.0.1:{port}/"), access, "1", invoker,
+            keepAlive: TimeSpan.FromMilliseconds(500));
+        using var held = await server;
+
+        var ended = await Task.WhenAny(connection.Ended, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.Same(connection.Ended, ended);
+        Assert.NotEqual("stopped", await connection.Ended); // logged as a dead controller, not as the Show closing it
     }
 }

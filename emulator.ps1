@@ -79,7 +79,11 @@ function Find-Emulator {
 $serial = Find-Emulator
 if (-not $serial) {
     Write-Host "Starting $Name..."
-    Start-Process $emulator -ArgumentList '-avd', $Name, '-netdelay', 'none', '-netspeed', 'full' -WindowStyle Minimized
+    # Not -WindowStyle Minimized: an emulator started minimized sends Windows only silence, all the
+    # time it runs, although Android plays as normal. Minimizing it once it's up is fine.
+    # -no-snapshot: a fresh boot every time. Resuming a snapshot brings back the panel's connections to
+    # Home Assistant and EchoMuse as Android left them, but dead on the PC's side.
+    Start-Process $emulator -ArgumentList '-avd', $Name, '-netdelay', 'none', '-netspeed', 'full', '-no-snapshot'
     $deadline = (Get-Date).AddMinutes(4)
     while (-not ($serial = Find-Emulator)) {
         if ((Get-Date) -gt $deadline) { throw "$Name didn't come up within 4 minutes." }
