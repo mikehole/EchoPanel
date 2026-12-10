@@ -52,4 +52,52 @@ public sealed class PromptTests
         Assert.Equal("conversation.openclaw", PromptAgent.Find(list));
         Assert.Equal(PromptAgent.Fallback, PromptAgent.Find(JsonDocument.Parse("[]").RootElement));
     }
+
+    // ---- Job states
+
+    static readonly DateTime T0 = new(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void A_job_goes_sending_working_done()
+    {
+        var jobs = new PromptJobs();
+        jobs.Sending("t1", T0);
+        Assert.Equal(("Sending…", true), (jobs.Of("t1")!.Text, jobs.Of("t1")!.Lit));
+        jobs.Sent("t1", ok: true);
+        Assert.Equal(PromptJobState.Working, jobs.Of("t1")!.State);
+        jobs.Answered(new PromptAnswer("t1", "A joke"), T0.AddSeconds(20));
+        Assert.Equal((PromptJobState.Done, "A joke", "Answer ready"), (jobs.Of("t1")!.State, jobs.Of("t1")!.Answer, jobs.Of("t1")!.Text));
+        jobs.Seen("t1");
+        Assert.Null(jobs.Of("t1"));
+    }
+
+    [Fact]
+    public void After_five_minutes_it_says_no_answer_yet_and_a_late_answer_still_lands()
+    {
+        var jobs = new PromptJobs();
+        jobs.Sending("t1", T0);
+        jobs.Sent("t1", ok: true);
+        Assert.Empty(jobs.Expire(T0.AddMinutes(4.9)));
+        Assert.Equal(["t1"], jobs.Expire(T0.AddMinutes(5)));
+        Assert.Equal(("No answer yet", false), (jobs.Of("t1")!.Text, jobs.Of("t1")!.Lit));
+        jobs.Answered(new PromptAnswer("t1", "Late"), T0.AddMinutes(30));
+        Assert.Equal(PromptJobState.Done, jobs.Of("t1")!.State);
+    }
+
+    [Fact]
+    public void A_send_that_fails_says_so()
+    {
+        var jobs = new PromptJobs();
+        jobs.Sending("t1", T0);
+        jobs.Sent("t1", ok: false);
+        Assert.Equal("Couldn't send", jobs.Of("t1")!.Text);
+        Assert.Empty(jobs.Expire(T0.AddHours(1)));
+    }
+
+    [Fact]
+    public void An_answer_with_no_job_is_still_kept()
+    {
+        var jobs = new PromptJobs();
+        Assert.Equal(PromptJobState.Done, jobs.Answered(new PromptAnswer("t7", "Hello"), T0).State);
+    }
 }
