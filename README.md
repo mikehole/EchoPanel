@@ -95,7 +95,9 @@ second companion, so it can run while the installed one keeps your Shows going:
 - It keeps its files in `%LOCALAPPDATA%\EchoPanel.Debug`, not `%LOCALAPPDATA%\EchoPanel`, so it
   has its own identity, certificate and pairings, and saving a layout in it reaches only the
   panels paired with it.
-- It serves on port 8791, not 8790, and calls itself "*your PC* (debug)".
+- It serves on port 8791, not 8790, and calls itself "*your PC* (debug)". Its window and tray
+  icon say "EchoPanel Companion (debug)". To name a build something else, build it with
+  `-p:CompanionTitle="..."`.
 - Its first start copies the installed companion's layouts, tiles and pictures. It doesn't copy
   the Home Assistant or EchoMuse sign-ins: sign it in to Home Assistant on its own. (A companion
   deletes the Home Assistant tokens of Shows it doesn't know, so a copy would delete your Shows'.)

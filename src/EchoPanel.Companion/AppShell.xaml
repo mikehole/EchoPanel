@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:ui="clr-namespace:EchoPanel.UI;assembly=EchoPanel.UI"
     xmlns:local="clr-namespace:EchoPanel.Companion"
-    Title="EchoPanel Companion"
+    Title="{x:Static local:CompanionFiles.Title}"
     FlyoutBehavior="Locked"
     FlyoutWidth="236"
     FlyoutBackgroundColor="#101418">

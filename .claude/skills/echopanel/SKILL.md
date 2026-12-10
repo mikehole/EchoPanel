@@ -53,7 +53,8 @@ dotnet run --project src/EchoPanel.Companion             # the debug companion, 
 ```
 
 - **A debug companion is a separate companion** (`CompanionFiles.cs`): `%LOCALAPPDATA%\EchoPanel.Debug`,
-  port 8791 (`PanelLink.DebugPort`), named "<machine> (debug)". Its first start copies the installed
+  port 8791 (`PanelLink.DebugPort`), named "<machine> (debug)", titled "EchoPanel Companion (debug)"
+  (the `CompanionTitle` build property, read back as `CompanionFiles.Title`). Its first start copies the installed
   one's layouts, tiles and pictures, never `homeassistant.json` or `echomuse.json`: `SyncShows`
   deletes the HA tokens of Shows a companion doesn't know, so a copy would delete the live Shows'.
   Every companion file path goes through `CompanionFiles.File`; don't add one that doesn't.

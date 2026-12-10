@@ -49,7 +49,7 @@
 
 | File | What it holds |
 |---|---|
-| `CompanionFiles.cs` | The companion's folder, port and name: a debug build is a second companion (`EchoPanel.Debug`, 8791), seeded with the installed one's layouts. |
+| `CompanionFiles.cs` | The companion's folder, port, name and title (`CompanionTitle` build property): a debug build is a second companion (`EchoPanel.Debug`, 8791), seeded with the installed one's layouts. |
 | `CompanionHost.cs` | Owns the stores, the server, and what a Show's `/run` does (`RunForShow`). |
 | `HomePage`, `LayoutPage`, `PanelsPage`, `HomeAssistantPage`, `ActionsPage` | The five pages in the window. `LayoutPage` is the designer (drag and drop, `RebuildPreview`). |
 | `Popup.cs`, `IconPopup.cs`, `AppPopup.cs`, `IconPicker.cs`, `IconChoices.cs` | The card-over-dimmed-page popups, the icon chooser and the app chooser. |

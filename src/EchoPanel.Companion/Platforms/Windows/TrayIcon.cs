@@ -17,15 +17,15 @@ public static class TrayIcon
 
         var menu = new MenuFlyout
         {
-            new MenuFlyoutItem { Text = "Show or hide EchoPanel Companion", Command = showHide },
+            new MenuFlyoutItem { Text = $"Show or hide {CompanionFiles.Title}", Command = showHide },
             new MenuFlyoutSeparator(),
-            new MenuFlyoutItem { Text = "Quit EchoPanel Companion", Command = quit },
+            new MenuFlyoutItem { Text = $"Quit {CompanionFiles.Title}", Command = quit },
         };
 
         var icon = new TaskbarIcon
         {
             IconSource = "tray.ico",
-            ToolTipText = "EchoPanel Companion",
+            ToolTipText = CompanionFiles.Title,
             LeftClickCommand = showHide,
             NoLeftClickDelay = true,
             // It is a view in the page's grid; at full size it would sit over whatever shares its

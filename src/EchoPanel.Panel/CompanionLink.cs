@@ -292,9 +292,12 @@ public sealed class CompanionLink
                     Unpair($"{companion.Name} answered with a different certificate, so this Show stopped trusting it. " +
                            "If EchoPanel Companion was reinstalled, pair again.");
                 }
-                catch (Exception e) when (e is HttpRequestException or IOException or SocketException or TimeoutException)
+                catch (Exception e)
                 {
-                    // The PC went to sleep, the companion was closed, or its address changed.
+                    // The PC went to sleep, the companion was closed, or its address changed: try again. Anything
+                    // at all, as this loop ending would leave the Show unlinked until it restarts. A connect that
+                    // runs past the handler's ConnectTimeout, for one, is a TaskCanceledException, not an HttpRequestException.
+                    Android.Util.Log.Info("EchoPanel", $"link: {e.GetType().Name} {e.Message}");
                 }
                 SetConnected(false);
                 if (!IsPaired) break;

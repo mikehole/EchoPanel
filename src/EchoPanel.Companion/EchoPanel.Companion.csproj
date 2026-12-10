@@ -13,7 +13,11 @@
 		<SingleProject>true</SingleProject>
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
-		<ApplicationTitle>EchoPanel Companion</ApplicationTitle>
+		<!-- The name on the window, the tray icon and its menu. A debug build says so, to tell it from the
+		     installed companion running beside it; -p:CompanionTitle="..." names a build anything else. -->
+		<CompanionTitle Condition="'$(CompanionTitle)' == '' And '$(Configuration)' == 'Debug'">EchoPanel Companion (debug)</CompanionTitle>
+		<CompanionTitle Condition="'$(CompanionTitle)' == ''">EchoPanel Companion</CompanionTitle>
+		<ApplicationTitle>$(CompanionTitle)</ApplicationTitle>
 		<ApplicationId>com.mikehole.echopanel.companion</ApplicationId>
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<ApplicationVersion>1</ApplicationVersion>
@@ -42,6 +46,11 @@
 
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
 		<PackageReference Include="H.NotifyIcon.Maui" Version="2.4.1" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Read back by CompanionFiles.Title. -->
+		<AssemblyMetadata Include="CompanionTitle" Value="$(CompanionTitle)" />
 	</ItemGroup>
 
 	<ItemGroup>

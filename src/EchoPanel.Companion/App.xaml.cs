@@ -18,7 +18,7 @@ public partial class App : Application
 
 		var window = new Window(new AppShell())
 		{
-			Title = "EchoPanel Companion",
+			Title = CompanionFiles.Title,
 			Width = WindowWidth, Height = WindowHeight,
 			MinimumWidth = WindowWidth, MaximumWidth = WindowWidth,
 			MinimumHeight = WindowHeight, MaximumHeight = WindowHeight,

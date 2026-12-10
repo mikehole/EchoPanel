@@ -1,3 +1,4 @@
+using System.Reflection;
 using EchoPanel.Core.Link;
 
 namespace EchoPanel.Companion;
@@ -28,6 +29,16 @@ public static class CompanionFiles
     public static string File(string name) => Path.Combine(Folder, name);
 
     public static string Name { get; } = IsDebug ? $"{Environment.MachineName} (debug)" : Environment.MachineName;
+
+    /// <summary>
+    /// What the window, the tray icon and its menu call this companion: the build's <c>CompanionTitle</c>
+    /// property, "EchoPanel Companion (debug)" in a debug build unless the build names it otherwise.
+    /// </summary>
+    public static string Title { get; } =
+        typeof(CompanionFiles).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "CompanionTitle")?.Value is { Length: > 0 } title
+            ? title
+            : "EchoPanel Companion";
 
     /// <summary>
     /// A debug companion's first start takes the installed one's layouts, tiles and pictures, so it has
