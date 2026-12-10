@@ -23,6 +23,9 @@
         <!-- Opened by a voice tile: listening, thinking, and the reply. -->
         <local:VoiceSheet x:Name="Voice" />
 
+        <!-- Opened by the OpenClaw agent's answer to a prompt tile; stays until dismissed. -->
+        <local:AnswerSheet x:Name="Answers" />
+
         <!-- Until the panel is paired with a companion: choose the PC, then the code to approve on it. -->
         <Grid x:Name="PairingScreen" BackgroundColor="#F20F1317" IsVisible="False">
             <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="16" WidthRequest="560">

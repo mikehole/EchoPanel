@@ -125,7 +125,7 @@ public sealed class CompanionLink
         private set => Preferences.Set(SettingsKey, System.Text.Json.JsonSerializer.Serialize(value, LayoutJson.Options));
     }
 
-    static string PanelId
+    internal static string PanelId
     {
         get
         {

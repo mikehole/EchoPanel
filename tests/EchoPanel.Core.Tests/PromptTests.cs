@@ -67,6 +67,7 @@ public sealed class PromptTests
         Assert.Equal(PromptJobState.Working, jobs.Of("t1")!.State);
         jobs.Answered(new PromptAnswer("t1", "A joke"), T0.AddSeconds(20));
         Assert.Equal((PromptJobState.Done, "A joke", "Answer ready"), (jobs.Of("t1")!.State, jobs.Of("t1")!.Answer, jobs.Of("t1")!.Text));
+        Assert.Equal(T0.AddSeconds(20), jobs.Of("t1")!.AnsweredAt);
         jobs.Seen("t1");
         Assert.Null(jobs.Of("t1"));
     }

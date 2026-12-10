@@ -182,6 +182,7 @@ public sealed class TileCatalogTests : IDisposable
         var catalog = new TileCatalog().AddPrompt("Empty", out var id);
         var drawn = catalog.Resolve(Using("t1", id))!;
         Assert.Null(drawn.Prompt);
+        Assert.False(drawn.Confirm);   // nothing to ask about: a tap only shows it landed
         Assert.Equal("No prompt yet", drawn.OffText);
     }
 

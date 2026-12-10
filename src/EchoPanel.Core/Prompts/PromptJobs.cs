@@ -15,7 +15,7 @@ public enum PromptJobState
 }
 
 /// <summary>Where one tile's prompt has got to.</summary>
-public sealed record PromptJob(string TileId, PromptJobState State, DateTime Started, string? Answer = null)
+public sealed record PromptJob(string TileId, PromptJobState State, DateTime Started, string? Answer = null, DateTime? AnsweredAt = null)
 {
     /// <summary>The tile is drawn lit: something is happening, or an answer is waiting to be read.</summary>
     public bool Lit => State is PromptJobState.Sending or PromptJobState.Working or PromptJobState.Done;
@@ -55,7 +55,7 @@ public sealed class PromptJobs
 
     /// <summary>The answer came: done, whatever the tile was doing, even if it had stopped waiting.</summary>
     public PromptJob Answered(PromptAnswer answer, DateTime now) =>
-        jobs[answer.TileId] = new PromptJob(answer.TileId, PromptJobState.Done, Of(answer.TileId)?.Started ?? now, answer.Message);
+        jobs[answer.TileId] = new PromptJob(answer.TileId, PromptJobState.Done, Of(answer.TileId)?.Started ?? now, answer.Message, now);
 
     /// <summary>Jobs working for <see cref="AnswerWait"/> or longer now say there is no answer yet; returns their tiles.</summary>
     public IReadOnlyList<string> Expire(DateTime now)

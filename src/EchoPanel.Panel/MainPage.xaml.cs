@@ -1,4 +1,5 @@
 ﻿using EchoPanel.Core;
+using EchoPanel.Core.Prompts;
 using EchoPanel.UI;
 
 namespace EchoPanel.Panel;
@@ -8,7 +9,8 @@ public partial class MainPage : ContentPage
     // The last layout the companion sent, so the Show draws it at start-up even with the PC off.
     readonly LayoutStore cache = new(Path.Combine(FileSystem.AppDataDirectory, "layout.json"));
     readonly CompanionLink link = new();
-    readonly HomeAssistantConnection homeAssistant = new();
+    readonly HomeAssistantConnection homeAssistant = new(CompanionLink.PanelId);
+    readonly PromptJobs jobs = new();
     readonly WeatherFeed weather = new();
     readonly EchoMuseClient echoMuse = new();
     readonly VoiceAssistant voice;
@@ -21,7 +23,13 @@ public partial class MainPage : ContentPage
         Draw(LoadCached());
         weather.Start(Dispatcher);
         // Night dimming starts and ends on the clock, not on a message.
-        Dispatcher.StartTimer(TimeSpan.FromSeconds(30), () => { ApplyBrightness(); return true; });
+        // So do prompt tiles that have waited too long for an answer.
+        Dispatcher.StartTimer(TimeSpan.FromSeconds(30), () =>
+        {
+            ApplyBrightness();
+            foreach (var id in jobs.Expire(DateTime.UtcNow)) ShowJob(id);
+            return true;
+        });
 
         link.LayoutReceived += layout =>
         {
@@ -37,6 +45,18 @@ public partial class MainPage : ContentPage
         link.Start();
 
         homeAssistant.Reloaded += ShowStates;
+        homeAssistant.PromptAnswered += answer =>
+        {
+            var job = jobs.Answered(answer, DateTime.UtcNow);
+            ShowJob(answer.TileId);
+            var label = Tiles().FirstOrDefault(t => t.Id == answer.TileId)?.Label ?? "Answer";
+            Answers.Show(answer.TileId, label, answer.Message, job.AnsweredAt ?? DateTime.UtcNow);
+        };
+        Answers.Dismissed += id =>
+        {
+            jobs.Seen(id);
+            ShowJob(id);
+        };
         homeAssistant.EntityChanged += entity =>
         {
             foreach (var tile in Tiles().Where(t => t.Definition.EntityId == entity.EntityId)) tile.Show(entity);
@@ -52,9 +72,21 @@ public partial class MainPage : ContentPage
             if (tile.Definition.TapService is { } service && !await homeAssistant.Run(service, tile.Definition.TapEntityId))
                 tile.Show(homeAssistant.State(tile.Definition.EntityId)); // put back what Home Assistant last said
         };
-        Panel.TileConfirm += (_, tile) => Confirm.Open(tile);
+        Panel.TileConfirm += (_, tile) =>
+        {
+            // A prompt tile whose answer is in shows it again rather than asking to send once more.
+            if (tile.Definition.Prompt is not null && jobs.Of(tile.Id) is { State: PromptJobState.Done, Answer: { } answer } job)
+                Answers.Show(tile.Id, tile.Label, answer, job.AnsweredAt ?? DateTime.UtcNow);
+            else
+                Confirm.Open(tile);
+        };
         Confirm.Confirmed += async tile =>
         {
+            if (tile.Definition.Prompt is { } prompt)
+            {
+                await SendPrompt(tile.Id, prompt);
+                return;
+            }
             if (!await link.Run(tile.Definition.Uses)) tile.Show(link.Pc.GetValueOrDefault(tile.Definition.Uses ?? ""));
         };
         Panel.PagesRequested += (_, tile) =>
@@ -76,6 +108,23 @@ public partial class MainPage : ContentPage
 
     IEnumerable<TileState> Tiles() => Panel.Pages?.SelectMany(p => p.Tiles) ?? [];
 
+    /// <summary>Sends a prompt tile's text to the OpenClaw agent; the tile says how it is going.</summary>
+    async Task SendPrompt(string tileId, string prompt)
+    {
+        jobs.Sending(tileId, DateTime.UtcNow);
+        ShowJob(tileId);
+        jobs.Sent(tileId, await homeAssistant.Ask(prompt, tileId));
+        ShowJob(tileId);
+    }
+
+    /// <summary>A prompt tile shows its job: working, done, no answer yet; ready when it has none.</summary>
+    void ShowJob(string tileId)
+    {
+        var job = jobs.Of(tileId);
+        foreach (var tile in Tiles().Where(t => t.Id == tileId && t.Definition.Prompt is not null))
+            tile.ShowJob(job?.Text, job?.Lit == true);
+    }
+
     /// <summary>Every tile shows its entity's state, or the PC's reading for it, as last heard; a tile with neither keeps the companion's.</summary>
     void ShowStates()
     {
@@ -84,6 +133,7 @@ public partial class MainPage : ContentPage
         {
             if (tile.Definition.EntityId is { } id) tile.Show(homeAssistant.State(id));
             else if (tile.Definition.Uses is { } uses && pc.TryGetValue(uses, out var reading)) tile.Show(reading);
+            else if (tile.Definition.Prompt is not null && jobs.Of(tile.Id) is { } job) tile.ShowJob(job.Text, job.Lit);
         }
     }
 

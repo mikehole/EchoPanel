@@ -3,6 +3,7 @@ using System.Text.Json;
 using EchoPanel.Core;
 using EchoPanel.Core.HomeAssistant;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.Prompts;
 using EchoPanel.Core.Voice;
 
 namespace EchoPanel.Panel;
@@ -13,7 +14,8 @@ namespace EchoPanel.Panel;
 /// kept in Android's secure storage, so the Show works its tiles with the PC switched off. Events are
 /// raised on the main thread.
 /// </summary>
-public sealed class HomeAssistantConnection
+/// <param name="panelId">This Show's id, which prompt replies name.</param>
+public sealed class HomeAssistantConnection(string panelId)
 {
     const string AccessKey = "ha.access";
 
@@ -27,6 +29,9 @@ public sealed class HomeAssistantConnection
 
     /// <summary>Every state was read again (on connecting).</summary>
     public event Action? Reloaded;
+
+    /// <summary>The OpenClaw agent answered one of this Show's prompt tiles (<see cref="PromptReply"/>).</summary>
+    public event Action<PromptAnswer>? PromptAnswered;
 
     public bool Connected => socket is not null;
 
@@ -75,6 +80,46 @@ public sealed class HomeAssistantConnection
         if (socket is not { } s) return false;
         try { await s.SetBrightness(entityId, percent); return true; }
         catch (HaException) { return false; }
+    }
+
+    HaSocket? agentOn;
+    string? agent;
+
+    /// <summary>
+    /// Sends a prompt tile's text to the OpenClaw agent, with how to answer this Show, and doesn't wait for
+    /// the agent: the answer comes later as <see cref="PromptAnswered"/>. False if there is no connection
+    /// or Home Assistant refused. A call that runs past the socket's wait counts as sent: Home Assistant
+    /// holds it while the agent starts, and it was taken.
+    /// </summary>
+    public async Task<bool> Ask(string prompt, string tileId)
+    {
+        Log($"ask the agent for tile {tileId}");
+        if (socket is not { } s) return false;
+        try
+        {
+            if (agentOn != s || agent is null)
+            {
+                agent = await FindAgent(s);
+                agentOn = s;
+            }
+            await s.CallService("conversation.process", null, new System.Text.Json.Nodes.JsonObject
+            {
+                ["agent_id"] = agent, ["text"] = PromptReply.Message(prompt, panelId, tileId),
+            });
+            return true;
+        }
+        catch (HaException e) when (e.Message == HaSocket.NoAnswer) { return true; }
+        catch (Exception e) when (e is HaException or ArgumentException)
+        {
+            Log($"asking the agent failed: {e.Message}");
+            return false;
+        }
+    }
+
+    static async Task<string> FindAgent(HaSocket s)
+    {
+        try { return PromptAgent.Find(await s.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/entity_registry/list" })); }
+        catch (HaException) { return PromptAgent.Fallback; }
     }
 
     HaSpeech? speech;
@@ -133,6 +178,7 @@ public sealed class HomeAssistantConnection
                 // Subscribe first, then read everything, so no change falls between the two.
                 connected.Event += (_, e) => OnEvent(e);
                 await connected.Subscribe("state_changed", ct);
+                await connected.Subscribe(PromptReply.EventType, ct);
                 var all = await connected.GetStates(ct);
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -165,6 +211,12 @@ public sealed class HomeAssistantConnection
 
         void OnEvent(JsonElement e)
         {
+            if (PromptReply.Read(e, panelId) is { } answer)
+            {
+                Log($"the agent answered tile {answer.TileId}");
+                MainThread.BeginInvokeOnMainThread(() => { if (!ct.IsCancellationRequested) PromptAnswered?.Invoke(answer); });
+                return;
+            }
             if (!e.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return;
             var entity = data.TryGetProperty("new_state", out var state) ? HaEntity.From(state) : null;
             if (entity is null) return;

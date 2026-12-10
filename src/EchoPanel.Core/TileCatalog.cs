@@ -453,7 +453,7 @@ public sealed record TileCatalog
             {
                 Label = prompt.Name, Icon = prompt.Icon, Accent = prompt.Accent, Kind = TileKind.Action, OnText = null,
                 OffText = prompt.Text is null ? "No prompt yet" : null,
-                EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = false, Confirm = true, Prompt = prompt.Text,
+                EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = false, Confirm = prompt.Text is not null, Prompt = prompt.Text,
             };
         }
         if (FindMeeting(tile.Uses) is { } meeting)

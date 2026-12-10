@@ -108,13 +108,21 @@ public sealed class ConfirmSheet : ContentView
     {
         tile = asking;
         openedAt = DateTime.UtcNow;
-        question.Text = asking.Confirm ?? $"{asking.Label}?";
-        yesText.Text = asking.Confirm?.StartsWith("Leave", StringComparison.Ordinal) == true ? "Yes, leave" : "Yes";
+        question.Text = asking.Definition.Prompt is { } prompt ? $"Send “{Shorten(prompt)}”?" : asking.Confirm ?? $"{asking.Label}?";
+        yesText.Text = asking.Definition.Prompt is not null ? "Send"
+            : asking.Confirm?.StartsWith("Leave", StringComparison.Ordinal) == true ? "Yes, leave" : "Yes";
         yes.BackgroundColor = Theme.Tint(asking.Accent);
         yesText.TextColor = Theme.Soft(asking.Accent);
         IsVisible = true;
         idle.Stop();
         idle.Start();
+    }
+
+    /// <summary>A prompt as the question shows it: on one line, cut to 80 characters.</summary>
+    static string Shorten(string prompt)
+    {
+        var line = string.Join(' ', prompt.Split((char[])['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        return line.Length > 80 ? line[..79].TrimEnd() + "…" : line;
     }
 
     public void Close()

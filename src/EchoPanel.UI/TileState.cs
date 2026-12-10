@@ -143,6 +143,13 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
         LiveText = reading.Text;
     }
 
+    /// <summary>Shows where a prompt tile's job has got to: its state line, lit while it matters; null forgets it.</summary>
+    public void ShowJob(string? text, bool lit)
+    {
+        IsOn = lit;
+        LiveText = text;
+    }
+
     bool isSelected;
 
     /// <summary>Picked in the designer: drawn with an outline. Never set on the panel itself.</summary>

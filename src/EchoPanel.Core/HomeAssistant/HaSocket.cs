@@ -14,6 +14,9 @@ namespace EchoPanel.Core.HomeAssistant;
 /// </summary>
 public sealed class HaSocket : IAsyncDisposable
 {
+    /// <summary>What a command that got no answer within its wait throws: it may still have been carried out.</summary>
+    public const string NoAnswer = "Home Assistant didn't answer in time.";
+
     const int MaxMessageBytes = 16 * 1024 * 1024; // get_states on a big install runs to megabytes
 
     readonly ClientWebSocket socket;
@@ -110,7 +113,7 @@ public sealed class HaSocket : IAsyncDisposable
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new HaException("Home Assistant didn't answer in time.");
+            throw new HaException(NoAnswer);
         }
         catch (Exception e) when (e is WebSocketException or IOException or ObjectDisposedException)
         {
