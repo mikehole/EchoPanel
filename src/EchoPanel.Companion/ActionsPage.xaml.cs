@@ -32,7 +32,7 @@ public partial class ActionsPage : ContentPage
     static readonly Color Unchosen = Color.FromArgb("#262D35");
 
     // The tree's branches, by key; those in here are folded.
-    const string HaBranch = "ha", WidgetsBranch = "ha.widgets", ActionsBranch = "ha.actions", ZoomBranch = "zoom", MeetingsBranch = "zoom.meetings",
+    const string HaBranch = "ha", WidgetsBranch = "ha.widgets", ActionsBranch = "ha.actions", PromptsBranch = "ha.prompts", ZoomBranch = "zoom", MeetingsBranch = "zoom.meetings",
         PcBranch = "pc", ShortcutsBranch = "pc.shortcuts", VoiceBranch = "voice";
     static string GroupBranch(PcGroup group) => $"pc.{group}";
     readonly HashSet<string> folded = [];
@@ -92,6 +92,7 @@ public partial class ActionsPage : ContentPage
     PcPartInfo? PcInfo => PcParts.Find(selectedId);
     VoicePartInfo? VoiceInfo => VoiceParts.Find(selectedId);
     ShortcutDefinition? Shortcut => Catalog.FindShortcut(selectedId);
+    PromptDefinition? Prompt => Catalog.FindPrompt(selectedId);
     HomeAssistantLink Ha => host.HomeAssistant;
 
     bool IsZoom => Part is not null || Meeting is not null;
@@ -148,6 +149,12 @@ public partial class ActionsPage : ContentPage
                     Tree.Children.Add(Leaf(a.Id, a.Name, a.Service is { } s && a.EntityId is { } e ? $"{s} · {e}" : "Not linked yet", 2));
                 Tree.Children.Add(Adder("+ Action", 2, AddAction));
             }
+            Tree.Children.Add(Branch(PromptsBranch, "Prompts", null, 1));
+            if (!folded.Contains(PromptsBranch))
+            {
+                foreach (var p in catalog.Prompts) Tree.Children.Add(Leaf(p.Id, p.Name, FirstLine(p.Text) ?? "No prompt yet", 2));
+                Tree.Children.Add(Adder("+ Prompt", 2, AddPrompt));
+            }
         }
 
         Tree.Children.Add(Branch(ZoomBranch, "Zoom", "video", 0));
@@ -188,6 +195,13 @@ public partial class ActionsPage : ContentPage
                 Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchVoice(part, on)));
 
         if (scrolled > 0) Dispatcher.Dispatch(() => _ = TreeScroll.ScrollToAsync(0, scrolled, false));
+    }
+
+    /// <summary>A prompt's first line, cut to fit under its name in the tree.</summary>
+    static string? FirstLine(string? text)
+    {
+        if (text?.Split('\n')[0].Trim() is not { Length: > 0 } line) return null;
+        return line.Length > 40 ? line[..39].TrimEnd() + "…" : line;
     }
 
     static string DoesText(ShortcutDefinition x) => x.Does switch
@@ -297,6 +311,7 @@ public partial class ActionsPage : ContentPage
         var catalog = Catalog;
         if (catalog.FindWidget(id) is not null) { folded.Remove(HaBranch); folded.Remove(WidgetsBranch); }
         else if (catalog.FindAction(id) is not null) { folded.Remove(HaBranch); folded.Remove(ActionsBranch); }
+        else if (catalog.FindPrompt(id) is not null) { folded.Remove(HaBranch); folded.Remove(PromptsBranch); }
         else if (catalog.FindMeeting(id) is not null) { folded.Remove(ZoomBranch); folded.Remove(MeetingsBranch); }
         else if (ZoomParts.Find(id) is not null) folded.Remove(ZoomBranch);
         else if (catalog.FindShortcut(id) is not null) { folded.Remove(PcBranch); folded.Remove(ShortcutsBranch); }
@@ -329,6 +344,7 @@ public partial class ActionsPage : ContentPage
     void AddAction() => Add(c => (c.AddAction("New action", out var id), id));
     void AddMeeting() => Add(c => (c.AddMeeting("New meeting", out var id), id));
     void AddShortcut() => Add(c => (c.AddShortcut("New shortcut", out var id), id));
+    void AddPrompt() => Add(c => (c.AddPrompt("New prompt", out var id), id));
 
     // ---- The editor
 
@@ -338,26 +354,29 @@ public partial class ActionsPage : ContentPage
         var action = Action;
         var meeting = Meeting;
         var shortcut = Shortcut;
+        var prompt = Prompt;
         var zoomPart = Part;
         var pcPart = PcInfo;
         var voicePart = VoiceInfo;
         var ha = widget is not null || action is not null;
         var builtIn = zoomPart is not null || pcPart is not null || voicePart is not null;
-        EditorScroll.IsVisible = ha || meeting is not null || shortcut is not null || builtIn;
+        EditorScroll.IsVisible = ha || meeting is not null || shortcut is not null || prompt is not null || builtIn;
         if (!EditorScroll.IsVisible) return;
 
         KindLine.IsVisible = !builtIn;
         KindLine.Text = widget is not null ? "Home Assistant widget: shows one thing, and can do something when tapped"
             : action is not null ? "Home Assistant action: does one thing"
             : meeting is not null ? "Zoom meeting: tap its tile on the Show to join it on this PC"
+            : prompt is not null ? "Prompt: the Show asks first, sends this to your OpenClaw agent through Home Assistant, and shows the answer when the agent sends it back"
             : "PC shortcut: tap its tile on the Show to do it on this PC";
         PartEditor.IsVisible = builtIn;
         NameField.IsVisible = !builtIn;
         MeetingField.IsVisible = meeting is not null;
         ShortcutFields.IsVisible = shortcut is not null;
+        PromptFields.IsVisible = prompt is not null;
         LiveTry.IsVisible = IsLive;
         HaFields.IsVisible = ha;
-        LooksFields.IsVisible = ha || shortcut is not null;
+        LooksFields.IsVisible = ha || shortcut is not null || prompt is not null;
         DeleteButton.IsVisible = !builtIn;
         UsedOn.IsVisible = !builtIn;
         EchoMuseFields.IsVisible = voicePart?.Part == VoicePart.Assistant;
@@ -365,7 +384,7 @@ public partial class ActionsPage : ContentPage
         if (!builtIn)
         {
             populating = true;
-            var name = widget?.Name ?? action?.Name ?? meeting?.Name ?? shortcut!.Name;
+            var name = widget?.Name ?? action?.Name ?? meeting?.Name ?? shortcut?.Name ?? prompt!.Name;
             if (NameEntry.Text != name && !NameEntry.IsFocused) NameEntry.Text = name;
             populating = false;
             var tiles = TileCatalog.TilesUsing(host.Layouts, selectedId!);
@@ -385,11 +404,12 @@ public partial class ActionsPage : ContentPage
         }
         if (meeting is not null) RefreshMeeting(meeting);
         if (shortcut is not null) RefreshShortcut(shortcut);
+        if (prompt is not null) RefreshPrompt(prompt);
         if (ha) RefreshHa(widget, action);
-        if (ha || shortcut is not null)
+        if (ha || shortcut is not null || prompt is not null)
         {
-            RefreshSwatches(widget?.Accent ?? action?.Accent ?? shortcut!.Accent);
-            ShowIcon(widget?.Icon ?? action?.Icon ?? shortcut!.Icon);
+            RefreshSwatches(widget?.Accent ?? action?.Accent ?? shortcut?.Accent ?? prompt!.Accent);
+            ShowIcon(widget?.Icon ?? action?.Icon ?? shortcut?.Icon ?? prompt!.Icon);
         }
         if (IsLive) ShowLiveNow();
         RefreshPreview();
@@ -433,6 +453,26 @@ public partial class ActionsPage : ContentPage
         else if (Action is { } a) Change(Catalog.Replace(a with { Name = name }), soon: true);
         else if (Meeting is { } m) Change(Catalog.Replace(m with { Name = name }), soon: true);
         else if (Shortcut is { } x) Change(Catalog.Replace(x with { Name = name }), soon: true);
+        else if (Prompt is { } p) Change(Catalog.Replace(p with { Name = name }), soon: true);
+    }
+
+    // ---- Prompts
+
+    void RefreshPrompt(PromptDefinition prompt)
+    {
+        populating = true;
+        if (!PromptEntry.IsFocused && PromptEntry.Text != (prompt.Text ?? "")) PromptEntry.Text = prompt.Text ?? "";
+        PromptEntry.MaxLength = PromptDefinition.MaxTextLength;
+        populating = false;
+        PromptNote.Text = host.PromptScriptProblem
+            ?? "The agent answers by calling the Home Assistant script echopanel_reply, which the companion adds to Home Assistant for you. "
+             + "If the agent can only use what is exposed to Assist, expose that script to it.";
+    }
+
+    void OnPromptChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (populating || Prompt is not { } p) return;
+        Change(Catalog.Replace(p with { Text = e.NewTextValue }), soon: true);
     }
 
     // ---- Built-in parts, of Zoom and of the PC
@@ -894,6 +934,7 @@ public partial class ActionsPage : ContentPage
                 if (Widget is { } w) Change(Catalog.Replace(w with { Accent = name }));
                 else if (Action is { } a) Change(Catalog.Replace(a with { Accent = name }));
                 else if (Shortcut is { } x) Change(Catalog.Replace(x with { Accent = name }));
+                else if (Prompt is { } p) Change(Catalog.Replace(p with { Accent = name }));
                 RefreshSwatches(name);
             };
             swatch.GestureRecognizers.Add(tap);
@@ -909,12 +950,13 @@ public partial class ActionsPage : ContentPage
 
     async void OnChooseIcon(object? sender, TappedEventArgs e)
     {
-        var current = Widget?.Icon ?? Action?.Icon ?? Shortcut?.Icon;
-        var name = Widget?.Name ?? Action?.Name ?? Shortcut?.Name;
+        var current = Widget?.Icon ?? Action?.Icon ?? Shortcut?.Icon ?? Prompt?.Icon;
+        var name = Widget?.Name ?? Action?.Name ?? Shortcut?.Name ?? Prompt?.Name;
         if (current is null || await IconPopup.Choose(this, $"The icon for “{name}”", current) is not { Icon: { } icon }) return;
         if (Widget is { } w) Change(Catalog.Replace(w with { Icon = icon }));
         else if (Action is { } a) Change(Catalog.Replace(a with { Icon = icon }));
         else if (Shortcut is { } x) Change(Catalog.Replace(x with { Icon = icon }));
+        else if (Prompt is { } p) Change(Catalog.Replace(p with { Icon = icon }));
         ShowIcon(icon);
     }
 

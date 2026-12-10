@@ -108,6 +108,15 @@
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
 
+                    <!-- A prompt: what the OpenClaw agent is asked when its tile is tapped -->
+                    <VerticalStackLayout x:Name="PromptFields" Spacing="6" IsVisible="False">
+                        <Label Text="What to ask" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                        <Editor x:Name="PromptEntry" TextChanged="OnPromptChanged" HeightRequest="140" FontSize="13"
+                                TextColor="{x:Static ui:Theme.Text}" PlaceholderColor="{x:Static ui:Theme.TextMuted}"
+                                Placeholder="Tell me a joke" WidthRequest="620" HorizontalOptions="Start" />
+                        <Label x:Name="PromptNote" Style="{StaticResource Caption}" MaximumWidthRequest="620" HorizontalOptions="Start" />
+                    </VerticalStackLayout>
+
                     <!-- What Zoom or the PC is doing now, and trying it here -->
                     <VerticalStackLayout x:Name="LiveTry" Spacing="6" IsVisible="False">
                         <Label x:Name="LiveNow" Style="{StaticResource Caption}" FontSize="13" Margin="0,6,0,0" />
