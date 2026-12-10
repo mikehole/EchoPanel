@@ -77,7 +77,10 @@ This runs the debug panel on an Android emulator shaped like the Show: Android 1
 landscape, at the Show's density. The first run downloads the emulator and its system image (about
 1.5 GB) and creates an emulator called `EchoShow5`. After that it starts the emulator if it isn't
 running, then builds, installs and starts the panel as its home screen. Run it again after any
-change. `-NoDeploy` only starts the emulator; `-Recreate` wipes it and makes it again.
+change. `-NoDeploy` only starts the emulator; `-Recreate` wipes it and makes it again. It also
+gives the emulator your PC's microphone for the voice tiles, which an emulator otherwise feeds
+silence. If you start the emulator another way, turn on **Virtual microphone uses host audio input**
+under Extended controls (…) → Microphone.
 
 The emulator is x86_64, so the panel is built for it with `-p:ForEmulator=true` instead of the
 Show's 32-bit ARM. That build also skips mDNS, which can't cross the emulator's NAT: it offers

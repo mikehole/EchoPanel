@@ -87,7 +87,10 @@ if (-not $serial) {
     }
 }
 while ((& $adb -s $serial shell getprop sys.boot_completed 2>$null) -ne '1') { Start-Sleep -Seconds 2 }
-Write-Host "$Name is up as $serial."
+# The emulator's microphone hears only silence until it's told to use the PC's, on every start, so
+# the voice tiles say "Didn't hear anything." This turns it on, as Extended controls → Microphone does.
+& $adb -s $serial emu avd hostmicon | Out-Null
+Write-Host "$Name is up as $serial, using this PC's microphone."
 
 if ($NoDeploy) { return }
 
