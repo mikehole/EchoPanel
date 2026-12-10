@@ -47,7 +47,7 @@ public sealed class MdnsAdvertiser(string companionId, string name, int port) : 
             var values = new[] { companionId, name };
             var ip4 = BitConverter.ToUInt32(ip.GetAddressBytes()); // IP4_ADDRESS is in network order, as the bytes are
             instance = DnsServiceConstructInstance(
-                $"EchoPanel on {machine}.{PanelLink.ServiceType}.local", $"{machine}.local",
+                $"EchoPanel on {name}.{PanelLink.ServiceType}.local", $"{machine}.local",
                 ref ip4, IntPtr.Zero, (ushort)port, 0, 0, (uint)keys.Length, keys, values);
             if (instance == IntPtr.Zero) { Problem = "Windows couldn't build the mDNS announcement."; return; }
 

@@ -42,9 +42,6 @@ public sealed class CompanionStateStore(string path)
 {
     public string Path { get; } = path;
 
-    public static CompanionStateStore Default() => new(System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "companion.json"));
-
     /// <summary>The saved state; a new one, saved at once, when there is none, so the id never changes.</summary>
     public CompanionState Load()
     {

@@ -8,10 +8,6 @@ public sealed class LayoutStore(string path)
 {
     public string Path { get; } = path;
 
-    /// <summary>The companion's own file, under the user's local application data.</summary>
-    public static LayoutStore Default() => new(System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "layout.json"));
-
     /// <summary>The saved layout, or null when there is none yet.</summary>
     /// <exception cref="LayoutException">The file exists but isn't a layout this build can read.</exception>
     public PanelLayout? Load()

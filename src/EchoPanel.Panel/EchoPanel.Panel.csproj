@@ -5,6 +5,10 @@
 		<TargetFramework>net10.0-android</TargetFramework>
 		<!-- The Echo Show 5's LineageOS userspace is 32-bit (armeabi-v7a), which .NET 10 no longer builds by default. -->
 		<RuntimeIdentifiers>android-arm</RuntimeIdentifiers>
+		<!-- emulator.ps1 builds for the x86_64 emulator instead (-p:ForEmulator=true). -->
+		<RuntimeIdentifiers Condition="'$(ForEmulator)' == 'true'">android-x64</RuntimeIdentifiers>
+		<!-- And finds the debug companion at the emulator's host, 10.0.2.2, as mDNS can't reach it (CompanionFinder). -->
+		<DefineConstants Condition="'$(ForEmulator)' == 'true'">$(DefineConstants);EMULATOR</DefineConstants>
 
 		<OutputType>Exe</OutputType>
 		<RootNamespace>EchoPanel.Panel</RootNamespace>

@@ -61,10 +61,43 @@ If your Show already runs LineageOS with adb over Wi-Fi:
 ```powershell
 ./deploy.ps1 -Device <show-address>:5555
 adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-dotnet run --project src/EchoPanel.Companion
+./install-companion.ps1
 ```
 
-Then choose your PC on the Show, and approve the code in the companion.
+Start **EchoPanel Companion** from the Start menu, choose your PC on the Show, and approve the code
+in the companion.
+
+### Without a Show
+
+```powershell
+./emulator.ps1
+```
+
+This runs the debug panel on an Android emulator shaped like the Show: Android 11, 960 × 480,
+landscape, at the Show's density. The first run downloads the emulator and its system image (about
+1.5 GB) and creates an emulator called `EchoShow5`. After that it starts the emulator if it isn't
+running, then builds, installs and starts the panel as its home screen. Run it again after any
+change. `-NoDeploy` only starts the emulator; `-Recreate` wipes it and makes it again.
+
+The emulator is x86_64, so the panel is built for it with `-p:ForEmulator=true` instead of the
+Show's 32-bit ARM. That build also skips mDNS, which can't cross the emulator's NAT: it offers
+**This PC (debug companion)**, the debug companion on the PC running the emulator
+(`10.0.2.2:8791`), and pairs with it as a Show would, code and all.
+
+### A debug companion beside the installed one
+
+A debug build of the companion (`dotnet run --project src/EchoPanel.Companion`, or F5) is a
+second companion, so it can run while the installed one keeps your Shows going:
+
+- It keeps its files in `%LOCALAPPDATA%\EchoPanel.Debug`, not `%LOCALAPPDATA%\EchoPanel`, so it
+  has its own identity, certificate and pairings, and saving a layout in it reaches only the
+  panels paired with it.
+- It serves on port 8791, not 8790, and calls itself "*your PC* (debug)".
+- Its first start copies the installed companion's layouts, tiles and pictures. It doesn't copy
+  the Home Assistant or EchoMuse sign-ins: sign it in to Home Assistant on its own. (A companion
+  deletes the Home Assistant tokens of Shows it doesn't know, so a copy would delete your Shows'.)
+
+The emulator's panel pairs with it. A real Show can too, if TCP 8791 is open inbound.
 
 ## Status
 

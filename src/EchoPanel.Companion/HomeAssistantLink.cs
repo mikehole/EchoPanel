@@ -66,8 +66,7 @@ public sealed class HomeAssistantLink
         saved = Load();
     }
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "homeassistant.json");
+    public static string DefaultPath => CompanionFiles.File("homeassistant.json");
 
     public event EventHandler? Changed;
 

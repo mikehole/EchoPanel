@@ -13,12 +13,6 @@ public sealed class LayoutLibraryStore(string path, string? legacyPath = null)
     public string Path { get; } = path;
     public string? LegacyPath { get; } = legacyPath;
 
-    public static LayoutLibraryStore Default()
-    {
-        var dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel");
-        return new(System.IO.Path.Combine(dir, "layouts.json"), System.IO.Path.Combine(dir, "layout.json"));
-    }
-
     /// <summary>The file the layouts were last read from or will be written to, whichever exists.</summary>
     public string? ExistingPath => File.Exists(Path) ? Path : LegacyPath is not null && File.Exists(LegacyPath) ? LegacyPath : null;
 

@@ -47,15 +47,28 @@ outranks this skill and the docs: its authors maintain the tool.
 ```powershell
 dotnet test tests/EchoPanel.Core.Tests                    # the core; no device needed
 dotnet build src/EchoPanel.Companion -f net10.0-windows10.0.19041.0
-dotnet run --project src/EchoPanel.Companion
+dotnet run --project src/EchoPanel.Companion             # the debug companion, beside the installed one
+./install-companion.ps1                                    # the installed (Release) companion the Shows use
 ./deploy.ps1 -Device <show-address>:5555                   # or set $env:ECHOPANEL_DEVICE
 ```
 
-- **Close the running companion before building it.** A running `EchoPanel.Companion.exe` locks the
-  output and the build fails with a file-in-use error.
+- **A debug companion is a separate companion** (`CompanionFiles.cs`): `%LOCALAPPDATA%\EchoPanel.Debug`,
+  port 8791 (`PanelLink.DebugPort`), named "<machine> (debug)". Its first start copies the installed
+  one's layouts, tiles and pictures, never `homeassistant.json` or `echomuse.json`: `SyncShows`
+  deletes the HA tokens of Shows a companion doesn't know, so a copy would delete the live Shows'.
+  Every companion file path goes through `CompanionFiles.File`; don't add one that doesn't.
+- **Close that build's running companion before building it.** A running `EchoPanel.Companion.exe`
+  locks its own output folder and the build fails with a file-in-use error. The installed one runs
+  from `%LOCALAPPDATA%\Programs\EchoPanel Companion` and doesn't get in the way.
 - `deploy.ps1` finds JDK 17 under `C:\Program Files\Microsoft` when `JAVA_HOME` isn't set, connects
   adb and runs `-t:Run` on the panel.
-- The panel must keep `<RuntimeIdentifiers>android-arm</RuntimeIdentifiers>`. Without it the install
+- `./emulator.ps1` runs the debug panel on an x86_64 Android 11 emulator (`EchoShow5`, 960 × 480,
+  density 196), building it with `-p:ForEmulator=true` (android-x64). It needs no permission to
+  deploy, so prefer it for checking UI work. mDNS doesn't cross the emulator's NAT, so that build
+  (`EMULATOR` constant, `CompanionFinder.cs`) lists only "This PC (debug companion)" at
+  `10.0.2.2:8791` and finds any paired id there: run the debug companion to pair it. Once it's paired, its tiles are as real as a Show's
+  (rule 4 applies). Its adb serial is `emulator-5554` unless another emulator is running.
+- The panel must keep `<RuntimeIdentifiers>android-arm</RuntimeIdentifiers>` for the Show. Without it the install
   fails with `IncompatibleCpuAbiException`: the Show's kernel is 64-bit but its userspace is 32-bit.
 - Home screen after first install:
   `adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity`
@@ -72,7 +85,7 @@ To change page, swipe in the empty strip along the bottom (the page dots), which
 
 ## The companion's files
 
-`%LOCALAPPDATA%\EchoPanel\`: `layouts.json` (all layouts), `tiles.json` (the catalog of widgets,
+`%LOCALAPPDATA%\EchoPanel\` (a debug build: `EchoPanel.Debug\`, the same files): `layouts.json` (all layouts), `tiles.json` (the catalog of widgets,
 actions, shortcuts, meetings), `companion.json` (identity and pairings), `homeassistant.json`,
 `link-certificate.protected` (DPAPI), `pictures\` (app icons by id).
 

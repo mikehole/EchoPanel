@@ -243,13 +243,15 @@ LineageOS's own launcher: Settings → Apps → Default apps → Home app.
 
 ### Run the companion and pair
 
-On the PC:
+On the PC, install the companion:
 
 ```powershell
-dotnet run --project src/EchoPanel.Companion
+./install-companion.ps1
 ```
 
-The companion lives in the system tray; click its icon to open the window.
+Then start **EchoPanel Companion** from the Start menu. It lives in the system tray; click its icon
+to open the window. (`dotnet run --project src/EchoPanel.Companion` runs a debug build instead,
+which is a second companion with its own pairings on port 8791: see the README.)
 
 1. On the Show, EchoPanel opens on **Pair with your PC** and lists the PCs running the companion
    on your network. Tap yours.

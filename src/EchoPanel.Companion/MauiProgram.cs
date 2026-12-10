@@ -7,6 +7,9 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
+		// Before anything opens a file: a debug build starts from the installed companion's layouts.
+		CompanionFiles.SeedFromInstalled();
+
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()

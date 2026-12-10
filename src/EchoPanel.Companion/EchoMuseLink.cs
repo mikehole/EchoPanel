@@ -38,8 +38,7 @@ public sealed class EchoMuseLink
         saved = Load();
     }
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "echomuse.json");
+    public static string DefaultPath => CompanionFiles.File("echomuse.json");
 
     public event EventHandler? Changed;
 

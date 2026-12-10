@@ -20,7 +20,7 @@
 | `Weather/` | `OpenMeteo` (forecast and place search, the only `IWeatherSource`), `WeatherPlace` (rounded to 2 decimals), `WeatherReport`, `WeatherCodes` (WMO code → text and MDI icon), `WeatherLine` ("7° · Light rain from 15:00" from a report and the time now). |
 | `Zoom/` | `ZoomReader` turns Zoom's MSAA names into `ZoomState`; `ZoomLink` builds join links. |
 | `HomeAssistant/` | `HaDiscovery` + `Mdns` (zeroconf), `HaProbe`, `HaApi` (REST), `HaSocket` (WebSocket API, state subscriptions), `HaAddress`. |
-| `Link/` | Show ↔ PC link. `PanelLink` constants (service `_echopanel._tcp`, port 8790, `/pair`, `/events`, `/run`). `CompanionServer` (TLS listener, SSE events: layout, settings, homeassistant, pc), `CompanionClient` (the Show's side), `Pairing` + `PairingCode` (code both sides show), `LinkCertificate` (pinned at pairing), `Sse`. |
+| `Link/` | Show ↔ PC link. `PanelLink` constants (service `_echopanel._tcp`, port 8790, `DebugPort` 8791, `/pair`, `/events`, `/run`). `CompanionServer` (TLS listener, SSE events: layout, settings, homeassistant, pc), `CompanionClient` (the Show's side), `Pairing` + `PairingCode` (code both sides show), `LinkCertificate` (pinned at pairing), `Sse`. |
 
 ## src/EchoPanel.UI (MAUI library both apps draw with)
 
@@ -49,6 +49,7 @@
 
 | File | What it holds |
 |---|---|
+| `CompanionFiles.cs` | The companion's folder, port and name: a debug build is a second companion (`EchoPanel.Debug`, 8791), seeded with the installed one's layouts. |
 | `CompanionHost.cs` | Owns the stores, the server, and what a Show's `/run` does (`RunForShow`). |
 | `HomePage`, `LayoutPage`, `PanelsPage`, `HomeAssistantPage`, `ActionsPage` | The five pages in the window. `LayoutPage` is the designer (drag and drop, `RebuildPreview`). |
 | `Popup.cs`, `IconPopup.cs`, `AppPopup.cs`, `IconPicker.cs`, `IconChoices.cs` | The card-over-dimmed-page popups, the icon chooser and the app chooser. |

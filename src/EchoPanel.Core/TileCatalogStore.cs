@@ -7,9 +7,6 @@ public sealed class TileCatalogStore(string path)
 {
     public string Path { get; } = path;
 
-    public static TileCatalogStore Default() => new(System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "tiles.json"));
-
     /// <summary>The saved catalog, or null when there is none yet. An older version is returned as it is, for <see cref="TileCatalog.Upgrade"/>.</summary>
     /// <exception cref="LayoutException">The file exists but isn't one this build can read.</exception>
     public TileCatalog? Load()

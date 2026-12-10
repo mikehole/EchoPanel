@@ -15,12 +15,11 @@ public sealed class CompanionHost
 {
     public static CompanionHost Instance { get; } = new();
 
-    readonly LayoutLibraryStore layoutStore = LayoutLibraryStore.Default();
-    readonly TileCatalogStore catalogStore = TileCatalogStore.Default();
+    readonly LayoutLibraryStore layoutStore = new(CompanionFiles.File("layouts.json"), CompanionFiles.File("layout.json"));
+    readonly TileCatalogStore catalogStore = new(CompanionFiles.File("tiles.json"));
 
     /// <summary>The pictures icons can name: apps' own icons taken from this PC, and pictures added from files.</summary>
-    public PictureStore PictureStore { get; } = new(System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "pictures"));
+    public PictureStore PictureStore { get; } = new(CompanionFiles.File("pictures"));
 #if WINDOWS
     Platforms.Windows.MdnsAdvertiser? advertiser;
 
@@ -186,19 +185,19 @@ public sealed class CompanionHost
 
     public void Start(IDispatcher dispatcher)
     {
-        var states = CompanionStateStore.Default();
+        var states = new CompanionStateStore(CompanionFiles.File("companion.json"));
         var certificate = LinkIdentity.Load(LinkIdentity.DefaultPath, out var certificateProblem);
         LinkProblem = certificateProblem;
         try
         {
-            Server = new CompanionServer(states, Resolved, certificate);
+            Server = new CompanionServer(states, Resolved, certificate, CompanionFiles.Port) { Name = CompanionFiles.Name };
         }
         catch (LayoutException e)
         {
             // An unreadable state file is kept aside; panels paired with it will need pairing again.
             File.Move(states.Path, Path.ChangeExtension(states.Path, ".unreadable.json"), overwrite: true);
             LinkProblem = $"{e.Message} Panels will need pairing again.";
-            Server = new CompanionServer(states, Resolved, certificate);
+            Server = new CompanionServer(states, Resolved, certificate, CompanionFiles.Port) { Name = CompanionFiles.Name };
         }
 
         Server.PairingRequested += (_, request) => dispatcher.Dispatch(() => PairingRequested?.Invoke(this, request));
@@ -239,7 +238,7 @@ public sealed class CompanionHost
         }
         catch (SocketException e)
         {
-            LinkProblem = $"Can't take port {PanelLink.Port} for the panels: {e.Message}";
+            LinkProblem = $"Can't take port {CompanionFiles.Port} for the panels: {e.Message}";
             Server = null;
             return;
         }

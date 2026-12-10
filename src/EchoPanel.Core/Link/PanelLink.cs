@@ -17,6 +17,9 @@ public static class PanelLink
     /// <summary>Fixed rather than chosen at random, so a firewall rule for it stays valid.</summary>
     public const int Port = 8790;
 
+    /// <summary>A debug build of the companion's, so it can run beside an installed one (and the emulator's panel pairs with it).</summary>
+    public const int DebugPort = Port + 1;
+
     /// <summary>
     /// POST a <see cref="PairRequest"/> to start, which answers with the companion's commitment; POST a
     /// <see cref="PairNonce"/> to /pair/{requestId}/<see cref="NonceSegment"/>, which answers with the

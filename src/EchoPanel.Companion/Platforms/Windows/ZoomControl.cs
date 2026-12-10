@@ -42,8 +42,7 @@ public sealed class ZoomControl : IDisposable
     public bool Watching { get; set; }
 
     /// <summary>Where the last description of Zoom's windows was written, for checking the names against a new Zoom.</summary>
-    public static string DiagnosticsPath { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "zoom-diagnostics.txt");
+    public static string DiagnosticsPath { get; } = CompanionFiles.File("zoom-diagnostics.txt");
 
     public void Start() => thread.Start();
 

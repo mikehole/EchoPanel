@@ -11,8 +11,7 @@ namespace EchoPanel.Companion;
 /// </summary>
 public static class LinkIdentity
 {
-    public static readonly string DefaultPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EchoPanel", "link-certificate.protected");
+    public static readonly string DefaultPath = CompanionFiles.File("link-certificate.protected");
 
     /// <summary>The certificate, made now if there isn't one. <paramref name="problem"/> says if the old one couldn't be read.</summary>
     public static X509Certificate2 Load(string path, out string? problem)

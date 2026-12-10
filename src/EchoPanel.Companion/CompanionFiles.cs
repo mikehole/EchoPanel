@@ -1,0 +1,58 @@
+using EchoPanel.Core.Link;
+
+namespace EchoPanel.Companion;
+
+/// <summary>
+/// Where this companion keeps its files, the port it serves the Shows on, and the name it goes by.
+/// A debug build is a second companion beside the installed (Release) one, so working on the
+/// companion never touches the Shows on the wall: its own folder (<c>%LOCALAPPDATA%\EchoPanel.Debug</c>),
+/// so its own identity, certificate, pairings and Home Assistant sign-in; its own port
+/// (<see cref="PanelLink.DebugPort"/>); and "(debug)" after its name.
+/// </summary>
+public static class CompanionFiles
+{
+#if DEBUG
+    public const bool IsDebug = true;
+    public const int Port = PanelLink.DebugPort;
+    const string FolderName = "EchoPanel.Debug";
+#else
+    public const bool IsDebug = false;
+    public const int Port = PanelLink.Port;
+    const string FolderName = "EchoPanel";
+#endif
+
+    static readonly string LocalData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+    public static string Folder { get; } = Path.Combine(LocalData, FolderName);
+
+    public static string File(string name) => Path.Combine(Folder, name);
+
+    public static string Name { get; } = IsDebug ? $"{Environment.MachineName} (debug)" : Environment.MachineName;
+
+    /// <summary>
+    /// A debug companion's first start takes the installed one's layouts, tiles and pictures, so it has
+    /// something to show. Nothing else: not its identity or certificate (it is another companion), and
+    /// not its Home Assistant or EchoMuse files, because a companion deletes the Home Assistant tokens of
+    /// every Show it doesn't know, and this one knows none of the installed one's Shows.
+    /// </summary>
+    public static void SeedFromInstalled()
+    {
+        if (!IsDebug || Directory.Exists(Folder)) return;
+        var installed = Path.Combine(LocalData, "EchoPanel");
+        Directory.CreateDirectory(Folder);
+        if (!Directory.Exists(installed)) return;
+
+        foreach (var name in new[] { "layouts.json", "layout.json", "tiles.json" })
+        {
+            var from = Path.Combine(installed, name);
+            if (System.IO.File.Exists(from)) System.IO.File.Copy(from, File(name));
+        }
+        var pictures = Path.Combine(installed, "pictures");
+        if (Directory.Exists(pictures))
+        {
+            Directory.CreateDirectory(File("pictures"));
+            foreach (var picture in Directory.EnumerateFiles(pictures))
+                System.IO.File.Copy(picture, Path.Combine(File("pictures"), Path.GetFileName(picture)));
+        }
+    }
+}

@@ -25,6 +25,17 @@ public sealed class CompanionFinder
     /// <summary>The list changed. Raised on whatever thread Android reports on.</summary>
     public event Action? Changed;
 
+#if EMULATOR
+    // emulator.ps1's builds: mDNS doesn't cross the emulator's NAT, but 10.0.2.2 is always the PC running
+    // it. So the debug companion on that PC (its own port, beside an installed one) is listed as found from
+    // the start, and whichever id pairing learns for it is found there too. The certificate is still
+    // pinned at pairing, as on a Show.
+    static readonly Uri EmulatorHost = new($"https://10.0.2.2:{PanelLink.DebugPort}/");
+
+    public IReadOnlyList<FoundCompanion> Companions => [new("emulator-host", "This PC (debug companion)", EmulatorHost)];
+
+    public FoundCompanion? Find(string id) => string.IsNullOrEmpty(id) ? null : new(id, "your PC", EmulatorHost);
+#else
     public IReadOnlyList<FoundCompanion> Companions
     {
         get { lock (gate) return byId.Values.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList(); }
@@ -34,6 +45,7 @@ public sealed class CompanionFinder
     {
         lock (gate) return byId.GetValueOrDefault(id);
     }
+#endif
 
     public void Start()
     {
