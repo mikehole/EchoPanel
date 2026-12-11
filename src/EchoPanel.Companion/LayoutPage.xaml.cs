@@ -58,7 +58,7 @@ public partial class LayoutPage : ContentPage
         Preview.CellDropped += (_, drop) => OnCellDropped(drop);
         Preview.PageShown += (_, index) =>
         {
-            if (!rebuilding && index != pageIndex) SelectPage(index, scroll: false);
+            if (!rebuilding && !Preview.IsMoving && index != pageIndex) SelectPage(index, scroll: false);
         };
 
         layoutId = host.Layouts.DefaultId;
@@ -414,7 +414,6 @@ public partial class LayoutPage : ContentPage
         AddTabButton.IsEnabled = layout.AddTab(pageIndex) is not null;
         PageUpButton.IsEnabled = layout.MovePage(pageIndex, -1) is not null;
         PageDownButton.IsEnabled = layout.MovePage(pageIndex, 1) is not null;
-        AddTileButton.IsEnabled = PageGrid.HasRoom(Page, TileSize.Button);
         PageIconGlyph.Icon = PageJumps.IconOf(layout, Page);
         PageIconName.Text = string.IsNullOrWhiteSpace(Page.Icon) ? "Default" : IconChoices.NameOf(Page.Icon);
         RefreshPalette(); // its pages to go to are every page but this one
@@ -459,12 +458,10 @@ public partial class LayoutPage : ContentPage
         pageIndex = Math.Clamp(index, 0, layout.Pages.Count - 1);
         SelectTile(null);
         RefreshPages();
-        if (scroll)
-        {
-            rebuilding = true;
-            Preview.ShowPage(pageIndex, animate: true);
-            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(500), () => rebuilding = false);
-        }
+        // Picked from the list, the preview jumps there: a jump is put right until it is there, while
+        // a slide on Windows can stop short or overshoot and was left on the wrong page. What it
+        // reports until it has settled is ignored (Preview.IsMoving).
+        if (scroll) Preview.ShowPage(pageIndex, animate: false);
     }
 
     void OnAddPage(object? sender, EventArgs e)
@@ -698,28 +695,6 @@ public partial class LayoutPage : ContentPage
         await Shell.Current.GoToAsync("//actions");
     }
 
-    /// <summary>Adds a tile showing one of the catalog's widgets or actions; with none defined there is nothing to add.</summary>
-    async void OnAddTile(object? sender, EventArgs e)
-    {
-        var choices = Choices();
-        if (choices.Count == 0)
-        {
-            if (await DisplayAlertAsync("Nothing to add yet",
-                    "A tile shows a widget, runs an action, or works Zoom or the PC. Make one or switch one on in Actions and widgets first.", "Go there", "Cancel"))
-                await Shell.Current.GoToAsync("//actions");
-            return;
-        }
-        var picked = await DisplayActionSheetAsync("Add a tile that shows", "Cancel", null, choices.Select(c => c.Text).ToArray());
-        var choice = choices.FirstOrDefault(c => c.Text == picked);
-        if (choice.Id is null) return;
-
-        if (!Apply(layout.AddTile(pageIndex, out var id, uses: choice.Id, label: NameFor(choice.Id)), "This page is full.")) return;
-        tileId = id;
-        RebuildPreview();
-        RefreshPages();
-        RefreshTileEditor();
-    }
-
     // ---- Dragging tiles: from the list on the right onto the page, around the page, and back off it
 
     /// <summary>The drag property a row of the list carries: the id of what a tile made from it uses.</summary>
@@ -728,13 +703,26 @@ public partial class LayoutPage : ContentPage
     /// <summary>A tile took the drop, so the preview behind it, which hears it too, leaves it alone.</summary>
     bool dropTaken;
 
+    /// <summary>Only a change in what is searched for rebuilds the list, not spaces at its ends.</summary>
+    void OnPaletteSearchChanged(object? sender, TextChangedEventArgs e)
+    {
+        if ((e.OldTextValue?.Trim() ?? "") == (e.NewTextValue?.Trim() ?? "")) return;
+        RefreshPalette();
+    }
+
     void RefreshPalette()
     {
         var catalog = host.Catalog;
+        var search = PaletteSearch.Text?.Trim() ?? "";
+        var anything = false;
         Palette.Children.Clear();
         void Group(string title, IEnumerable<(string Id, string Name, string Icon, string Accent)> items)
         {
             var list = items.ToList();
+            if (list.Count > 0) anything = true;
+            // A search matching the group's own name keeps the whole group.
+            if (search.Length > 0 && !title.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+                list = list.Where(i => i.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToList();
             if (list.Count == 0) return;
             Palette.Children.Add(new Label
             {
@@ -756,7 +744,9 @@ public partial class LayoutPage : ContentPage
         if (Palette.Children.Count == 0)
             Palette.Children.Add(new Label
             {
-                Text = "Nothing to add yet: make a widget, or switch parts of Zoom or the PC on, in Actions and widgets.",
+                Text = anything
+                    ? $"No tiles match “{search}”."
+                    : "Nothing to add yet: make a widget, or switch parts of Zoom or the PC on, in Actions and widgets.",
                 FontSize = 13, TextColor = Theme.TextMuted,
             });
     }
