@@ -39,8 +39,40 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
     readonly TaskCompletionSource<string> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     int dataOpened;
 
-    /// <summary>A control message, after pings have been answered. On the receiving thread.</summary>
-    public event Action<ControllerMessage>? Message;
+    readonly Lock messageGate = new();
+    Action<ControllerMessage>? message;
+    List<ControllerMessage>? held = [];
+
+    /// <summary>
+    /// A control message, after pings have been answered. On the receiving thread, except that messages
+    /// read before the first handler was added (the controller can answer the registration before
+    /// <see cref="Open"/> has returned) are held and handed to that handler, in order, as it is added.
+    /// </summary>
+    public event Action<ControllerMessage>? Message
+    {
+        add
+        {
+            lock (messageGate)
+            {
+                message += value;
+                if (held is not { } early) return;
+                held = null;
+                foreach (var m in early) value?.Invoke(m);
+            }
+        }
+        remove { lock (messageGate) message -= value; }
+    }
+
+    void Deliver(ControllerMessage m)
+    {
+        Action<ControllerMessage>? to;
+        lock (messageGate)
+        {
+            if (held is not null) { held.Add(m); return; }
+            to = message;
+        }
+        to?.Invoke(m);
+    }
 
     /// <summary>A data frame: its type and payload. On the receiving thread.</summary>
     public event Action<byte, ReadOnlyMemory<byte>>? Frame;
@@ -124,7 +156,7 @@ public sealed class EchoMuseConnection : ISatelliteLink, IAsyncDisposable
                         if (Interlocked.CompareExchange(ref dataOpened, 1, 0) == 0) _ = OpenData();
                         break;
                 }
-                Message?.Invoke(read);
+                Deliver(read);
             }
         }
         catch (Exception e) // anything: a reader that died without ending the connection would leave it hanging

@@ -592,6 +592,26 @@ public sealed class EchoMuseConnectionTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_welcome_that_arrives_before_anyone_listens_is_still_heard()
+    {
+        // The controller can answer the registration before Open's caller has subscribed: on a busy
+        // Show that left the panel connected but "Connecting to EchoMuse…" forever.
+        await using var connection = await EchoMuseConnection.Open(new Uri($"ws://localhost:{address.Port}/"), Access, "1", invoker);
+        var control = await Within(controlSocket.Task);
+        await Say(control, """{"type":"ack","features":[]}""");
+        await Within(dataSocket.Task);   // the connection has read the ack
+        await Say(control, """{"type":"pending"}""");
+        await Task.Delay(100);
+
+        var messages = new List<ControllerMessage>();
+        var gotSecond = new TaskCompletionSource();
+        connection.Message += m => { lock (messages) messages.Add(m); if (messages.Count == 2) gotSecond.TrySetResult(); };
+        await Within(gotSecond.Task.ContinueWith(_ => 0));
+        Assert.IsType<Acked>(messages[0]);   // in the order they came
+        Assert.IsType<Pending>(messages[1]);
+    }
+
+    [Fact]
     public async Task Mic_frames_are_not_queued_before_the_data_plane_is_open()
     {
         var wsAddress = new Uri($"ws://localhost:{address.Port}/");
