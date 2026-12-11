@@ -172,9 +172,16 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
         : LiveText is { } live ? live
         : IsOn ? Definition.OnText ?? (Kind == TileKind.Action ? "Running" : Brightness is { } level ? $"On · {level}%" : "On")
         : Definition.OffText ?? (Kind == TileKind.Action ? "Tap to run" : "Off");
-    public Color Background => IsOn ? Theme.Tint(Accent) : Theme.TileOff;
-    public Color IconColor => IsOn || Kind == TileKind.Sensor ? Accent : Theme.TextMuted;
-    public Color StateColor => IsOn ? Theme.Soft(Accent) : Theme.TextMuted;
+    /// <summary>
+    /// A toggle is in its colour while on and in a dimmer version of it while off. Anything else (an
+    /// action, a reading) has nothing to be off, so it is always in its colour, a little stronger while
+    /// it is running.
+    /// </summary>
+    bool Dimmed => Kind == TileKind.Toggle && !IsOn;
+
+    public Color Background => Dimmed ? Theme.Tint(Accent, 0.07f) : Theme.Tint(Accent, Kind != TileKind.Toggle && IsOn ? 0.24f : 0.16f);
+    public Color IconColor => Dimmed ? Theme.Tint(Accent, 0.5f) : Accent;
+    public Color StateColor => Dimmed ? Theme.Tint(Accent, 0.6f) : Theme.Soft(Accent);
 
     public event PropertyChangedEventHandler? PropertyChanged;
     void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));

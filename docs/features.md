@@ -36,9 +36,11 @@ other pages 8 × 4.
 
 A tile is one of three kinds:
 
-- **Toggle**: a light, switch or lock. Lights up in its own colour when on. Tap to switch it.
-- **Action**: a scene, a script, a command on the PC. Lights up briefly when tapped.
-- **Sensor**: a reading. Shows its value and does nothing when tapped.
+- **Toggle**: a light, switch or lock. In its own colour when on, and a dimmer version of it when
+  off. Tap to switch it.
+- **Action**: a scene, a script, a command on the PC. Always in its own colour, a little stronger
+  while it's running.
+- **Sensor**: a reading. Always in its own colour; shows its value and does nothing when tapped.
 
 Every tap gives a quick press-in, so you can feel that it registered. Anything that can't be undone
 casually (leaving a meeting, shutting the PC down, or any shortcut you mark that way) asks first.
