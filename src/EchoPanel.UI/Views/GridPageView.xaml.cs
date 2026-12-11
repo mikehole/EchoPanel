@@ -8,6 +8,7 @@ public partial class GridPageView : ContentView
     {
         InitializeComponent();
         HomeIcon.Text = Mdi.Glyph(PageJumps.HomeIcon);
+        BackIcon.Text = Mdi.Glyph("chevron-left");
     }
 
     protected override void OnBindingContextChanged()
@@ -16,15 +17,28 @@ public partial class GridPageView : ContentView
         HomeButton.IsVisible = BindingContext is PageState { IsFirst: false };
     }
 
-    async void OnHome(object? sender, TappedEventArgs e)
+    PanelView? Panel()
     {
         for (var parent = Parent; parent is not null; parent = parent.Parent)
-            if (parent is PanelView panel)
-            {
-                panel.ShowPage(0, animate: true);
-                break;
-            }
-        await HomeButton.ScaleToAsync(0.9, 70, Easing.CubicOut);
-        await HomeButton.ScaleToAsync(1, 160, Easing.SpringOut);
+            if (parent is PanelView panel) return panel;
+        return null;
+    }
+
+    async void OnHome(object? sender, TappedEventArgs e)
+    {
+        Panel()?.ShowPage(0, animate: true);
+        await Press(HomeIcon);
+    }
+
+    async void OnBack(object? sender, TappedEventArgs e)
+    {
+        Panel()?.GoBack();
+        await Press(BackIcon);
+    }
+
+    static async Task Press(VisualElement element)
+    {
+        await element.ScaleToAsync(0.9, 70, Easing.CubicOut);
+        await element.ScaleToAsync(1, 160, Easing.SpringOut);
     }
 }

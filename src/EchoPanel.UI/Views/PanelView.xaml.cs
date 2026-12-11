@@ -54,6 +54,41 @@ public partial class PanelView : ContentView
         if (home is not null) home.PropertyChanged += OnHomeChanged;
         swiped = pages?.Where(p => !p.IsTab).ToList() ?? [];
         Carousel.ItemsSource = swiped;
+        history.Clear();
+        shown = 0;
+    }
+
+    // The pages the panel was on before this one, latest last, for the back button. Emptied whenever
+    // the first page is reached, so going back never leads past it.
+    readonly List<int> history = [];
+    int shown;                  // the page last reported
+    DateTime movingUntil;       // a move ShowPage made is still sliding: the pages it passes aren't visits
+
+    void Visited(int page)
+    {
+        if (page == shown) return;
+        if (DateTime.UtcNow >= movingUntil) Remember(shown);
+        shown = page;
+        if (page == 0) history.Clear();
+    }
+
+    void Remember(int page)
+    {
+        if (history.Count > 0 && history[^1] == page) return;
+        history.Add(page);
+        if (history.Count > 20) history.RemoveAt(0);
+    }
+
+    /// <summary>Goes back to the page the panel was on before this one; home when there is none.</summary>
+    public void GoBack()
+    {
+        var page = 0;
+        if (history.Count > 0)
+        {
+            page = history[^1];
+            history.RemoveAt(history.Count - 1);
+        }
+        Move(page, animate: true, remember: false);
     }
 
     /// <summary>The layout's index of the page at carousel position <paramref name="position"/>, the tab in view for the home page.</summary>
@@ -78,10 +113,16 @@ public partial class PanelView : ContentView
 
     int latest = -1;   // the page last asked for, so a correction never undoes a newer request
 
-    public void ShowPage(int page, bool animate)
+    public void ShowPage(int page, bool animate) => Move(page, animate, remember: true);
+
+    void Move(int page, bool animate, bool remember)
     {
         if (Pages is not { Count: > 0 } pages) return;
         page = Math.Clamp(page, 0, pages.Count - 1);
+        if (remember && page != CurrentPage) Remember(CurrentPage);
+        shown = page;
+        if (page == 0) history.Clear();
+        movingUntil = DateTime.UtcNow + TimeSpan.FromMilliseconds(animate ? 1500 : 1400);
         if (home is not null && page < home.Tabs.Count) home.CurrentTab = page;
         var index = Math.Clamp(PositionOf(page), 0, swiped.Count - 1);
         var from = Carousel.Position;
@@ -178,6 +219,7 @@ public partial class PanelView : ContentView
 
     void OnPositionChanged(object? sender, PositionChangedEventArgs e)
     {
+        Visited(PageAt(e.CurrentPosition));
         PageShown?.Invoke(this, PageAt(e.CurrentPosition));
         WaitToReturnHome();
     }
@@ -186,6 +228,7 @@ public partial class PanelView : ContentView
     void OnHomeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(PageState.CurrentTab) || Carousel.Position != 0) return;
+        Visited(CurrentPage);
         PageShown?.Invoke(this, CurrentPage);
         WaitToReturnHome();
     }

@@ -15,7 +15,7 @@ sends them to the Show, and carries out anything the Show asks of the PC.
 - **Tabs**: the home page can have up to two more grids of tiles beside the same clock. Swipe up
   and down to move between them, or tap a tab's button by the clock.
 - **More pages** sit to the right of it: swipe left to get to them. Each has a title and its own
-  icon, a grid of tiles, and a home button in the corner. Dots along the bottom show where you are.
+  icon, a grid of tiles, and a back arrow and a home button in the corner. Dots along the bottom show where you are.
 - After a while on another page the Show slides back home. How long (or never) is set per Show.
 
 ![A Media page with track buttons, a wide play/pause tile showing the track, and app shortcuts](images/show-media.png)
@@ -57,7 +57,8 @@ your finger.
 - **A page tile** goes to another page when tapped, showing that page's icon.
 - **The pages tile** shows every page. As a button it opens a list; at any bigger size it draws the
   pages as buttons itself.
-- **The home button** in the corner of each page goes home.
+- **The back arrow** in the corner of each page goes back to the page you were on before it, and
+  **the home button** beside it goes home.
 
 ### Brightness and night
 

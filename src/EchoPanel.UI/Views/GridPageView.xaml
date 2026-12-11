@@ -10,18 +10,32 @@
     <!-- Every page after the first: its title and a small clock along the top, and below them a
          grid of 8 × 4 cells (PageGrid): room for eight tiles, or four buttons in each one's place. -->
     <Grid RowDefinitions="Auto,*" RowSpacing="14" Padding="26,16,24,30">
-        <!-- A house before the title goes back to the first page, on every page but that one. -->
+        <!-- On every page but the first, one button before the page's icon and title: its arrow half
+             goes back (the page the panel was on before), its house half to the first page. -->
         <HorizontalStackLayout Spacing="12">
             <Border x:Name="HomeButton" IsVisible="False"
-                    WidthRequest="36" HeightRequest="36" StrokeThickness="0" BackgroundColor="{x:Static local:Theme.TileOff}"
+                    HeightRequest="36" StrokeThickness="0" BackgroundColor="{x:Static local:Theme.TileOff}"
                     VerticalOptions="Center">
                 <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
-                <Border.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnHome" />
-                </Border.GestureRecognizers>
-                <Label x:Name="HomeIcon" FontFamily="MDI" FontSize="22"
-                       TextColor="{x:Static local:Theme.TextSecondary}" HorizontalOptions="Center" VerticalOptions="Center" />
+                <Grid ColumnDefinitions="30,34">
+                    <Grid BackgroundColor="Transparent">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnBack" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="BackIcon" FontFamily="MDI" FontSize="24" Margin="4,0,0,0"
+                               TextColor="{x:Static local:Theme.TextSecondary}" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Grid>
+                    <Grid Grid.Column="1" BackgroundColor="Transparent">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnHome" />
+                        </Grid.GestureRecognizers>
+                        <Label x:Name="HomeIcon" FontFamily="MDI" FontSize="22" Margin="0,0,4,0"
+                               TextColor="{x:Static local:Theme.TextSecondary}" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Grid>
+                </Grid>
             </Border>
+            <local:IconView Icon="{Binding Icon}" Color="{x:Static local:Theme.Teal}" Size="24"
+                            VerticalOptions="Center" Margin="2,0,-4,0" />
             <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" FontSize="20"
                    TextColor="{x:Static local:Theme.Text}" VerticalOptions="Center" />
         </HorizontalStackLayout>
