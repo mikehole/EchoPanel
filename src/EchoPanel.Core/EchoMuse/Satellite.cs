@@ -41,13 +41,22 @@ public enum SatelliteState
 }
 
 /// <summary>
-/// A button-only EchoMuse satellite: the Show behaving like a Dot whose wake word is unavailable. It
-/// never decides what a press means (the controller does: start a turn, or end one), and it opens the
-/// microphone only for a bounded turn the controller asks for, after a press or for a follow-up
-/// question. A plain <c>mic_start</c> ("listen locally") never opens it. While a turn streams, the Show
-/// enforces its own limits (<see cref="SpeechEnd"/>: no speech, end of speech, longest turn), so no
-/// lost message can leave the microphone open. Thread-safe: messages, frames and microphone pieces
-/// arrive on different threads; events are raised on whichever thread caused them.
+/// An EchoMuse satellite: the Show behaving like a Dot, in one of the two ways the controller can have
+/// its wake word heard (EchoMuse <c>docs/listening.md</c>, chosen per device as <c>owwOnDevice</c>).
+/// <list type="bullet">
+/// <item><b>Button only</b> ("On this Echo", the default): the Show can't hear a wake word itself, so it
+/// opens the microphone only for a bounded turn the controller asks for, after a press or for a
+/// follow-up question. A plain <c>mic_start</c> ("listen locally") never opens it. While a turn streams,
+/// the Show enforces its own limits (<see cref="SpeechEnd"/>: no speech, end of speech, longest turn), so
+/// no lost message can leave the microphone open.</item>
+/// <item><b>On the controller</b>: a plain <c>mic_start</c> streams the microphone all the time, every
+/// 80 ms frame, and the controller listens for the word and uses the frames already arriving for the
+/// turn. Nothing on the wire says a wake turn started or ended, except the controller's light ring
+/// (<see cref="Ring"/>), so the Show follows that for what it shows.</item>
+/// </list>
+/// It never decides what a press means (the controller does: start a turn, or end one). Thread-safe:
+/// messages, frames and microphone pieces arrive on different threads; events are raised on whichever
+/// thread caused them.
 /// </summary>
 public sealed class Satellite
 {
@@ -57,9 +66,11 @@ public sealed class Satellite
     readonly short[] frame = new short[EchoMuseProtocol.MicFrameSamples];
     int framed;
     ushort seq;
+    /// <summary>In a turn, decides when it ends; while streaming, only measures the voice for <see cref="Level"/>.</summary>
     SpeechEnd? end;
     double micGain = 1;
-    bool micOpen, conversation, flushing, receiving;
+    Mic mic;
+    bool controllerListens, conversation, flushing, receiving;
     SatelliteState state = SatelliteState.Offline;
 
     public Satellite(ISatelliteLink link, ISatelliteAudio audio)
@@ -85,6 +96,9 @@ public sealed class Satellite
     /// <summary>Whether a conversation is going on: from the first <c>mic_start</c> of a turn until the controller says it's over.</summary>
     public bool InConversation { get { lock (gate) return conversation; } }
 
+    /// <summary>Whether the microphone is streaming to the controller for it to hear the wake word.</summary>
+    public bool Streaming { get { lock (gate) return mic == Mic.Stream; } }
+
     /// <summary>The action button, released. False if it couldn't be sent.</summary>
     public bool Press()
     {
@@ -97,7 +111,9 @@ public sealed class Satellite
         switch (message)
         {
             case Acked:
-                link.SendControl(EchoMuseProtocol.ListenState());
+                bool streaming;
+                lock (gate) streaming = controllerListens;
+                link.SendControl(EchoMuseProtocol.ListenState(streaming));
                 Admission?.Invoke(null);
                 lock (gate) if (state == SatelliteState.Offline) Set(SatelliteState.Idle);
                 break;
@@ -111,13 +127,15 @@ public sealed class Satellite
                 OpenMic();
                 break;
             case MicStart { LockMic: false }:
-                // "Listen locally": nothing to do on a Show, except that after a turn it means the conversation is over.
+                // After a turn it means the conversation is over. Then: button only, "listen locally", which is
+                // nothing on a Show; with the controller listening, stream (and if already streaming, carry on).
                 lock (gate)
                 {
-                    CloseMic();
+                    if (mic == Mic.Turn || !controllerListens) CloseMic();
                     conversation = false;
                     if (state != SatelliteState.Offline) Set(SatelliteState.Idle);
                 }
+                OpenStream();
                 break;
             case MicStop:
                 lock (gate)
@@ -133,8 +151,11 @@ public sealed class Satellite
             case VolumeSet { Level: var level }:
                 audio.SetVolume(EchoMuseProtocol.GainFor(level));
                 break;
-            case Config { MicGainDb: { } db }:
-                lock (gate) micGain = Math.Pow(10, Math.Clamp(db, -20, 40) / 20);
+            case Config c:
+                OnConfig(c);
+                break;
+            case Ring { Shows: var shows }:
+                OnRing(shows);
                 break;
         }
     }
@@ -178,12 +199,82 @@ public sealed class Satellite
         link.SendControl(EchoMuseProtocol.PlaybackStats(report.Periods, report.Underruns));
     }
 
+    void OnConfig(Config c)
+    {
+        bool report, streaming;
+        lock (gate)
+        {
+            if (c.MicGainDb is { } db) micGain = Math.Pow(10, Math.Clamp(db, -20, 40) / 20);
+            streaming = c.OwwOnDevice is { } who ? EchoMuseProtocol.ControllerListens(who) : controllerListens;
+            report = streaming != controllerListens && state != SatelliteState.Offline;   // once admitted; the ack says it otherwise
+            controllerListens = streaming;
+            if (!streaming && mic == Mic.Stream)
+            {
+                CloseMic();
+                conversation = false;
+                if (state != SatelliteState.Offline) Set(SatelliteState.Idle);
+            }
+        }
+        // Going to the controller, it sends the mic_start once it has the word's model ready.
+        if (report) link.SendControl(EchoMuseProtocol.ListenState(streaming));
+    }
+
+    /// <summary>
+    /// The ring, which only means something while the stream is the turn's microphone: listening starts a
+    /// conversation (the word was heard, or Home Assistant asked a question), the spinner is thinking,
+    /// and off is the end of the turn.
+    /// </summary>
+    void OnRing(RingShows shows)
+    {
+        lock (gate)
+        {
+            if (!controllerListens || mic == Mic.Turn || state == SatelliteState.Offline) return;
+            switch (shows)
+            {
+                case RingShows.Listening when mic == Mic.Stream:
+                    conversation = true;
+                    end = new SpeechEnd(EchoMuseProtocol.MicRate);
+                    Set(SatelliteState.Listening);
+                    break;
+                case RingShows.Busy when conversation && state == SatelliteState.Listening:
+                    end = null;
+                    Set(SatelliteState.Thinking);
+                    break;
+                case RingShows.Off when conversation:
+                    end = null;
+                    conversation = false;
+                    Set(SatelliteState.Idle);
+                    break;
+            }
+        }
+    }
+
+    void OpenStream()
+    {
+        lock (gate)
+        {
+            if (state == SatelliteState.Offline || !controllerListens || mic != Mic.Closed) return;
+            mic = Mic.Stream;
+            framed = 0;
+            seq = 0;
+            end = null;
+        }
+        try { audio.StartMic(OnPiece); }
+        catch (Exception e)
+        {
+            // The controller asks again if no frames come, so there's nothing to end here.
+            lock (gate) if (mic == Mic.Stream) mic = Mic.Closed;
+            MicFailed?.Invoke(e.Message);
+        }
+    }
+
     void OpenMic()
     {
         lock (gate)
         {
-            if (state == SatelliteState.Offline || micOpen) return;
-            micOpen = true;
+            if (state == SatelliteState.Offline || mic == Mic.Turn) return;
+            CloseMic();   // a press while streaming: the turn takes the microphone
+            mic = Mic.Turn;
             conversation = true;
             framed = 0;
             seq = 0;
@@ -196,9 +287,9 @@ public sealed class Satellite
             // End the turn now rather than leave the controller waiting for audio that won't come.
             lock (gate)
             {
-                if (micOpen)
+                if (mic == Mic.Turn)
                 {
-                    micOpen = false;
+                    mic = Mic.Closed;
                     end = null;
                     link.SendData(EchoMuseProtocol.Sentinel(seq++, EchoMuseProtocol.NoSpeech));
                     Set(SatelliteState.Thinking);
@@ -211,25 +302,25 @@ public sealed class Satellite
     /// <summary>Holding the gate.</summary>
     void CloseMic()
     {
-        if (!micOpen) return;
-        micOpen = false;
+        if (mic == Mic.Closed) return;
+        mic = Mic.Closed;
         end = null;
         audio.StopMic();
     }
 
     void OnPiece(short[] piece, int count)
     {
-        double level;
+        double? level;
         lock (gate)
         {
-            if (!micOpen || end is null) return;
+            if (mic == Mic.Closed || (mic == Mic.Turn && end is null)) return;
             var span = piece.AsSpan(0, count);
             if (micGain != 1)
                 for (var i = 0; i < span.Length; i++)
                     span[i] = (short)Math.Clamp(span[i] * micGain, short.MinValue, short.MaxValue);
 
-            var heard = end.Add(span);
-            level = end.Level;
+            var heard = end?.Add(span);
+            level = end?.Level;
             for (var i = 0; i < span.Length; i++)
             {
                 frame[framed++] = span[i];
@@ -238,7 +329,8 @@ public sealed class Satellite
                 framed = 0;
             }
 
-            switch (heard)
+            // The stream has no limits of its own: the controller decides where a wake turn ends.
+            switch (mic == Mic.Turn ? heard : null)
             {
                 case Heard.Finished or Heard.TooLong:
                     link.SendData(EchoMuseProtocol.Sentinel(seq++, EchoMuseProtocol.SpeechEnded));
@@ -252,7 +344,7 @@ public sealed class Satellite
                     break;
             }
         }
-        Level?.Invoke(level);
+        if (level is { } l) Level?.Invoke(l);
     }
 
     /// <summary>Holding the gate.</summary>
@@ -262,4 +354,14 @@ public sealed class Satellite
         state = next;
         StateChanged?.Invoke(next);
     }
+}
+
+/// <summary>What the microphone is open for.</summary>
+enum Mic
+{
+    Closed,
+    /// <summary>A bounded turn, which the Show ends itself if the controller doesn't.</summary>
+    Turn,
+    /// <summary>The wake stream, for the controller to hear the word in: until the controller stops it.</summary>
+    Stream,
 }

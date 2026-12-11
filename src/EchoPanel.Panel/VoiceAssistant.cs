@@ -7,7 +7,8 @@ namespace EchoPanel.Panel;
 /// <summary>
 /// What a voice tile does when tapped. The Assistant tile is the Show's action button as an EchoMuse
 /// satellite: a tap starts a conversation, or ends the one going on, and the sheet follows what the
-/// satellite is doing (follow-up questions open it again by themselves); the reply is spoken, not shown.
+/// satellite is doing (the wake word and follow-up questions open it by themselves); the reply is spoken,
+/// not shown.
 /// Dictate listens until the speaker stops, turns it into words through Home Assistant's speech service,
 /// and has the PC type them. Everything here runs on the main thread.
 /// </summary>
@@ -111,7 +112,13 @@ public sealed class VoiceAssistant
             case SatelliteState.Speaking when showingAssistant:
                 sheet.Show("Speaking…");
                 break;
-            case SatelliteState.Idle or SatelliteState.Offline when showingAssistant:
+            case SatelliteState.Idle when showingAssistant:
+                // Not at once: a follow-up question ends one turn and starts the next straight away, and
+                // the sheet would blink. Listening again opens it, which keeps it open.
+                showingAssistant = false;
+                sheet.CloseIn(TimeSpan.FromMilliseconds(700));
+                break;
+            case SatelliteState.Offline when showingAssistant:
                 showingAssistant = false;
                 sheet.Close();
                 break;

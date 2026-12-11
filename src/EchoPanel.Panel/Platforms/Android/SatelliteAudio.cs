@@ -29,26 +29,30 @@ public sealed class SatelliteAudio : ISatelliteAudio
     int generation;
 
     Thread? recorder;
-    volatile bool recording;
+    /// <summary>Which recording may still hand on pieces: each one stops as soon as this moves on.</summary>
+    int recording;
 
     public void StartMic(Action<short[], int> piece)
     {
         StopMic();
+        // The last recording ends within a read (20 ms): let it release the microphone before the next opens it,
+        // as the stream hands over to a turn and back.
+        recorder?.Join(TimeSpan.FromMilliseconds(250));
+        var mine = Volatile.Read(ref recording);
         var size = Math.Max(AudioRecord.GetMinBufferSize(MicRate, ChannelIn.Mono, Encoding.Pcm16bit), MicPiece * 2 * 8);
         var record = Open(AudioSource.VoiceRecognition, size) ?? Open(AudioSource.Mic, size)
             ?? throw new InvalidOperationException("The Show's microphone couldn't be opened. Is EchoPanel allowed to use it?");
-        recording = true;
         record.StartRecording();
         recorder = new Thread(() =>
         {
             var buffer = new short[MicPiece];
             try
             {
-                while (recording)
+                while (Volatile.Read(ref recording) == mine)
                 {
                     var read = record.Read(buffer, 0, buffer.Length);
                     if (read <= 0) break;
-                    if (recording) piece(buffer, read);
+                    if (Volatile.Read(ref recording) == mine) piece(buffer, read);
                 }
             }
             catch (Exception e) { Android.Util.Log.Warn("EchoPanel", $"echomuse mic: {e.Message}"); }
@@ -61,7 +65,7 @@ public sealed class SatelliteAudio : ISatelliteAudio
         recorder.Start();
     }
 
-    public void StopMic() => recording = false;   // the thread stops and releases the recorder after its current read
+    public void StopMic() => Interlocked.Increment(ref recording);   // the thread stops and releases the recorder after its current read
 
     static AudioRecord? Open(AudioSource source, int size)
     {

@@ -46,7 +46,9 @@ public static class EchoMuseProtocol
     /// none of them. <c>oww_trigger</c> is the one stretch: the Show cannot score a wake word, but without
     /// it the controller turns "On this Echo" into shadow mode and expects a continuous microphone stream to
     /// score. With it and <c>oww_local_only</c>, and <see cref="ListenState"/> reporting degraded, the
-    /// controller treats the Show as button only, which is the truth.
+    /// controller treats the Show as button only, which is the truth. Set to "On the controller" in the
+    /// dashboard, the controller listens for the wake word itself whatever the Show announces, and the Show
+    /// streams (<see cref="ListenState"/> reporting stream).
     /// </summary>
     public static readonly IReadOnlyList<string> Capabilities = ["mic", "speaker", "buttons", "oww_trigger", "oww_local_only"];
 
@@ -85,8 +87,20 @@ public static class EchoMuseProtocol
 
     public static string Button() => Json(new JsonObject { ["type"] = "button", ["clickType"] = ActionClick, ["down"] = false });
 
-    public static string ListenState() =>
-        Json(new JsonObject { ["type"] = "listen_state", ["state"] = "degraded", ["reason"] = DegradedReason });
+    /// <summary>
+    /// What the Show does with its microphone between turns: streams it, while the controller listens for the
+    /// wake word (<see cref="Config.OwwOnDevice"/> off); otherwise nothing, button only.
+    /// </summary>
+    public static string ListenState(bool streaming = false) => streaming
+        ? Json(new JsonObject { ["type"] = "listen_state", ["state"] = "stream" })
+        : Json(new JsonObject { ["type"] = "listen_state", ["state"] = "degraded", ["reason"] = DegradedReason });
+
+    /// <summary>
+    /// Whether the controller listens for the wake word, from <c>owwOnDevice</c>: only "on" leaves it to the
+    /// device (which for a Show is no wake word at all). Anything else, unknown values included, is the
+    /// controller's, as the controller reads it (<c>em_shadow.normalise_mode</c>).
+    /// </summary>
+    public static bool ControllerListens(string owwOnDevice) => !owwOnDevice.Trim().Equals("on", StringComparison.OrdinalIgnoreCase);
 
     public static string PlaybackStats(int periods, int underruns) =>
         Json(new JsonObject { ["type"] = "playback_stats", ["periods"] = periods, ["underruns"] = underruns });
@@ -133,7 +147,13 @@ public static class EchoMuseProtocol
                 "mic_stop" => new MicStop(),
                 "speaker_flush" => new SpeakerFlush(),
                 "volume_set" when m.TryGetProperty("level", out var v) && v.TryGetInt32(out var level) => new VolumeSet(Math.Clamp(level, 0, 127)),
-                "config" => new Config(m.TryGetProperty("micGainDb", out var g) && g.TryGetDouble(out var db) ? db : null),
+                "config" => new Config(
+                    m.TryGetProperty("micGainDb", out var g) && g.TryGetDouble(out var db) ? db : null,
+                    Str(m, "owwOnDevice") is { Length: > 0 } who ? who : null),
+                "leds" when m.TryGetProperty("leds", out var leds) && leds.ValueKind == JsonValueKind.Array => new Ring(
+                    m.TryGetProperty("listening", out var listening) && listening.ValueKind == JsonValueKind.True ? RingShows.Listening
+                    : leds.EnumerateArray().Any(Lit) ? RingShows.Busy
+                    : RingShows.Off),
                 "ping" when m.TryGetProperty("id", out var id) && id.TryGetInt64(out var n) => new Ping(n),
                 _ => new Ignored(type),
             };
@@ -145,6 +165,11 @@ public static class EchoMuseProtocol
     /// The playback gain for <c>volume_set</c>'s level: 0.5 dB a step below unity at 127; 0 is silent.
     /// </summary>
     public static float GainFor(int level) => level <= 0 ? 0f : (float)Math.Pow(10, (level - 127) * 0.5 / 20);
+
+    static bool Lit(JsonElement led) =>
+        led.ValueKind == JsonValueKind.Object && (On(led, "r") || On(led, "g") || On(led, "b"));
+
+    static bool On(JsonElement led, string colour) => led.TryGetProperty(colour, out var v) && v.TryGetInt32(out var n) && n > 0;
 
     static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -166,7 +191,17 @@ public sealed record MicStop : ControllerMessage;
 /// <summary>Drop the reply buffered so far, and what follows until its end.</summary>
 public sealed record SpeakerFlush : ControllerMessage;
 public sealed record VolumeSet(int Level) : ControllerMessage;
-/// <summary>A config push; only the microphone gain matters here (null: not in this push).</summary>
-public sealed record Config(double? MicGainDb) : ControllerMessage;
+/// <summary>
+/// A config push; only the microphone gain and who listens for the wake word (<c>owwOnDevice</c>: "on",
+/// "off", "shadow") matter here. Null: not in this push, so as before.
+/// </summary>
+public sealed record Config(double? MicGainDb, string? OwwOnDevice = null) : ControllerMessage;
+/// <summary>
+/// A frame of the controller's light ring (<c>leds</c>), which it paints for every turn, button or wake word:
+/// listening at the start, a spinner while thinking and replying, off when it's over. The Show has no ring,
+/// but while the controller listens for the wake word the ring is how it says a turn has started and ended.
+/// </summary>
+public sealed record Ring(RingShows Shows) : ControllerMessage;
+public enum RingShows { Listening, Busy, Off }
 public sealed record Ping(long Id) : ControllerMessage;
 public sealed record Ignored(string Type) : ControllerMessage;

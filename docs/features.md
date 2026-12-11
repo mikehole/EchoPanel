@@ -160,8 +160,9 @@ Two built-in voice tiles use the Show's own microphone, each switched on in the 
 Actions → Voice. While a tile listens, the page dims and shows what it's doing.
 
 - **Assistant** makes the Show a voice satellite of [EchoMuse](https://github.com/wilbowes/EchoMuse),
-  as an Echo Dot is, except that it has no wake word. A tap works like the Dot's action button: it
-  starts a conversation, or ends the one going on. Speak, and the Show stops listening when you stop
+  as an Echo Dot is. A tap works like the Dot's action button: it starts a conversation, or ends the
+  one going on. It can also answer to a [wake word](#the-wake-word), if you let it stream its
+  microphone to your EchoMuse controller. Speak, and the Show stops listening when you stop
   talking. The answer is spoken through the Show's speaker, not shown. When the assistant asks
   something back, the Show listens again without a tap. Because it goes through the same EchoMuse
   controller and Home Assistant Assist pipeline as your Dots, it shares their conversation. It needs
@@ -177,12 +178,29 @@ Setting up the Assistant takes three steps:
 1. Switch the Assistant tile on in the companion. The companion adds each paired Show to your
    EchoMuse controller through Home Assistant, as your Home Assistant user, who must be an EchoMuse
    admin. No EchoMuse password is asked for.
-2. In the EchoMuse dashboard, approve the Show as you would a new Echo Dot. If your Echos listen on
-   the controller, set the Show's listening to **On this Echo**: it has no wake word, so it listens
-   only when its tile is tapped.
+2. In the EchoMuse dashboard, approve the Show as you would a new Echo Dot. Its wake word detection
+   starts as **On this Echo**, which for a Show means no wake word: it listens only when its tile is
+   tapped.
 3. In Home Assistant, add the new ESPHome device (named after the Show, "… Voice Assistant") and set
    its **Assistant** to **Preferred**, as your Dots are. Skip its "Set up voice assistant" wizard,
    which asks for a wake word.
+
+#### The wake word
+
+The Show can't listen for a wake word itself, but your EchoMuse controller can listen for it. In the
+EchoMuse dashboard, set the Show's **Wake word detection** to **On the controller**. The Show then
+streams its microphone to the controller all the time, and the controller listens for the wake word
+you chose there, as it would for a Dot set the same way. When it hears it, the Show opens its
+listening sheet as if you'd tapped the Assistant tile. The tile still works as before.
+
+- **Privacy.** In this mode the room's sound goes to your controller on your network all the time.
+  EchoMuse doesn't keep it unless you switch on its "Save wake-word samples", and its dashboard says
+  that the Show is streaming. Set it back to **On this Echo** and the Show stops at once.
+- **Barge-in.** Switch **Barge-in** off for the Show in the dashboard. It keeps the microphone open
+  while the Show speaks, which only works on an Echo that removes its own voice from what it hears,
+  and the Show can't.
+- **Microphone gain.** The Show's microphones are quiet. If it doesn't hear the word from across the
+  room, raise the Show's microphone gain in the dashboard; the Show applies it to the stream.
 
 ### Zoom
 
@@ -285,7 +303,10 @@ including what Windows Firewall is doing about it.
 - **The companion is Windows only.** A Mac version (as a menu bar item) is planned; the code builds
   for Mac Catalyst but the PC and Zoom parts are Windows-only.
 - **One device.** Only the Echo Show 5 1st gen has been tested. See [Which Echo](device.md).
-- **No wake word.** The Assistant listens only when its tile is tapped, or for a follow-up question.
+- **No private wake word.** The Show answers to a wake word only by streaming its microphone to the
+  EchoMuse controller ([The wake word](#the-wake-word)). Listening for it on the Show itself, as
+  Dots do with "On this Echo", isn't built yet. Nor is a mute: switch the wake word back to **On this
+  Echo** to stop the stream.
 - **The Assistant needs EchoMuse as a Home Assistant add-on.** The companion reaches the controller
   through Home Assistant, so a standalone EchoMuse container can't be joined yet.
 - **EchoMuse treats the Show as a device it can't maintain.** The Show has no root shell for the

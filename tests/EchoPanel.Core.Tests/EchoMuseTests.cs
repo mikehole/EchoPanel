@@ -63,6 +63,33 @@ public class EchoMuseProtocolTests
     }
 
     [Fact]
+    public void Listen_state_says_stream_while_the_controller_listens()
+    {
+        var m = JsonNode.Parse(EchoMuseProtocol.ListenState(streaming: true))!;
+        Assert.Equal("listen_state", (string?)m["type"]);
+        Assert.Equal("stream", (string?)m["state"]);
+        Assert.Null(m["reason"]);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"config","owwOnDevice":"off"}""", "off")]
+    [InlineData("""{"type":"config","owwOnDevice":"on","micGainDb":3}""", "on")]
+    [InlineData("""{"type":"config","owwOnDevice":""}""", null)]
+    [InlineData("""{"type":"config","micGainDb":3}""", null)]
+    public void Config_says_who_listens_for_the_wake_word_when_it_says(string json, string? who) =>
+        Assert.Equal(who, Assert.IsType<Config>(EchoMuseProtocol.Read(json)).OwwOnDevice);
+
+    [Fact]
+    public void The_ring_reads_as_listening_busy_or_off()
+    {
+        static Ring Read(string json) => Assert.IsType<Ring>(EchoMuseProtocol.Read(json));
+        Assert.Equal(RingShows.Listening, Read("""{"type":"leds","leds":[{"id":0,"r":0,"g":80,"b":0}],"listening":true}""").Shows);
+        Assert.Equal(RingShows.Busy, Read("""{"type":"leds","leds":[{"id":0,"r":0,"g":0,"b":0},{"id":1,"r":0,"g":40,"b":0}]}""").Shows);
+        Assert.Equal(RingShows.Off, Read("""{"type":"leds","leds":[{"id":0,"r":0,"g":0,"b":0},{"id":1,"r":0,"g":0,"b":0}]}""").Shows);
+        Assert.Equal(RingShows.Off, Read("""{"type":"leds","leds":[],"listening":false}""").Shows);
+    }
+
+    [Fact]
     public void A_mic_frame_is_type_then_big_endian_sequence_then_little_endian_samples()
     {
         var frame = EchoMuseProtocol.MicFrame(0x1234, [1, -2, short.MaxValue]);
@@ -97,6 +124,7 @@ public class EchoMuseProtocolTests
         Assert.Null(Assert.IsType<Config>(EchoMuseProtocol.Read("""{"type":"config","vadThreshold":0.5}""")).MicGainDb);
         Assert.Equal(42, Assert.IsType<Ping>(EchoMuseProtocol.Read("""{"type":"ping","id":42}""")).Id);
         Assert.IsType<Ignored>(EchoMuseProtocol.Read("""{"type":"led","r":1}"""));
+        Assert.IsType<Ignored>(EchoMuseProtocol.Read("""{"type":"leds"}"""));
         Assert.IsType<Ignored>(EchoMuseProtocol.Read("""{"type":"volume_set"}"""));
         Assert.IsType<Ignored>(EchoMuseProtocol.Read("not json"));
         Assert.IsType<Ignored>(EchoMuseProtocol.Read("[1]"));
@@ -456,6 +484,175 @@ public class SatelliteTests
         audio.Feed(80, 1000);
         var first = BinaryPrimitives.ReadInt16LittleEndian(link.Data.Single().AsSpan(3));
         Assert.Equal(2000, first);
+    }
+
+    // "On the controller" (owwOnDevice off): the Show streams its microphone all the time and the
+    // controller listens for the wake word (EchoMuse docs/listening.md, controller em_wake_listen.py).
+
+    void ControllerListens() => satellite.OnMessage(new Config(null, "off"));
+
+    string? LastListenState => link.Control.Select(c => JsonNode.Parse(c)!)
+        .LastOrDefault(m => (string?)m["type"] == "listen_state")?["state"]?.GetValue<string>();
+
+    IEnumerable<int> Seqs => link.Data.Select(f => (int)BinaryPrimitives.ReadUInt16BigEndian(f.AsSpan(1)));
+
+    [Fact]
+    public void The_show_reports_streaming_while_the_controller_listens_and_button_only_otherwise()
+    {
+        ControllerListens();
+        Assert.Empty(link.Control);   // nothing before it is admitted
+        Admit();
+        Assert.Equal("stream", LastListenState);
+
+        satellite.OnMessage(new Config(6, null));   // a push that doesn't say keeps the mode
+        Assert.Single(link.Control);
+        satellite.OnMessage(new Config(null, "on"));
+        Assert.Equal("degraded", LastListenState);
+        satellite.OnMessage(new Config(null, "shadow"));
+        Assert.Equal("stream", LastListenState);
+    }
+
+    [Fact]
+    public void While_the_controller_listens_a_plain_mic_start_streams_every_frame_silence_included()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        Assert.NotNull(audio.Mic);
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+        Assert.False(satellite.InConversation);
+
+        audio.Feed(20_000, 0);   // long past any turn's limits: a stream has none
+        Assert.NotNull(audio.Mic);
+        Assert.Equal(250, link.Data.Count);
+        Assert.All(link.Data, f => Assert.Equal(3 + 1280 * 2, f.Length));
+        Assert.Equal(Enumerable.Range(0, 250), Seqs);
+
+        satellite.OnMessage(new MicStart(false));   // already streaming: nothing changes
+        audio.Feed(80, 0);
+        Assert.Equal(250, Seqs.Last());
+
+        satellite.OnMessage(new MicStop());
+        Assert.Null(audio.Mic);
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+    }
+
+    [Fact]
+    public void The_stream_has_the_controllers_microphone_gain()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new Config(20 * Math.Log10(2), null));
+        satellite.OnMessage(new MicStart(false));
+        audio.Feed(80, 1000);
+        Assert.Equal(2000, BinaryPrimitives.ReadInt16LittleEndian(link.Data.Single().AsSpan(3)));
+    }
+
+    [Fact]
+    public void Going_back_to_button_only_stops_the_stream()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        satellite.OnMessage(new Config(null, "on"));
+        Assert.Null(audio.Mic);
+        satellite.OnMessage(new MicStart(false));
+        Assert.Null(audio.Mic);
+    }
+
+    [Fact]
+    public void A_wake_word_turn_follows_the_controllers_ring_and_the_stream_never_stops_for_it()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        var levels = new List<double>();
+        satellite.Level += levels.Add;
+
+        satellite.OnMessage(new Ring(RingShows.Listening));   // the controller heard the word
+        Assert.Equal(SatelliteState.Listening, satellite.State);
+        Assert.True(satellite.InConversation);
+        audio.Feed(400, 0);
+        audio.Feed(800, 3000);
+        Assert.Contains(levels, l => l > 0);
+
+        satellite.OnMessage(new Ring(RingShows.Busy));        // the thinking spinner
+        Assert.Equal(SatelliteState.Thinking, satellite.State);
+        satellite.OnMessage(new Ring(RingShows.Busy));
+        satellite.OnMessage(new MicStop());                   // barge-in off: no mic during the reply
+        Assert.Null(audio.Mic);
+        satellite.OnFrame(EchoMuseProtocol.Speaker, new byte[4096]);
+        Assert.Equal(SatelliteState.Speaking, satellite.State);
+
+        satellite.OnMessage(new Ring(RingShows.Off));         // the turn is over
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+        Assert.False(satellite.InConversation);
+        satellite.OnMessage(new MicStart(false));             // and the stream comes back, from seq 0
+        var before = link.Data.Count;
+        audio.Feed(80, 0);
+        Assert.Equal(0, Seqs.Skip(before).Single());
+        Assert.DoesNotContain(link.Data, f => f.Length == 4);   // a stream never sends a turn's sentinels
+    }
+
+    [Fact]
+    public void A_wake_with_nothing_said_ends_when_the_ring_goes_off()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        satellite.OnMessage(new Ring(RingShows.Listening));
+        satellite.OnMessage(new Ring(RingShows.Off));
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+        Assert.NotNull(audio.Mic);
+    }
+
+    [Fact]
+    public void A_follow_up_question_reopens_the_conversation_on_the_stream()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        satellite.OnMessage(new Ring(RingShows.Listening));
+        satellite.OnMessage(new Ring(RingShows.Busy));
+        satellite.OnMessage(new MicStop());
+        satellite.OnMessage(new Ring(RingShows.Off));
+        satellite.OnMessage(new MicStart(false));
+        satellite.OnMessage(new Ring(RingShows.Listening));   // Home Assistant asked a question
+        Assert.Equal(SatelliteState.Listening, satellite.State);
+        Assert.True(satellite.InConversation);
+        Assert.NotNull(audio.Mic);
+    }
+
+    [Fact]
+    public void A_press_while_streaming_is_a_bounded_turn_and_the_stream_resumes_after_it()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        audio.Feed(160, 0);
+        satellite.OnMessage(new MicStart(true));   // even without the mic_stop the controller sends first
+        Assert.Equal(SatelliteState.Listening, satellite.State);
+        var before = link.Data.Count;
+        audio.Feed(10_000, 0);
+        Assert.Null(audio.Mic);
+        Assert.Equal(0, Seqs.Skip(before).First());
+        Assert.Equal(EchoMuseProtocol.NoSpeech, link.Data.Last()[3]);
+
+        satellite.OnMessage(new Ring(RingShows.Off));
+        satellite.OnMessage(new MicStart(false));
+        Assert.NotNull(audio.Mic);
+        Assert.False(satellite.InConversation);
+    }
+
+    [Fact]
+    public void A_button_only_show_ignores_the_ring()
+    {
+        Admit();
+        satellite.OnMessage(new Ring(RingShows.Listening));
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+        satellite.OnMessage(new MicStart(true));
+        satellite.OnMessage(new Ring(RingShows.Off));
+        Assert.Equal(SatelliteState.Listening, satellite.State);
     }
 }
 
