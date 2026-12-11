@@ -28,6 +28,8 @@ public sealed class OpenMeteo(HttpClient http) : IWeatherSource
             "current=temperature_2m,weather_code,is_day",
             "hourly=weather_code,precipitation_probability",
             "forecast_hours=13",
+            "daily=sunrise,sunset",
+            "forecast_days=2",
             "timezone=auto");
         if (fahrenheit) query += "&temperature_unit=fahrenheit";
         return new UriBuilder(ForecastBase) { Query = query }.Uri;
@@ -64,13 +66,24 @@ public sealed class OpenMeteo(HttpClient http) : IWeatherSource
                 }
             }
 
+            // Today's sunrise and sunset, the first of the daily ones; left out when missing, as they are
+            // near the poles in midsummer and midwinter.
+            DateTimeOffset? Daily(string name) =>
+                root.TryGetProperty("daily", out var daily) && daily.TryGetProperty(name, out var list)
+                && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0 && list[0].ValueKind == JsonValueKind.String
+                    ? Time(list[0], offset) : null;
+
             return new WeatherReport(
                 Time(current.GetProperty("time"), offset),
                 current.GetProperty("temperature_2m").GetDouble(),
                 current.GetProperty("weather_code").GetInt32(),
                 current.TryGetProperty("is_day", out var day) ? day.GetInt32() != 0 : true,
                 hours,
-                fahrenheit);
+                fahrenheit)
+            {
+                Sunrise = Daily("sunrise"),
+                Sunset = Daily("sunset"),
+            };
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {

@@ -144,7 +144,7 @@ public partial class HomeView : ContentView
         for (var i = 0; i < tabButtons.Count; i++)
         {
             var lit = page?.CurrentTab == i;
-            tabButtons[i].BackgroundColor = lit ? Theme.Tint(Theme.Teal, 0.28f) : Theme.TileOff;
+            tabButtons[i].BackgroundColor = lit ? Theme.GlassTint(Theme.Teal, 0.32f) : Theme.Glass;
             if (tabButtons[i].Content is IconView glyph) glyph.Color = lit ? Theme.Teal : Theme.TextSecondary;
         }
     }
@@ -163,8 +163,9 @@ public partial class HomeView : ContentView
         {
             WidthRequest = 48,
             HeightRequest = 48,
-            StrokeThickness = 0,
-            BackgroundColor = Theme.TileOff,
+            StrokeThickness = 1,
+            Stroke = Theme.GlassEdge,
+            BackgroundColor = Theme.Glass,
             StrokeShape = new RoundRectangle { CornerRadius = 12 },
             Content = glyph,
         };

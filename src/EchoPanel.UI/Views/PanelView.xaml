@@ -19,13 +19,26 @@
         </v:PageTemplateSelector>
     </ContentView.Resources>
 
-    <Grid>
+    <Grid IsClippedToBounds="True">
+        <!-- The backdrop: a sky that stays put, and hills over it, each wider than the screen, that drift
+             behind the pages as they are swiped, the near ones faster (PanelView.xaml.cs). -->
+        <v:Backdrop x:Name="Sky" />
+        <AbsoluteLayout x:Name="Scenery" InputTransparent="True">
+            <v:Backdrop Layer="Lights" />
+            <v:Backdrop Layer="Clouds" />
+            <v:Backdrop Layer="Far" />
+            <v:Backdrop Layer="Middle" />
+            <v:Backdrop Layer="Near" />
+            <v:Backdrop Layer="Falling" />
+        </AbsoluteLayout>
+
         <CarouselView x:Name="Carousel"
                       ItemTemplate="{StaticResource PageSelector}"
                       IndicatorView="Dots"
                       Loop="False"
                       HorizontalScrollBarVisibility="Never"
-                      PositionChanged="OnPositionChanged" />
+                      PositionChanged="OnPositionChanged"
+                      Scrolled="OnScrolled" />
 
         <IndicatorView x:Name="Dots"
                        VerticalOptions="End" HorizontalOptions="Center" Margin="0,0,0,10"

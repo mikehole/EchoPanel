@@ -18,6 +18,45 @@ public sealed record PanelLayout
     /// id, filled in by the companion as it sends the layout. Absent when it draws none.
     /// </summary>
     public IReadOnlyDictionary<string, string>? Pictures { get; init; }
+
+    /// <summary>
+    /// The picture behind the pages, one of <see cref="Backdrops"/>; absent for the first,
+    /// <see cref="Backdrops.Ocean"/>, as is a name this build doesn't know.
+    /// </summary>
+    public string? Backdrop { get; init; }
+}
+
+/// <summary>The pictures a layout can have behind its pages.</summary>
+public static class Backdrops
+{
+    /// <summary>A deep blue night sky over pale rolling hills, like a calm sea.</summary>
+    public const string Ocean = "ocean";
+    /// <summary>A plum and amber evening sky over dark hills.</summary>
+    public const string Dusk = "dusk";
+    /// <summary>A near-black sky with green and teal bands of light.</summary>
+    public const string Aurora = "aurora";
+    /// <summary>Dark green, with layered wooded hills.</summary>
+    public const string Forest = "forest";
+    /// <summary>The panel's plain dark background, nothing drawn on it.</summary>
+    public const string Plain = "plain";
+    /// <summary>The sky outside: day or night, dawn or dusk, and the weather, from the Show's own forecast.</summary>
+    public const string Live = "live";
+
+    public static readonly IReadOnlyList<string> All = [Ocean, Live, Dusk, Aurora, Forest, Plain];
+
+    /// <summary>The name to show for <paramref name="backdrop"/>: "Ocean" for none or one this build doesn't know.</summary>
+    public static string Name(string? backdrop) => Known(backdrop) switch
+    {
+        Live => "Live",
+        Dusk => "Dusk",
+        Aurora => "Aurora",
+        Forest => "Forest",
+        Plain => "Plain",
+        _ => "Ocean",
+    };
+
+    /// <summary><paramref name="backdrop"/> if this build draws it, otherwise <see cref="Ocean"/>.</summary>
+    public static string Known(string? backdrop) => backdrop is not null && All.Contains(backdrop) ? backdrop : Ocean;
 }
 
 public enum PageStyle

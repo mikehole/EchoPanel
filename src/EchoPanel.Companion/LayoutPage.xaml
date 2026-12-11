@@ -22,9 +22,15 @@
         <Style TargetType="Button">
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Padding" Value="12,4" />
-            <Setter Property="MinimumHeightRequest" Value="32" />
+            <Setter Property="HeightRequest" Value="34" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="BackgroundColor" Value="#262D35" />
+            <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
+        </Style>
+        <!-- Dropdowns the buttons' height and text size, so a row of both lines up. -->
+        <Style TargetType="Picker">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HeightRequest" Value="34" />
             <Setter Property="TextColor" Value="{x:Static ui:Theme.Text}" />
         </Style>
     </ContentPage.Resources>
@@ -36,14 +42,24 @@
 
         <!-- The layout being edited -->
         <HorizontalStackLayout Grid.ColumnSpan="3" Spacing="8">
-            <Picker x:Name="LayoutPicker" WidthRequest="240" SelectedIndexChanged="OnLayoutPicked" VerticalOptions="Center" />
-            <Label x:Name="UsedBy" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" Margin="4,0,16,0" />
+            <!-- As wide as the Pages column below it (210), and "Used by" starts where the preview does:
+                 210 + 8 spacing + 12 margin = the 230 the preview column starts at. -->
+            <Picker x:Name="LayoutPicker" WidthRequest="210" SelectedIndexChanged="OnLayoutPicked" VerticalOptions="Center" />
+            <Label x:Name="UsedBy" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" Margin="12,0,16,0" />
             <Button Text="New layout" Clicked="OnNewLayout" VerticalOptions="Center" />
             <Button Text="Duplicate" Clicked="OnDuplicateLayout" VerticalOptions="Center" />
             <Button Text="Rename" Clicked="OnRenameLayout" VerticalOptions="Center" />
             <Button x:Name="MakeDefaultButton" Text="Make default" Clicked="OnMakeDefault" VerticalOptions="Center" />
             <Button x:Name="DeleteLayoutButton" Text="Delete" Clicked="OnDeleteLayout" VerticalOptions="Center" />
         </HorizontalStackLayout>
+        <!-- The picture behind this layout's pages, in line with the Tiles panel below it (the same column
+             and width); with Live, a button that runs the preview through every sky. -->
+        <Grid Grid.Column="2" WidthRequest="260" HorizontalOptions="Start" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Label Text="Background" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" />
+            <Picker x:Name="BackdropPicker" Grid.Column="1" AutomationId="BackdropPicker" SelectedIndexChanged="OnBackdropPicked" VerticalOptions="Center" />
+            <Button x:Name="TestLiveButton" Grid.Column="2" AutomationId="TestLiveButton" Text="Test" Clicked="OnTestLive" IsVisible="False" VerticalOptions="Center"
+                    ToolTipProperties.Text="Plays the preview through every time of day and weather, then back to now" />
+        </Grid>
 
         <!-- Pages -->
         <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10">
@@ -87,7 +103,7 @@
 
         <!-- Preview and tile editor -->
         <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10" WidthRequest="787">
-            <!-- The Show 5 is 960Ã—480 pixels at a density of about 1.22: 787Ã—393 device-independent
+            <!-- The Show 5 is 960×480 pixels at a density of about 1.22: 787×393 device-independent
                  units, which is what the panel lays out in. -->
             <Border WidthRequest="787" HeightRequest="393" StrokeThickness="0">
                 <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
@@ -113,6 +129,8 @@
             <!-- The selected tile: which widget or action it shows. What that looks like and does is
                  set in Actions and widgets, for every tile that uses it. -->
             <VerticalStackLayout x:Name="TileEditor" Grid.Row="3" Spacing="6" IsVisible="False" MaximumWidthRequest="420" HorizontalOptions="Start">
+                <!-- Why some sizes are greyed out (LayoutPage.xaml.cs, RefreshSizeButtons). -->
+                <Label x:Name="SizeNote" Style="{StaticResource Caption}" IsVisible="False" Margin="0,0,0,6" />
                 <Label Text="Shows" Style="{StaticResource Caption}" />
                 <Picker x:Name="TileUsesPicker" SelectedIndexChanged="OnTileUsesChanged" WidthRequest="420" />
                 <Label x:Name="TileUsesDetail" Style="{StaticResource Caption}" FontSize="13" />

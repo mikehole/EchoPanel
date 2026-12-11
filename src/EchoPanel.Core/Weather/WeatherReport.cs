@@ -10,6 +10,12 @@ public sealed record WeatherHour(DateTimeOffset Time, int Code, int? Precipitati
 public sealed record WeatherReport(
     DateTimeOffset Time, double Temperature, int Code, bool IsDay, IReadOnlyList<WeatherHour> Hours, bool Fahrenheit = false)
 {
+    /// <summary>When the sun rises on the report's day, in the place's time; null when not given (a reading kept from before).</summary>
+    public DateTimeOffset? Sunrise { get; init; }
+
+    /// <summary>When the sun sets on the report's day, in the place's time; null when not given.</summary>
+    public DateTimeOffset? Sunset { get; init; }
+
     /// <summary>How long a report is shown for if no newer one can be fetched. After that the line is hidden rather than wrong.</summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromHours(3);
 

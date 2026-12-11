@@ -1,6 +1,7 @@
 using EchoPanel.Core;
 using EchoPanel.Core.Pc;
 using EchoPanel.Core.Voice;
+using EchoPanel.Core.Weather;
 using EchoPanel.Core.Zoom;
 using EchoPanel.UI;
 using EchoPanel.UI.Views;
@@ -79,6 +80,7 @@ public partial class LayoutPage : ContentPage
     {
         base.OnDisappearing();
         pcTimer.Stop();
+        StopTestLive();
         Flush();
     }
 
@@ -300,6 +302,8 @@ public partial class LayoutPage : ContentPage
     /// </summary>
     void RebuildPreview()
     {
+        Preview.BackdropStyle = layout.Backdrop;
+        RefreshBackdropPicker();
         var pages = PageState.From(layout with
         {
             Pages = layout.Pages.Select(p => p with { Tiles = p.Tiles.Select(Drawn).ToList() }).ToList(),
@@ -898,14 +902,110 @@ public partial class LayoutPage : ContentPage
         RefreshTileEditor();
     }
 
-    /// <summary>Button, Short, Tile, Wide, Tall and Large for the selected tile, its own size lit.</summary>
+    // ---- Background
+
+    /// <summary>The background picker shows this layout's: Ocean when it names none.</summary>
+    void RefreshBackdropPicker()
+    {
+        populating = true;
+        if (BackdropPicker.ItemsSource is null) BackdropPicker.ItemsSource = Backdrops.All.Select(Backdrops.Name).ToList();
+        BackdropPicker.SelectedIndex = Backdrops.All.ToList().IndexOf(Backdrops.Known(layout.Backdrop));
+        populating = false;
+        ShowTestLive();
+    }
+
+    void OnBackdropPicked(object? sender, EventArgs e)
+    {
+        if (populating || BackdropPicker.SelectedIndex < 0) return;
+        var picked = Backdrops.All[BackdropPicker.SelectedIndex];
+        if (picked == Backdrops.Known(layout.Backdrop)) return;
+        // Ocean, the first, is written as none, as a layout from before backgrounds has it.
+        Apply(layout with { Backdrop = picked == Backdrops.Ocean ? null : picked });
+        Preview.BackdropStyle = layout.Backdrop;
+        ShowTestLive();
+    }
+
+    // ---- Testing Live: the preview played through the skies it can draw, then back to the sky now.
+
+    /// <summary>Every time of day in clear weather, then every weather by day.</summary>
+    static readonly SkyConditions[] TestSkies =
+    [
+        .. Enum.GetValues<SkyTime>().Select(time => new SkyConditions(time, SkyWeather.Clear)),
+        .. Enum.GetValues<SkyWeather>().Where(w => w != SkyWeather.Clear).Select(w => new SkyConditions(SkyTime.Day, w)),
+    ];
+    static readonly TimeSpan TestStep = TimeSpan.FromSeconds(2);
+    IDispatcherTimer? testing;
+    int testAt;
+    string statusBeforeTest = "";
+
+    /// <summary>The Test button only with Live; picking another background stops a test.</summary>
+    void ShowTestLive()
+    {
+        var live = Backdrops.Known(layout.Backdrop) == Backdrops.Live;
+        TestLiveButton.IsVisible = live;
+        if (!live) StopTestLive();
+    }
+
+    void OnTestLive(object? sender, EventArgs e)
+    {
+        if (testing is not null) { StopTestLive(); return; }
+        testAt = 0;
+        statusBeforeTest = Status.Text ?? "";
+        testing = Dispatcher.CreateTimer();
+        testing.Interval = TestStep;
+        testing.Tick += (_, _) => NextTestSky();
+        TestLiveButton.Text = "Stop";
+        ShowTestSky();
+        testing.Start();
+    }
+
+    void NextTestSky()
+    {
+        if (++testAt >= TestSkies.Length) StopTestLive();
+        else ShowTestSky();
+    }
+
+    void ShowTestSky()
+    {
+        var sky = TestSkies[testAt];
+        Preview.SkyShown = sky;
+        Status.Text = $"Testing Live: {sky.Time}, {sky.Weather.ToString().ToLowerInvariant()} ({testAt + 1} of {TestSkies.Length})";
+    }
+
+    void StopTestLive()
+    {
+        if (testing is null) return;
+        testing.Stop();
+        testing = null;
+        TestLiveButton.Text = "Test";
+        Preview.SkyShown = null;
+        Status.Text = statusBeforeTest;
+    }
+    /// <summary>
+    /// Button, Short, Tile, Wide, Tall and Large for the selected tile, its own size lit, and a size
+    /// it can't be made greyed out, with why in a line under them (SizeNote).
+    /// </summary>
     void RefreshSizeButtons(TileDefinition? tile)
     {
         SizeButtons.Children.Clear();
+        var refused = tile is null ? [] : TileSize.All
+            .Where(s => s != PageGrid.SizeOf(tile) && layout.ResizeTile(pageIndex, tile.Id, s) is null)
+            .ToList();
+        SizeNote.IsVisible = refused.Count > 0;
+        if (tile is not null && refused.Count > 0)
+        {
+            // The cells this tile has: the page's, less what the other tiles take.
+            var (columns, rows) = PageGrid.Size(Page.Style);
+            var taken = PageGrid.Place(Page).Where(p => p.Tile.Id != tile.Id).Sum(p => p.Width * p.Height);
+            var names = string.Join(" and ", refused.Select(s => s.Name));
+            SizeNote.Text = $"{names} {(refused.Count == 1 ? "doesn't" : "don't")} fit: with the other tiles on the page, " +
+                $"this one has {columns * rows - taken} of its {columns * rows} cells to take, and they must be the right shape. " +
+                "Delete or shrink a tile to make room.";
+        }
         foreach (var size in TileSize.All)
         {
             var current = tile is not null && PageGrid.SizeOf(tile) == size;
-            var button = new Button { Text = size.Name, IsEnabled = tile is not null };
+            var button = new Button { Text = size.Name, IsEnabled = tile is not null && !refused.Contains(size) };
             if (current) { button.BackgroundColor = Theme.Amber; button.TextColor = Colors.Black; }
             ToolTipProperties.SetText(button,
                 size == TileSize.Button ? "An icon to press: four fit in a tile's space"
@@ -914,6 +1014,8 @@ public partial class LayoutPage : ContentPage
                 : size == TileSize.Wide ? "Two tiles across"
                 : size == TileSize.Tall ? "Two tiles high"
                 : "Two tiles across and two high");
+            // Each size's cells, so the note's count can be weighed against them: "Large · 16 cells".
+            ToolTipProperties.SetText(button, $"{ToolTipProperties.GetText(button)} · {size.Width * size.Height} cells");
             button.Clicked += (_, _) => Resize(size);
             SizeButtons.Children.Add(button);
         }

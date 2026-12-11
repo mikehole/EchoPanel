@@ -35,6 +35,24 @@ public partial class PanelView : ContentView
     public PanelView()
     {
         InitializeComponent();
+        // The Live background follows the sky outside: worked out again every minute, so dawn comes on
+        // time, and redrawn only when it changes. Only while the view is on screen.
+        var skyTimer = Dispatcher.CreateTimer();
+        skyTimer.Interval = TimeSpan.FromMinutes(1);
+        skyTimer.Tick += (_, _) => SkyNow.Instance.Refresh();
+        void SkyChanged(object? sender, EventArgs e) => ShowSky();
+        Loaded += (_, _) =>
+        {
+            SkyNow.Instance.Changed += SkyChanged;
+            SkyNow.Instance.Refresh();
+            ShowSky();
+            skyTimer.Start();
+        };
+        Unloaded += (_, _) =>
+        {
+            SkyNow.Instance.Changed -= SkyChanged;
+            skyTimer.Stop();
+        };
         returnHome = Dispatcher.CreateTimer();
         returnHome.IsRepeating = false;
         returnHome.Tick += (_, _) =>
@@ -56,6 +74,75 @@ public partial class PanelView : ContentView
         Carousel.ItemsSource = swiped;
         history.Clear();
         shown = 0;
+        LayScenery();
+    }
+
+    /// <summary>The picture behind the pages, the layout's <see cref="Core.PanelLayout.Backdrop"/>.</summary>
+    public string? BackdropStyle
+    {
+        get => Sky.Style;
+        set
+        {
+            foreach (var layer in Layers()) layer.Style = value;
+            ShowSky();
+        }
+    }
+
+    /// <summary>
+    /// The sky the Live background draws instead of the one outside: the designer's preview of how it
+    /// looks at another time or in other weather. Null to draw the one outside (<see cref="SkyNow"/>).
+    /// </summary>
+    public Core.Weather.SkyConditions? SkyShown
+    {
+        get => skyShown;
+        set
+        {
+            skyShown = value;
+            ShowSky();
+        }
+    }
+    Core.Weather.SkyConditions? skyShown;
+
+    IEnumerable<Backdrop> Layers() => Scenery.Children.OfType<Backdrop>().Prepend(Sky);
+
+    void ShowSky()
+    {
+        var sky = skyShown ?? SkyNow.Instance.Current;
+        foreach (var layer in Layers()) layer.Sky = sky;
+    }
+
+    double scrolled;   // how far the pages have been swiped, from the first
+
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        LayScenery();
+    }
+
+    /// <summary>Makes each hill wide enough to drift across every page, and puts it where the pages are.</summary>
+    void LayScenery()
+    {
+        if (Width <= 0 || Height <= 0) return;
+        foreach (var hill in Scenery.Children.OfType<Backdrop>())
+        {
+            var width = Width * (1 + hill.Drift * Math.Max(0, swiped.Count - 1));
+            AbsoluteLayout.SetLayoutBounds(hill, new Rect(0, 0, Math.Ceiling(width), Height));
+        }
+        DriftScenery();
+    }
+
+    void OnScrolled(object? sender, ItemsViewScrolledEventArgs e)
+    {
+        scrolled = e.HorizontalOffset;
+        DriftScenery();
+    }
+
+    /// <summary>Each hill moves its own part of the way the pages have: less than they do, so they seem further away.</summary>
+    void DriftScenery()
+    {
+        var pages = Math.Max(0, swiped.Count - 1);
+        foreach (var hill in Scenery.Children.OfType<Backdrop>())
+            hill.TranslationX = -Math.Clamp(scrolled * hill.Drift, 0, Width * hill.Drift * pages);
     }
 
     // The pages the panel was on before this one, latest last, for the back button. Emptied whenever

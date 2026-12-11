@@ -17,6 +17,14 @@ public static class MauiProgram
 
 #if WINDOWS
 		H.NotifyIcon.MauiAppBuilderExtensions.UseNotifyIcon(builder);
+		// Windows' dropdown keeps a minimum height and padding of its own, and stood taller than a
+		// button beside it whatever height it was given; without them it is the height its page sets.
+		Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("FitsItsHeight", (handler, _) =>
+		{
+			handler.PlatformView.MinHeight = 0;
+			handler.PlatformView.Padding = new Microsoft.UI.Xaml.Thickness(12, 0, 0, 0);
+			handler.PlatformView.VerticalContentAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center;
+		});
 #endif
 
 #if DEBUG

@@ -48,10 +48,10 @@ sealed class WeatherFeed
     void Show()
     {
         var now = DateTimeOffset.Now;
-        WeatherNow.Instance.Show(
-            place is not null && last is { } c && c.Place == place && c.Fahrenheit == fahrenheit && c.Report.IsFresh(now)
-                ? WeatherLine.For(c.Report, now, clock24Hour)
-                : null);
+        var report = place is not null && last is { } c && c.Place == place && c.Fahrenheit == fahrenheit && c.Report.IsFresh(now)
+            ? c.Report : null;
+        WeatherNow.Instance.Show(report is null ? null : WeatherLine.For(report, now, clock24Hour));
+        SkyNow.Instance.Use(report); // the Live background
     }
 
     async Task Fetch(WeatherPlace forPlace, bool forFahrenheit)

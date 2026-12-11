@@ -162,10 +162,14 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
             isSelected = value;
             Changed();
             Changed(nameof(Outline));
+            Changed(nameof(StripOutline));
         }
     }
 
-    public Color Outline => IsSelected ? Theme.Text : Colors.Transparent;
+    public Color Outline => IsSelected ? Theme.Text : Theme.GlassEdge;
+
+    /// <summary>A tile drawn as page buttons: each button has its own edge, so the tile is outlined only when picked.</summary>
+    public Color StripOutline => IsSelected ? Theme.Text : Colors.Transparent;
 
     /// <summary>A sensor with no reading yet shows a dash rather than claiming to be on.</summary>
     public string State => Kind == TileKind.Sensor ? LiveText ?? Definition.OnText ?? "—"
@@ -179,7 +183,8 @@ public sealed class TileState(TileDefinition definition) : INotifyPropertyChange
     /// </summary>
     bool Dimmed => Kind == TileKind.Toggle && !IsOn;
 
-    public Color Background => Dimmed ? Theme.Tint(Accent, 0.07f) : Theme.Tint(Accent, Kind != TileKind.Toggle && IsOn ? 0.24f : 0.16f);
+    // Glass over the backdrop: clear when off, coloured by the accent when lit.
+    public Color Background => Dimmed ? Theme.Glass : Theme.GlassTint(Accent, Kind != TileKind.Toggle && IsOn ? 0.30f : 0.22f);
     public Color IconColor => Dimmed ? Theme.Tint(Accent, 0.5f) : Accent;
     public Color StateColor => Dimmed ? Theme.Tint(Accent, 0.6f) : Theme.Soft(Accent);
 

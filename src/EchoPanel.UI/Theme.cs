@@ -36,6 +36,22 @@ public static class Theme
         Background.Green + (accent.Green - Background.Green) * strength,
         Background.Blue + (accent.Blue - Background.Blue) * strength);
 
+    /// <summary>
+    /// A pane of frosted glass over the panel's backdrop: what an unlit tile or button is drawn with,
+    /// so the backdrop shows through it.
+    /// </summary>
+    public static readonly Color Glass = Color.FromRgba(255, 255, 255, 0.08);
+
+    /// <summary>The thin light edge of a pane of glass.</summary>
+    public static readonly Color GlassEdge = Color.FromRgba(255, 255, 255, 0.10);
+
+    /// <summary>
+    /// A lit tile or button over the backdrop: the accent laid over the dark background as before, then
+    /// let a little of the backdrop through. Clear accent glass turned khaki over the blue and hid its
+    /// state line, so a lit pane is mostly solid and stands out from the clear unlit ones.
+    /// </summary>
+    public static Color GlassTint(Color accent, float strength = 0.26f) => Tint(accent, strength).WithAlpha(0.86f);
+
     /// <summary>The accent dimmed a little, for the state line under a lit tile's name.</summary>
     public static Color Soft(Color accent) => Tint(accent, 0.8f);
 }

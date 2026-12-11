@@ -14,7 +14,7 @@
              goes back (the page the panel was on before), its house half to the first page. -->
         <HorizontalStackLayout Spacing="12">
             <Border x:Name="HomeButton" IsVisible="False"
-                    HeightRequest="36" StrokeThickness="0" BackgroundColor="{x:Static local:Theme.TileOff}"
+                    HeightRequest="36" StrokeThickness="1" Stroke="{x:Static local:Theme.GlassEdge}" BackgroundColor="{x:Static local:Theme.Glass}"
                     VerticalOptions="Center">
                 <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
                 <Grid ColumnDefinitions="30,34">

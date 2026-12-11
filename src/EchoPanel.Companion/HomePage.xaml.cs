@@ -133,7 +133,7 @@ public partial class HomePage : ContentPage
 
         // The panel's own views at 30%: 787×393 is what the Show lays out in.
         var drawn = host.Catalog.Resolve(layout, e => host.HomeAssistant.Entity(e)?.StateText);
-        var preview = new PanelView { ReturnHomeAfter = null, Pages = PageState.From(drawn, drawn.Ids().ToHashSet()) };
+        var preview = new PanelView { ReturnHomeAfter = null, BackdropStyle = layout.Backdrop, Pages = PageState.From(drawn, drawn.Ids().ToHashSet()) };
         var frame = new AbsoluteLayout { WidthRequest = 236, HeightRequest = 118, IsClippedToBounds = true };
         var scaled = new Border
         {

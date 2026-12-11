@@ -99,6 +99,7 @@ public partial class TileView : ContentView
             strip = null;
             Strip.Children.Clear();
             Card.SetBinding(BackgroundColorProperty, static (TileState t) => t.Background);
+            Card.SetBinding(Border.StrokeProperty, static (TileState t) => t.Outline);
             ApplySize();
             return;
         }
@@ -108,6 +109,8 @@ public partial class TileView : ContentView
         Face.IsVisible = false;
         Strip.IsVisible = true;
         Card.BackgroundColor = Colors.Transparent;
+        // Each page button has its own glass edge; the card is outlined only when picked in the designer.
+        Card.SetBinding(Border.StrokeProperty, static (TileState t) => t.StripOutline);
         Card.Padding = 0;
         Card.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 };
 
@@ -156,7 +159,7 @@ public partial class TileView : ContentView
             HorizontalTextAlignment = TextAlignment.Center, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
         };
         title.SetBinding(Label.TextProperty, static (PageState p) => p.Title, source: page);
-        return Item(icon, title, current ? Theme.Tint(accent) : Theme.TileOff);
+        return Item(icon, title, current ? Theme.GlassTint(accent) : Theme.Glass);
     }
 
     View MoreButton() => Item(
@@ -166,7 +169,7 @@ public partial class TileView : ContentView
             HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center,
         },
         new Label { Text = "More", FontSize = 11, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center },
-        Theme.TileOff);
+        Theme.Glass);
 
     /// <summary>Icon above title, or beside it on a button wider than it is tall.</summary>
     View Item(View icon, Label title, Color background)
@@ -177,7 +180,8 @@ public partial class TileView : ContentView
             : new VerticalStackLayout { Spacing = 2, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Children = { icon, title } };
         return new Border
         {
-            StrokeThickness = 0,
+            StrokeThickness = 1,
+            Stroke = Theme.GlassEdge,
             BackgroundColor = background,
             Padding = new Thickness(4),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
