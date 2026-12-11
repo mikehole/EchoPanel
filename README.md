@@ -22,7 +22,8 @@ working with the PC off.
 - **Home Assistant**: lights, switches, locks, sensors, scenes and scripts. Hold a dimmable light for
   a brightness bar.
 - **Your PC**: media keys and volume, copy and paste, screenshots, lock and power, CPU and memory,
-  and shortcuts that open an app (or switch to it if it's already open), run a script or press keys.
+  and shortcuts that open an app (or switch to it if it's already open), run a script, press keys,
+  or move one app's sound between two outputs (Spotify to a Bluetooth speaker and back).
 - **Zoom**: mute, camera, raise hand, share and leave, with live state, and tiles that join your own
   meetings.
 - **Voice**: an **Assistant** tile makes the Show a voice satellite of

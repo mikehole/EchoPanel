@@ -416,6 +416,7 @@ public sealed class CompanionHost
 #if WINDOWS
         Zoom.Watching = Catalog.UsesZoom || liveOnScreen;
         Pc.Watching = Catalog.UsesPc || liveOnScreen;
+        Pc.SoundApps = Catalog.Shortcuts.Select(x => x.App).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         Server?.PublishPc(PcReadings);
 #endif
     }

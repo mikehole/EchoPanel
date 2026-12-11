@@ -14,9 +14,9 @@
 | `Icons.cs`, `IconIndex.cs` | Icon strings: `mdi:` or bare MDI names, `si:<slug>` brand logos, `app:<16 hex>` pictures. The picture registry (`pictures.json`). |
 | `PanelSettings.cs` | Per-Show settings: name, return home, brightness, night dimming, clock, layout id, weather place and °F. |
 | `SampleLayout.cs` | The layout used before any is saved. |
-| `Pc/PcParts.cs` | `PcPart` built-ins (media, editing keys, desktop, power, status) with name, icon, accent, confirm text and key combo; `ShortcutDefinition` (Open / Script / Keys, `Ask`, `SwitchTo`); `PcApps` (`shell:AppsFolder\<AUMID>` targets). |
+| `Pc/PcParts.cs` | `PcPart` built-ins (media, editing keys, desktop, power, status) with name, icon, accent, confirm text and key combo; `ShortcutDefinition` (Open / Script / Keys / Sound, `Ask`, `SwitchTo`; Sound moves `App` between `Output` and `OtherOutput`, `SoundOutput.Short` names one on a tile); `PcApps` (`shell:AppsFolder\<AUMID>` targets). |
 | `Pc/KeyCombo.cs` | Parses "Ctrl+Shift+S" style combos. |
-| `Pc/PcState.cs` | What the PC reports to Shows (now playing, volume, CPU, memory, activity, app in front). |
+| `Pc/PcState.cs` | What the PC reports to Shows (now playing, volume, CPU, memory, activity, app in front, outputs connected and where each sound shortcut's app plays). |
 | `Weather/` | `OpenMeteo` (forecast and place search, the only `IWeatherSource`), `WeatherPlace` (rounded to 2 decimals), `WeatherReport`, `WeatherCodes` (WMO code → text and MDI icon), `WeatherLine` ("7° · Light rain from 15:00" from a report and the time now). |
 | `Zoom/` | `ZoomReader` turns Zoom's MSAA names into `ZoomState`; `ZoomLink` builds join links. |
 | `Prompts/` | Prompt tiles: `PromptReply` (the text sent to the OpenClaw agent, the `echopanel_reply` script's config, reading its event), `PromptAgent` (finds the agent's entity), `PromptJobs` (Sending, Working, Done, No answer yet after five minutes). |
@@ -58,6 +58,7 @@
 | `HomeAssistantLink.cs` | Companion's HA sign-in (browser login via loopback redirect, or long-lived token) and per-Show tokens. |
 | `LinkIdentity.cs` | The companion's TLS certificate, DPAPI-protected. |
 | `Platforms/Windows/PcControl.cs` | Carries out PC parts and shortcuts (media session, volume, key presses, power). |
+| `Platforms/Windows/SoundRouting.cs` | Sound outputs (Core Audio) and one app's output, through the undocumented `IAudioPolicyConfigFactory` the Volume mixer uses (called through its vtable: its id differs between Windows 10 and 11). |
 | `Platforms/Windows/AppWindows.cs` | "Switch to it if it's already open": finds a taskbar window by AUMID or process path and brings it forward. `Sta.Run` for shell COM work. |
 | `Platforms/Windows/AppIcons.cs` | Lists Start menu apps (shell AppsFolder) and extracts their icons. |
 | `Platforms/Windows/ZoomControl.cs` | Polls Zoom's accessibility tree once a second and presses its controls. |

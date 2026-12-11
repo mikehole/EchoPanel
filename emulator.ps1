@@ -98,8 +98,10 @@ Write-Host "$Name is up as $serial, using this PC's microphone."
 
 if ($NoDeploy) { return }
 
+# Always an .apk, as in deploy.ps1: Release would otherwise build an app bundle, whose install
+# uninstalls the app first (losing the pairing) and leaves native libraries packed.
 dotnet build "$PSScriptRoot\src\EchoPanel.Panel\EchoPanel.Panel.csproj" -t:Run -f net10.0-android -c $Configuration `
-    -p:ForEmulator=true "-p:AndroidSdkDirectory=$sdk" "-p:JavaSdkDirectory=$env:JAVA_HOME" "-p:AdbTarget=-s $serial"
+    -p:ForEmulator=true -p:AndroidPackageFormat=apk "-p:AndroidSdkDirectory=$sdk" "-p:JavaSdkDirectory=$env:JAVA_HOME" "-p:AdbTarget=-s $serial"
 if ($LASTEXITCODE) { throw 'The build or install failed.' }
 
 # Be the home screen, as on the Show, so Home comes back to the panel.

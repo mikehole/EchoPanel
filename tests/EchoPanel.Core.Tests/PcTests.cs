@@ -215,4 +215,104 @@ public class PcTests
         Assert.All(Enum.GetValues<PcGroup>(), g => Assert.False(string.IsNullOrEmpty(PcParts.GroupName(g))));
         Assert.Equal(["Media", "Editing", "Desktop", "Power", "Status"], Enum.GetValues<PcGroup>().Select(PcParts.GroupName));
     }
+
+    // ---- Moving one app's sound between two outputs
+
+    static readonly SoundOutput Show = new("{0.0.0.00000000}.{show}", "Speakers (Echo Show 5)");
+    static readonly SoundOutput Phones = new("{0.0.0.00000000}.{phones}", "Headphones (WH-1000XM4 Stereo)");
+
+    static (TileCatalog Catalog, string Id) SoundShortcut()
+    {
+        var catalog = new TileCatalog().AddShortcut("Spotify output", out var id);
+        catalog = catalog.Replace(catalog.FindShortcut(id)! with { Does = ShortcutKind.Sound, Target = "Spotify.exe", Output = Show, OtherOutput = Phones, Icon = "speaker-wireless" });
+        return (catalog, id);
+    }
+
+    static PcState Playing(string? own, string? defaultOutput = null, bool running = true, params string[] outputs) => new()
+    {
+        Outputs = outputs.Length == 0 ? [Show.Id, Phones.Id] : outputs,
+        DefaultOutput = defaultOutput ?? Phones.Id,
+        Sounds = [new AppSound("Spotify", running, own)],
+    };
+
+    [Theory]
+    [InlineData("Speakers (Echo Show 5)", "Echo Show 5")]
+    [InlineData("Speakers (Realtek(R) Audio)", "Realtek(R) Audio")]
+    [InlineData("Headphones (Realtek(R) Audio)", "Headphones")]
+    [InlineData("U32J59x (NVIDIA High Definition Audio)", "U32J59x")]
+    [InlineData("Lounge speaker", "Lounge speaker")]
+    [InlineData("Odd ()", "Odd ()")]
+    public void An_output_is_named_on_a_tile_by_its_device(string name, string tile) => Assert.Equal(tile, new SoundOutput("x", name).Short);
+
+    [Fact]
+    public void A_sound_shortcut_needs_an_app_and_two_different_outputs()
+    {
+        var shortcut = new ShortcutDefinition { Id = "s", Name = "S", Does = ShortcutKind.Sound };
+        Assert.NotNull(shortcut.Problem());
+        Assert.NotNull((shortcut with { Target = "Spotify" }).Problem());
+        Assert.NotNull((shortcut with { Target = "Spotify", Output = Show, OtherOutput = Show }).Problem());
+        Assert.Null((shortcut with { Target = "Spotify", Output = Show, OtherOutput = Phones }).Problem());
+        Assert.Equal("Spotify", (shortcut with { Target = " Spotify.EXE " }).App);
+        Assert.Equal("Spotify", (shortcut with { Target = "Spotify.exe" }).App);
+        Assert.Null((shortcut with { Does = ShortcutKind.Open, Target = "Spotify" }).App);
+    }
+
+    [Fact]
+    public void A_tap_sends_it_to_the_first_output_unless_it_is_there_already()
+    {
+        var (catalog, id) = SoundShortcut();
+        var shortcut = catalog.FindShortcut(id)!;
+        Assert.Equal(Show, shortcut.NextOutput(null));
+        Assert.Equal(Show, shortcut.NextOutput(Phones.Id));
+        Assert.Equal(Phones, shortcut.NextOutput(Show.Id));
+        Assert.Equal(Show, shortcut.NextOutput("{something else}"));
+    }
+
+    [Fact]
+    public void Its_tile_is_a_toggle_lit_while_the_app_plays_through_the_first_output()
+    {
+        var (catalog, id) = SoundShortcut();
+        var tile = catalog.Resolve(new TileDefinition { Id = "t", Label = "", Icon = "x", Uses = id })!;
+        Assert.Equal((TileKind.Toggle, true, "speaker-wireless"), (tile.Kind, tile.RunsOnPc, tile.Icon));
+
+        Assert.Equal(new PcReading { On = true, Text = "Echo Show 5" }, PcReadings.For(catalog, Playing(Show.Id))[id]);
+        Assert.Equal(new PcReading { On = false, Text = "Headphones" }, PcReadings.For(catalog, Playing(Phones.Id))[id]);
+        // Following Windows' default reads as wherever that is.
+        Assert.Equal(new PcReading { On = false, Text = "Headphones" }, PcReadings.For(catalog, Playing(null))[id]);
+        Assert.Equal(new PcReading { On = true, Text = "Echo Show 5" }, PcReadings.For(catalog, Playing(null, defaultOutput: Show.Id))[id]);
+        Assert.Equal(new PcReading { Text = "Another output" }, PcReadings.For(catalog, Playing(null, defaultOutput: "{monitor}", outputs: [Show.Id, Phones.Id, "{monitor}"]))[id]);
+    }
+
+    [Fact]
+    public void It_says_when_the_app_is_closed_or_the_speaker_is_not_connected()
+    {
+        var (catalog, id) = SoundShortcut();
+        Assert.Equal(new PcReading { Available = false, Text = "Spotify isn't open" }, PcReadings.For(catalog, Playing(null, running: false))[id]);
+        Assert.Equal(new PcReading { Text = "Can't tell" }, PcReadings.For(catalog, PcState.Unknown)[id]);
+
+        // The Show is off: sent there, it plays through the default instead, and a tap can't send it there.
+        Assert.Equal(new PcReading { Available = false, Text = "Echo Show 5 not connected" },
+            PcReadings.For(catalog, Playing(Show.Id, outputs: [Phones.Id]))[id]);
+        // Playing on the Show with the headphones gone: a tap can't bring it back to them.
+        Assert.Equal(new PcReading { On = true, Available = false, Text = "Headphones not connected" },
+            PcReadings.For(catalog, Playing(Show.Id, defaultOutput: Show.Id, outputs: [Show.Id]))[id]);
+    }
+
+    [Fact]
+    public void A_reading_that_has_not_changed_is_equal()
+    {
+        Assert.Equal(Playing(Show.Id), Playing(Show.Id));
+        Assert.NotEqual(Playing(Show.Id), Playing(Phones.Id));
+        Assert.NotEqual(Playing(Show.Id), Playing(Show.Id, outputs: [Show.Id]));
+    }
+
+    [Fact]
+    public void A_sound_shortcut_round_trips_through_the_catalog_file()
+    {
+        var (catalog, id) = SoundShortcut();
+        var json = System.Text.Json.JsonSerializer.Serialize(catalog, LayoutJson.Options);
+        Assert.DoesNotContain("\"Short\"", json);
+        var back = System.Text.Json.JsonSerializer.Deserialize<TileCatalog>(json, LayoutJson.Options)!;
+        Assert.Equal(catalog.FindShortcut(id), back.FindShortcut(id));
+    }
 }

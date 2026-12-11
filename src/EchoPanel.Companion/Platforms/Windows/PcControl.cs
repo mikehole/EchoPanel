@@ -33,6 +33,9 @@ public sealed class PcControl : IDisposable
     /// <summary>Whether to read the PC at all: off while nothing in the catalog uses it.</summary>
     public bool Watching { get; set; }
 
+    /// <summary>The apps whose output to read, for the shortcuts that move an app's sound ("Spotify").</summary>
+    public IReadOnlyList<string> SoundApps { get; set; } = [];
+
     public void Start() => timer.Change(TimeSpan.Zero, Poll);
 
     public void Dispose() => timer.Dispose();
@@ -114,6 +117,8 @@ public sealed class PcControl : IDisposable
                     }
                     else Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(target)! })?.Dispose();
                     return null;
+                case ShortcutKind.Sound:
+                    return MoveSound(shortcut);
                 default:
                     if (shortcut.SwitchTo && AppWindows.SwitchTo(target)) return null;
                     Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
@@ -124,6 +129,21 @@ public sealed class PcControl : IDisposable
         {
             return $"Windows couldn't do it: {e.Message}";
         }
+    }
+
+    /// <summary>Sends the shortcut's app to the output after the one it plays through now. Returns why it couldn't, or null.</summary>
+    string? MoveSound(ShortcutDefinition shortcut)
+    {
+        var app = shortcut.App!;
+        var sound = SoundRouting.Read(app);
+        if (!sound.Running) return $"{app} isn't open.";
+        var outputs = SoundRouting.Outputs().Select(o => o.Id).ToList();
+        var now = PcReadings.PlayingOn(sound.Output, new PcState { Outputs = outputs, DefaultOutput = SoundRouting.DefaultOutput() });
+        var next = shortcut.NextOutput(now)!;
+        if (!outputs.Contains(next.Id)) return $"{next.Name} isn't connected.";
+        var problem = SoundRouting.Move(app, next.Id);
+        if (problem is null) _ = Task.Run(async () => { await Task.Delay(250); await Tick(); });
+        return problem;
     }
 
     async Task<bool> Media(Func<GlobalSystemMediaTransportControlsSession, Task<bool>> act)
@@ -188,8 +208,18 @@ public sealed class PcControl : IDisposable
         catch (Exception e) when (e is COMException or InvalidOperationException) { }
 
         var locked = Native.IsLocked();
+        IReadOnlyList<string> outputs = [];
+        IReadOnlyList<AppSound> sounds = [];
+        string? defaultOutput = null;
+        if (SoundApps is { Count: > 0 } apps)
+        {
+            outputs = SoundRouting.Outputs().Select(o => o.Id).ToList();
+            defaultOutput = SoundRouting.DefaultOutput();
+            sounds = apps.Select(SoundRouting.Read).ToList();
+        }
         return new PcState
         {
+            Outputs = outputs, DefaultOutput = defaultOutput, Sounds = sounds,
             Volume = volume, Muted = muted, Playing = playing, Track = track,
             Cpu = Cpu(), Memory = Native.MemoryLoad(),
             Locked = locked, Idle = Native.IdleFor(),
@@ -264,27 +294,11 @@ public sealed class PcControl : IDisposable
 
         static IAudioEndpointVolume? Endpoint()
         {
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+            var enumerator = (SoundRouting.IMMDeviceEnumerator)new SoundRouting.MMDeviceEnumerator();
             if (enumerator.GetDefaultAudioEndpoint(0 /* render */, 1 /* multimedia */, out var device) != 0 || device is null) return null;
             var iid = typeof(IAudioEndpointVolume).GUID;
             if (device.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out var endpoint) != 0) return null;
             return endpoint as IAudioEndpointVolume;
-        }
-
-        [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-        class MMDeviceEnumerator;
-
-        [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        interface IMMDeviceEnumerator
-        {
-            [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-            [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice? device);
-        }
-
-        [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        interface IMMDevice
-        {
-            [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object? instance);
         }
 
         [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

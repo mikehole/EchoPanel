@@ -107,6 +107,46 @@ public enum ShortcutKind
     Script,
     /// <summary>Presses the keys in <see cref="ShortcutDefinition.Target"/>, such as "Win+Shift+S", in whatever app is in front.</summary>
     Keys,
+    /// <summary>
+    /// Moves the sound of the app named in <see cref="ShortcutDefinition.Target"/> (as Windows names its process,
+    /// such as "Spotify") between <see cref="ShortcutDefinition.Output"/> and <see cref="ShortcutDefinition.OtherOutput"/>,
+    /// as Windows' Volume mixer does for one app; everything else stays where it is.
+    /// </summary>
+    Sound,
+}
+
+/// <summary>One of the PC's sound outputs: Windows' id for it, and its name as Windows shows it.</summary>
+public sealed record SoundOutput(string Id, string Name)
+{
+    /// <summary>
+    /// The name a tile shows. Windows names an output "kind (device)": "Speakers (Echo Show 5)",
+    /// "Headphones (Realtek(R) Audio)", "U32J59x (NVIDIA High Definition Audio)". The kind says it best
+    /// ("Headphones", or a monitor's name), except plain "Speakers", where the device does ("Echo Show 5").
+    /// A name without brackets is shown as it is.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Short
+    {
+        get
+        {
+            var name = Name.Trim();
+            if (!name.EndsWith(')')) return name;
+            // The bracket that opens the last one: device names may hold brackets of their own, "Realtek(R) Audio".
+            var depth = 0;
+            for (var i = name.Length - 1; i > 0; i--)
+            {
+                if (name[i] == ')') depth++;
+                else if (name[i] == '(' && --depth == 0)
+                {
+                    var kind = name[..i].Trim();
+                    var device = name[(i + 1)..^1].Trim();
+                    if (kind.Length == 0 || device.Length == 0) return name;
+                    return kind.Equals("Speakers", StringComparison.OrdinalIgnoreCase) ? device : kind;
+                }
+            }
+            return name;
+        }
+    }
 }
 
 /// <summary>Something of your own the Show can do on the PC: open something, run a script or press keys.</summary>
@@ -128,8 +168,20 @@ public sealed record ShortcutDefinition
     /// </summary>
     public bool SwitchTo { get; init; }
 
+    /// <summary>
+    /// For <see cref="ShortcutKind.Sound"/>: where a tap sends the app's sound, and where the next tap sends
+    /// it back. Its tile lights up while the app plays through <see cref="Output"/>.
+    /// </summary>
+    public SoundOutput? Output { get; init; }
+    public SoundOutput? OtherOutput { get; init; }
+
     public string Icon { get; init; } = "rocket-launch";
     public string Accent { get; init; } = Accents.Pink;
+
+    /// <summary>For <see cref="ShortcutKind.Sound"/>: the app's process name as Windows lists it, "Spotify" for "Spotify.exe".</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? App => Does != ShortcutKind.Sound || string.IsNullOrWhiteSpace(Target) ? null
+        : Target.Trim().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Target.Trim()[..^4] : Target.Trim();
 
     /// <summary>Why it can't be done as it stands, or null. Whether a file exists is the PC's to say.</summary>
     public string? Problem()
@@ -139,11 +191,20 @@ public sealed record ShortcutDefinition
             {
                 ShortcutKind.Open => "Say what to open.",
                 ShortcutKind.Script => "Choose the script to run.",
+                ShortcutKind.Sound => "Say which app's sound to move.",
                 _ => "Say which keys to press.",
             };
         if (Does == ShortcutKind.Keys && KeyCombo.Parse(Target, out var problem) is null) return problem;
+        if (Does == ShortcutKind.Sound)
+        {
+            if (Output is null || OtherOutput is null) return "Choose the two outputs to switch between.";
+            if (Output.Id == OtherOutput.Id) return "Choose two different outputs.";
+        }
         return null;
     }
+
+    /// <summary>For <see cref="ShortcutKind.Sound"/>: where a tap sends the app's sound from <paramref name="current"/> (an output's id, or null for Windows' default).</summary>
+    public SoundOutput? NextOutput(string? current) => current is not null && current == Output?.Id ? OtherOutput : Output;
 }
 
 /// <summary>

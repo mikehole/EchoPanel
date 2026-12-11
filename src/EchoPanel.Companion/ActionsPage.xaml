@@ -91,6 +91,7 @@
                             <Button x:Name="DoesOpen" Text="Open something" Clicked="OnDoesOpen" />
                             <Button x:Name="DoesScript" Text="Run a script" Clicked="OnDoesScript" />
                             <Button x:Name="DoesKeys" Text="Press keys" Clicked="OnDoesKeys" />
+                            <Button x:Name="DoesSound" Text="Move an app's sound" Clicked="OnDoesSound" />
                         </HorizontalStackLayout>
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaximumWidthRequest="720" HorizontalOptions="Fill" Margin="0,4,0,0">
                             <Entry x:Name="TargetEntry" TextChanged="OnTargetChanged" />
@@ -98,6 +99,13 @@
                             <Button x:Name="BrowseButton" Grid.Column="2" Text="Browse…" Clicked="OnBrowse" />
                         </Grid>
                         <Label x:Name="TargetNote" Style="{StaticResource Caption}" MaximumWidthRequest="620" HorizontalOptions="Start" />
+                        <!-- Moving an app's sound: the two outputs a tap switches between -->
+                        <VerticalStackLayout x:Name="SoundFields" Spacing="6" IsVisible="False">
+                            <Label Text="A tap sends it to (the tile lights up while it plays here)" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                            <Picker x:Name="OutputPicker" SelectedIndexChanged="OnOutputPicked" WidthRequest="420" HorizontalOptions="Start" />
+                            <Label Text="The next tap sends it back to" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                            <Picker x:Name="OtherOutputPicker" SelectedIndexChanged="OnOtherOutputPicked" WidthRequest="420" HorizontalOptions="Start" />
+                        </VerticalStackLayout>
                         <HorizontalStackLayout x:Name="SwitchRow" Spacing="4">
                             <CheckBox x:Name="SwitchBox" CheckedChanged="OnSwitchChanged" Color="{x:Static ui:Theme.Teal}" />
                             <Label Text="Switch to it if it's already open" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />

@@ -116,6 +116,14 @@ Built-in parts, each switched on in the companion before it can go on a tile:
   already open** and a tap brings the app's window to the front instead of starting another copy.
 - **Run a script**: PowerShell for `.ps1`, otherwise whatever Windows opens it with.
 - **Press keys**: a combination such as `Win+Shift+S`, pressed in the app in front.
+- **Move an app's sound**: switches one app (Spotify, say) between two of the PC's outputs, as
+  Windows' Volume mixer does, and leaves everything else where it is. Send Spotify to an Echo Show
+  that the PC uses as a Bluetooth speaker and keep calls in your headphones, then tap again to bring
+  Spotify back. The tile lights up while the app plays through the first output and names where it
+  is playing. It says **not connected** when the output a tap would send it to isn't there (a
+  speaker that's off), and that the app **isn't open** when it isn't running. Windows has no public
+  way to do this: the companion uses the same audio policy interface as the Volume mixer, on Windows
+  10 and 11.
 
 Any shortcut can **ask on the Show first**. What a shortcut opens or runs stays on the PC; the Show
 only knows its name and icon, and asks the PC to do it.

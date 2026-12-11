@@ -208,6 +208,7 @@ public partial class ActionsPage : ContentPage
     {
         ShortcutKind.Keys => $"Presses {KeyCombo.Parse(x.Target, out _)?.Text ?? x.Target}",
         ShortcutKind.Script => $"Runs {Path.GetFileName(x.Target)}",
+        ShortcutKind.Sound => $"Moves {x.App}'s sound",
         _ => $"Opens {IconChoices.Describe(x.Target)}",
     };
 
@@ -432,7 +433,7 @@ public partial class ActionsPage : ContentPage
             state.Show(Part is { } z ? ZoomReadings.Of(z.Part, host.Zoom.State)
                 : Meeting is { } m ? ZoomReadings.Join(m, host.Zoom.State)
                 : PcInfo is { } p ? PcReadings.Of(p.Part, host.Pc.State)
-                : PcReadings.Of(Shortcut!));
+                : PcReadings.Of(Shortcut!, host.Pc.State));
 #endif
             PreviewTile.BindingContext = state;
             PreviewNote.Text = IsZoom ? "With what Zoom on this PC is doing now, as the Show draws it." : "With what this PC is doing now, as the Show draws it.";
@@ -612,15 +613,18 @@ public partial class ActionsPage : ContentPage
 
     void RefreshShortcut(ShortcutDefinition shortcut)
     {
-        foreach (var (button, kind) in new[] { (DoesOpen, ShortcutKind.Open), (DoesScript, ShortcutKind.Script), (DoesKeys, ShortcutKind.Keys) })
+        foreach (var (button, kind) in new[] { (DoesOpen, ShortcutKind.Open), (DoesScript, ShortcutKind.Script), (DoesKeys, ShortcutKind.Keys), (DoesSound, ShortcutKind.Sound) })
             button.BackgroundColor = shortcut.Does == kind ? Chosen : Unchosen;
         TargetEntry.Placeholder = shortcut.Does switch
         {
+            ShortcutKind.Sound => "The app, as Task Manager's Details tab names it: Spotify",
             ShortcutKind.Keys => "Keys, such as Win+Shift+S or Ctrl+Alt+T",
             ShortcutKind.Script => "The script's full path, such as C:\\Scripts\\backup.ps1",
             _ => "An app, file, folder or web address: notepad, C:\\Notes\\todo.txt, https://…",
         };
-        BrowseButton.IsVisible = shortcut.Does != ShortcutKind.Keys;
+        BrowseButton.IsVisible = shortcut.Does is ShortcutKind.Open or ShortcutKind.Script;
+        SoundFields.IsVisible = shortcut.Does == ShortcutKind.Sound;
+        if (shortcut.Does == ShortcutKind.Sound) RefreshOutputs(shortcut);
         AppButton.IsVisible = SwitchRow.IsVisible = shortcut.Does == ShortcutKind.Open;
         populating = true;
         if (!TargetEntry.IsFocused && TargetEntry.Text != (shortcut.Target ?? "")) TargetEntry.Text = shortcut.Target ?? "";
@@ -640,6 +644,7 @@ public partial class ActionsPage : ContentPage
             ShortcutKind.Keys when KeyCombo.Parse(shortcut.Target, out _) is { } combo =>
                 $"Presses {combo.Text} in whatever app is in front on the PC. Windows keeps a few to itself, such as Win+L and Ctrl+Alt+Del: use Lock PC for that.",
             ShortcutKind.Keys => "Modifiers are Ctrl, Alt, Shift and Win; write + as Plus.",
+            ShortcutKind.Sound => $"Moves {shortcut.App}'s sound between the two outputs below, as Windows' Volume mixer does; everything else stays where it is. {shortcut.App} has to be open.",
             ShortcutKind.Script => "PowerShell runs a .ps1, hidden; anything else opens as Windows would open it. Anyone with a paired Show can start it, so it asks first unless you untick that.",
             _ when PcApps.IdOf(shortcut.Target) is not null && IconChoices.AppName(shortcut.Target) is { } app =>
                 $"Opens {app} as Start does. It stays on this PC: the Show only asks the PC to do it.",
@@ -651,16 +656,72 @@ public partial class ActionsPage : ContentPage
     void OnDoesOpen(object? sender, EventArgs e) => SetDoes(ShortcutKind.Open);
     void OnDoesScript(object? sender, EventArgs e) => SetDoes(ShortcutKind.Script);
     void OnDoesKeys(object? sender, EventArgs e) => SetDoes(ShortcutKind.Keys);
+    void OnDoesSound(object? sender, EventArgs e) => SetDoes(ShortcutKind.Sound);
 
     void SetDoes(ShortcutKind does)
     {
         if (Shortcut is not { } x || x.Does == does) return;
         // A script asks first unless told otherwise: anyone with a paired Show could start it.
-        var next = x with { Does = does, Target = null, Ask = does == ShortcutKind.Script || x.Ask };
-        if (x.Icon is "rocket-launch" or "open-in-new" or "script-text-play-outline" or "keyboard")
-            next = next with { Icon = does switch { ShortcutKind.Keys => "keyboard", ShortcutKind.Script => "script-text-play-outline", _ => "rocket-launch" } };
-        TargetEntry.Text = "";
+        var next = x with { Does = does, Target = null, Ask = does == ShortcutKind.Script || x.Ask, Output = null, OtherOutput = null };
+        if (x.Icon is "rocket-launch" or "open-in-new" or "script-text-play-outline" or "keyboard" or "speaker-wireless")
+            next = next with
+            {
+                Icon = does switch
+                {
+                    ShortcutKind.Keys => "keyboard", ShortcutKind.Script => "script-text-play-outline", ShortcutKind.Sound => "speaker-wireless", _ => "rocket-launch",
+                },
+            };
+        if (does == ShortcutKind.Sound) next = SoundDefaults(next);
+        TargetEntry.Text = next.Target ?? "";
         Change(Catalog.Replace(next));
+        RefreshEditor();
+    }
+
+    /// <summary>
+    /// A new sound shortcut starts as Spotify, sent to an Echo Show when Windows has one (a Show that is a
+    /// Bluetooth speaker), and back to whatever plays everything else now.
+    /// </summary>
+    static ShortcutDefinition SoundDefaults(ShortcutDefinition x)
+    {
+#if WINDOWS
+        var outputs = Platforms.Windows.SoundRouting.Outputs();
+        var others = Platforms.Windows.SoundRouting.DefaultOutput() is { } id ? outputs.FirstOrDefault(o => o.Id == id) : null;
+        var show = outputs.FirstOrDefault(o => o.Name.Contains("Echo", StringComparison.OrdinalIgnoreCase) && o.Id != others?.Id)
+            ?? outputs.FirstOrDefault(o => o.Id != others?.Id);
+        x = x with { Target = "Spotify", Output = show, OtherOutput = others ?? outputs.FirstOrDefault(o => o.Id != show?.Id) };
+#endif
+        return x.Name.StartsWith("New ", StringComparison.Ordinal) ? x with { Name = "Spotify output" } : x;
+    }
+
+    /// <summary>The outputs Windows has now, and the shortcut's own when they aren't there (a speaker that's off).</summary>
+    List<SoundOutput> outputChoices = [];
+
+    void RefreshOutputs(ShortcutDefinition shortcut)
+    {
+#if WINDOWS
+        var live = Platforms.Windows.SoundRouting.Outputs();
+        outputChoices = [.. live];
+        foreach (var saved in new[] { shortcut.Output, shortcut.OtherOutput })
+            if (saved is not null && outputChoices.All(o => o.Id != saved.Id)) outputChoices.Add(saved);
+        var names = outputChoices.Select(o => live.Any(l => l.Id == o.Id) ? o.Name : $"{o.Name} (not connected)").ToList();
+        populating = true;
+        OutputPicker.ItemsSource = names;
+        OtherOutputPicker.ItemsSource = names.ToList();
+        OutputPicker.SelectedIndex = outputChoices.FindIndex(o => o.Id == shortcut.Output?.Id);
+        OtherOutputPicker.SelectedIndex = outputChoices.FindIndex(o => o.Id == shortcut.OtherOutput?.Id);
+        populating = false;
+#endif
+    }
+
+    void OnOutputPicked(object? sender, EventArgs e) => PickOutput(OutputPicker.SelectedIndex, other: false);
+    void OnOtherOutputPicked(object? sender, EventArgs e) => PickOutput(OtherOutputPicker.SelectedIndex, other: true);
+
+    void PickOutput(int index, bool other)
+    {
+        if (populating || Shortcut is not { } x || index < 0 || index >= outputChoices.Count) return;
+        var output = outputChoices[index];
+        // Kept with the name Windows gives it now, so the Show can name it while the PC can't see it.
+        Change(Catalog.Replace(other ? x with { OtherOutput = output } : x with { Output = output }));
         RefreshEditor();
     }
 

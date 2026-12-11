@@ -435,7 +435,9 @@ public sealed record TileCatalog
         {
             return tile with
             {
-                Label = shortcut.Name, Icon = shortcut.Icon, Accent = shortcut.Accent, Kind = TileKind.Action, OnText = null, OffText = null,
+                // Moving an app's sound lights up while it plays through the first output.
+                Label = shortcut.Name, Icon = shortcut.Icon, Accent = shortcut.Accent,
+                Kind = shortcut.Does == ShortcutKind.Sound ? TileKind.Toggle : TileKind.Action, OnText = null, OffText = null,
                 EntityId = null, TapService = null, TapEntityId = null, RunsOnPc = true, Confirm = shortcut.Ask,
             };
         }
