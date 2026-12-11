@@ -20,4 +20,24 @@ public sealed class ScrollArea : ScrollView
         var size = base.MeasureOverride(widthConstraint, 0);
         return new Size(size.Width, 0);
     }
+
+    /// <summary>
+    /// What it holds can be left measured 0 wide: with a search box above it on the Layout page, the
+    /// list of tiles was, every row with no room for its icon or name, although this was 238 wide.
+    /// Invalidating its measure left the rows as they were. It only ever scrolls up and down, so what
+    /// it holds is given this one's width outright, once that is known: only content that fills the
+    /// width and asks for no width of its own (as the Panels page's 480-wide editor does).
+    /// </summary>
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+        if (Content is not View content || width <= 0) return;
+        if (content.HorizontalOptions.Alignment != LayoutAlignment.Fill) return;
+        if (content.WidthRequest >= 0 && content.WidthRequest != pinned) return;
+        pinned = width - content.Margin.HorizontalThickness - Padding.HorizontalThickness;
+        if (Math.Abs(content.WidthRequest - pinned) > 0.5) content.WidthRequest = pinned;
+    }
+
+    /// <summary>The width this last gave what it holds, to tell it from one the content asked for.</summary>
+    double pinned = -1;
 }

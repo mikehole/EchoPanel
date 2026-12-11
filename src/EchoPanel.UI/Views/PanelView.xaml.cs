@@ -64,6 +64,13 @@ public partial class PanelView : ContentView
     int shown;                  // the page last reported
     DateTime movingUntil;       // a move ShowPage made is still sliding: the pages it passes aren't visits
 
+    /// <summary>
+    /// A move <see cref="ShowPage(int, bool)"/> made is still settling: the pages
+    /// <see cref="PageShown"/> reports meanwhile are on the way, or where the carousel drifted
+    /// before it is put right, not pages someone swiped to.
+    /// </summary>
+    public bool IsMoving => DateTime.UtcNow < movingUntil;
+
     void Visited(int page)
     {
         if (page == shown) return;
@@ -126,6 +133,12 @@ public partial class PanelView : ContentView
         if (home is not null && page < home.Tabs.Count) home.CurrentTab = page;
         var index = Math.Clamp(PositionOf(page), 0, swiped.Count - 1);
         var from = Carousel.Position;
+        // On Windows an unanimated move only scrolls. Setting Position as well starts the carousel's
+        // own scroll, animated (AnimatePositionChanges, which can't be turned off there: the companion
+        // fails to start), and that race left the designer's preview a page out: picking Lights showed
+        // Media, picking Home from Lights showed Lights. Scrolling alone lands, and Position follows it.
+        // (Measured in the designer, every page picked from the list, three rounds.)
+        var setPosition = animate || !OperatingSystem.IsWindows();
         Go();
         // On Windows, straight after its items are replaced the carousel ignores the request or
         // stops a few pixels short, and setting Position alone moves the dots but not the view; so
@@ -152,13 +165,13 @@ public partial class PanelView : ContentView
         void Go()
         {
             Carousel.ScrollTo(index, position: ScrollToPosition.Center, animate: animate);
-            Carousel.Position = index;
+            if (setPosition) Carousel.Position = index;
         }
 
         void Snap()
         {
             Carousel.ScrollTo(index, position: ScrollToPosition.Center, animate: false);
-            Carousel.Position = index;
+            if (setPosition) Carousel.Position = index;
         }
     }
 

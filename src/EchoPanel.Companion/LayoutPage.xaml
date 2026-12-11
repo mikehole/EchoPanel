@@ -87,7 +87,7 @@
 
         <!-- Preview and tile editor -->
         <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10" WidthRequest="787">
-            <!-- The Show 5 is 960×480 pixels at a density of about 1.22: 787×393 device-independent
+            <!-- The Show 5 is 960Ã—480 pixels at a density of about 1.22: 787Ã—393 device-independent
                  units, which is what the panel lays out in. -->
             <Border WidthRequest="787" HeightRequest="393" StrokeThickness="0">
                 <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
@@ -97,12 +97,12 @@
                 <v:PanelView x:Name="Preview" />
             </Border>
 
-            <!-- Tiles are moved by dragging them; the selected one is sized here. -->
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="6">
-                <Button x:Name="AddTileButton" Text="Add tile" Clicked="OnAddTile" />
-                <HorizontalStackLayout x:Name="SizeButtons" Grid.Column="1" Spacing="2" Margin="10,0" />
-                <Button x:Name="DeleteTileButton" Grid.Column="2" Text="Delete tile" Clicked="OnDeleteTile" />
-                <HorizontalStackLayout Grid.Column="4" Spacing="2" VerticalOptions="Center">
+            <!-- Tiles are added from the list on the right and moved by dragging them; the selected
+                 one is sized here. -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
+                <HorizontalStackLayout x:Name="SizeButtons" Spacing="2" Margin="0,0,10,0" />
+                <Button x:Name="DeleteTileButton" Grid.Column="1" Text="Delete tile" Clicked="OnDeleteTile" />
+                <HorizontalStackLayout Grid.Column="3" Spacing="2" VerticalOptions="Center">
                     <CheckBox x:Name="ShowOn" IsChecked="True" CheckedChanged="OnShowOnChanged" Color="{x:Static ui:Theme.Amber}" />
                     <Label Text="Show tiles on" Style="{StaticResource Caption}" VerticalOptions="Center" />
                 </HorizontalStackLayout>
@@ -131,11 +131,17 @@
             <Border.GestureRecognizers>
                 <DropGestureRecognizer AllowDrop="True" DragOver="OnPaletteDragOver" Drop="OnPaletteDrop" />
             </Border.GestureRecognizers>
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
-                <Label Text="Tiles" Style="{StaticResource Heading}" />
-                <Label Grid.Row="1" Style="{StaticResource Caption}"
-                       Text="Drag one onto the page, or click it to add it. Drag a tile from the page back here to take it off." />
-                <local:ScrollArea Grid.Row="2" Margin="0,4,0,0">
+            <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Tiles" Style="{StaticResource Heading}" />
+                    <Label Style="{StaticResource Caption}"
+                           Text="Drag one onto the page, or click it to add it. Drag a tile from the page back here to take it off." />
+                    <!-- Typing narrows the list to what matches, by name or by group. -->
+                    <Entry x:Name="PaletteSearch" Placeholder="Search tiles" ClearButtonVisibility="WhileEditing"
+                           FontSize="13" TextColor="{x:Static ui:Theme.Text}" PlaceholderColor="{x:Static ui:Theme.TextMuted}"
+                           TextChanged="OnPaletteSearchChanged" Margin="0,4,0,0" />
+                </VerticalStackLayout>
+                <local:ScrollArea Grid.Row="1" Margin="0,4,0,0">
                     <VerticalStackLayout x:Name="Palette" Spacing="1" />
                 </local:ScrollArea>
             </Grid>
