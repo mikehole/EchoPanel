@@ -48,9 +48,20 @@ outranks this skill and the docs: its authors maintain the tool.
 dotnet test tests/EchoPanel.Core.Tests                    # the core; no device needed
 dotnet build src/EchoPanel.Companion -f net10.0-windows10.0.19041.0
 dotnet run --project src/EchoPanel.Companion             # the debug companion, beside the installed one
-./install-companion.ps1                                    # the installed (Release) companion the Shows use
+./install-companion.ps1                                    # packs and installs the Release companion (Velopack)
 ./deploy.ps1 -Device <show-address>:5555                   # or set $env:ECHOPANEL_DEVICE
 ```
+
+- **Pushing to `main` publishes a release** (`.github/workflows/release.yml`, unless only `docs/` or
+  Markdown changed): installed companions offer it, update themselves, then install it on their
+  Shows. Push only when the user says so.
+- **Versions are `1.0.<git rev-list --count HEAD>`** (`Directory.Build.props`, overridable with
+  `-p:EchoPanelBuildNumber=`), the Android `versionCode` included. `deploy.ps1` refuses to install a
+  lower build than the Show has. Never install a lower build on a Show any other way: userdebug
+  LineageOS accepts the downgrade silently.
+- **Release APKs are signed with the release key** (secrets `ANDROID_SIGNING_*`); local builds with
+  this PC's debug key. The release key is this PC's debug keystore, so here they match; on another
+  PC a Show updated by one can't take the other (`SignatureMismatch` in the companion).
 
 - **A debug companion is a separate companion** (`CompanionFiles.cs`): `%LOCALAPPDATA%\EchoPanel.Debug`,
   port 8791 (`PanelLink.DebugPort`), named "<machine> (debug)", titled "EchoPanel Companion (debug)"
@@ -60,7 +71,9 @@ dotnet run --project src/EchoPanel.Companion             # the debug companion, 
   Every companion file path goes through `CompanionFiles.File`; don't add one that doesn't.
 - **Close that build's running companion before building it.** A running `EchoPanel.Companion.exe`
   locks its own output folder and the build fails with a file-in-use error. The installed one runs
-  from `%LOCALAPPDATA%\Programs\EchoPanel Companion` and doesn't get in the way.
+  from `%LOCALAPPDATA%\EchoPanelCompanion\current` (Velopack) and doesn't get in the way; its data
+  stays in `%LOCALAPPDATA%\EchoPanel`. Close it before `install-companion.ps1`, which refuses
+  otherwise.
 - `deploy.ps1` finds JDK 17 under `C:\Program Files\Microsoft` when `JAVA_HOME` isn't set, connects
   adb and runs `-t:Run` on the panel. The live Show gets `-Configuration Release`.
 - **Always deploy an `.apk` (`-p:AndroidPackageFormat=apk`, which `deploy.ps1` passes), never the

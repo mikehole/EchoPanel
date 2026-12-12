@@ -21,6 +21,8 @@
 | `Zoom/` | `ZoomReader` turns Zoom's MSAA names into `ZoomState`; `ZoomLink` builds join links. |
 | `Prompts/` | Prompt tiles: `PromptReply` (the text sent to the OpenClaw agent, the `echopanel_reply` script's config, reading its event), `PromptAgent` (finds the agent's entity), `PromptJobs` (Sending, Working, Done, No answer yet after five minutes). |
 | `HomeAssistant/` | `HaDiscovery` + `Mdns` (zeroconf), `HaProbe`, `HaApi` (REST), `HaSocket` (WebSocket API, state subscriptions), `HaAddress`. |
+| `Adb/` | The companion's own adb client, over TCP to a Show's port 5555: `AdbMessage` (wire format), `AdbKey` (the RSA key's Android public-key form and AUTH signature), `AdbConnection` (CNXN/AUTH handshake, `shell:` and `exec:` streams), `AdbDevice` (only what updating needs: properties, versionCode, `cmd package install -r -S` from a stream, home activity, start). No adb.exe. |
+| `Updates/` | `ReleaseVersion` (`v1.0.N`), `Sha256Sums`, `PendingShowUpdate` (`updates\pending.json`: Show update owed after the companion's own), `ShowUpdatePlan` (install or not, which APK for an ABI), `LegacyInstall` (removes the pre-Velopack install). |
 | `Link/` | Show ↔ PC link. `PanelLink` constants (service `_echopanel._tcp`, port 8790, `DebugPort` 8791, `/pair`, `/events`, `/run`). `CompanionServer` (TLS listener, SSE events: layout, settings, homeassistant, pc), `CompanionClient` (the Show's side), `Pairing` + `PairingCode` (code both sides show), `LinkCertificate` (pinned at pairing), `Sse`. |
 
 ## src/EchoPanel.UI (MAUI library both apps draw with)
@@ -52,7 +54,10 @@
 | File | What it holds |
 |---|---|
 | `CompanionFiles.cs` | The companion's folder, port, name and title (`CompanionTitle` build property): a debug build is a second companion (`EchoPanel.Debug`, 8791), seeded with the installed one's layouts. |
-| `CompanionHost.cs` | Owns the stores, the server, and what a Show's `/run` does (`RunForShow`). |
+| `CompanionHost.cs` | Owns the stores, the server, and what a Show's `/run` does (`RunForShow`). Updates a Show that connects while a Show update is pending or its last one failed. |
+| `Platforms/Windows/Program.cs` | Custom `Main` (`DISABLE_XAML_GENERATED_MAIN`): Velopack's hooks first (stop running companions before uninstall), then WinUI. |
+| `CompanionUpdates.cs` | Looks for a newer release (GitHub, or `ECHOPANEL_RELEASES_DIR` for a debug build) every 6 h; downloads and verifies the Show APKs, then Velopack updates and restarts the companion. |
+| `ShowUpdater.cs`, `AdbKeyStore.cs` | Updates a Show over adb, one at a time: version, ABI, install, home, start. Per-Show port, build and retry in `show-updates.json`; the adb key, DPAPI-protected, in `adb-key.protected`. |
 | `HomePage`, `LayoutPage`, `PanelsPage`, `HomeAssistantPage`, `ActionsPage` | The five pages in the window. `LayoutPage` is the designer (drag and drop, `RebuildPreview`). |
 | `Popup.cs`, `IconPopup.cs`, `AppPopup.cs`, `IconPicker.cs`, `IconChoices.cs` | The card-over-dimmed-page popups, the icon chooser and the app chooser. |
 | `HomeAssistantLink.cs` | Companion's HA sign-in (browser login via loopback redirect, or long-lived token) and per-Show tokens. |

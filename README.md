@@ -48,25 +48,31 @@ More, with pictures, in [Features](docs/features.md).
   No other Echo has been tested. [Which Echo](docs/device.md) explains how to tell.
 - The Show **unlocked**, running **LineageOS 18.1**. This can brick the device, so read the guide
   first.
-- A **Windows PC** with the .NET 10 SDK, to build both apps and run the companion.
+- A **Windows PC** to run the companion. (The .NET 10 SDK only if you build EchoPanel yourself.)
 - **Home Assistant**, for the Home Assistant tiles. The PC and Zoom tiles work without it.
 - **EchoMuse**, installed as a Home Assistant add-on, for the Assistant tile only.
 
 ## Getting started
 
-[**Setting up a Show**](docs/setup.md) goes from Amazon's box to EchoPanel: checking the
-firmware, the unlock, installing LineageOS, then building, deploying and pairing EchoPanel.
+**[Download the latest release](https://github.com/mikehole/EchoPanel/releases/latest)**:
+`EchoPanel-Companion-Setup.exe` for the PC and `EchoPanel-Show-arm.apk` for the Show.
 
-If your Show already runs LineageOS with adb over Wi-Fi:
+[**Setting up a Show**](docs/setup.md) goes from Amazon's box to EchoPanel: checking the
+firmware, the unlock, installing LineageOS, then installing and pairing EchoPanel.
+
+If your Show already runs LineageOS with adb over Wi-Fi, run `EchoPanel-Companion-Setup.exe`, then:
 
 ```powershell
-./deploy.ps1 -Device <show-address>:5555
+adb connect <show-address>:5555
+adb install EchoPanel-Show-arm.apk
 adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-./install-companion.ps1
+adb shell am start -n com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
 ```
 
-Start **EchoPanel Companion** from the Start menu, choose your PC on the Show, and approve the code
-in the companion.
+Choose your PC on the Show, and approve the code in the companion. From then on the companion
+tells you when there's a new release, updates itself, then updates your Shows
+([Updates](docs/setup.md#updates)). To build it yourself, see
+[Building it yourself](docs/setup.md#building-it-yourself).
 
 ### Without a Show
 
@@ -107,8 +113,8 @@ The emulator's panel pairs with it. A real Show can too, if TCP 8791 is open inb
 
 ## Status
 
-EchoPanel is young, and runs on one Show so far. There are no prebuilt downloads yet, and the
-companion is Windows only. See
+EchoPanel is young, and runs on one Show so far. The companion is Windows only, and its installer
+isn't code-signed yet. See
 [Not done yet](docs/features.md#not-done-yet).
 
 ## The code
@@ -120,6 +126,9 @@ companion is Windows only. See
 | `src/EchoPanel.Panel` | The Android app on the Show. |
 | `src/EchoPanel.Companion` | The tray app on the PC. |
 | `tests/EchoPanel.Core.Tests` | Tests for the core. |
+
+Every push to `main` that changes the apps publishes a release (`.github/workflows/release.yml`):
+see [Releases](docs/setup.md#releases).
 
 ```powershell
 dotnet test tests/EchoPanel.Core.Tests

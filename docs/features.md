@@ -300,7 +300,8 @@ including what Windows Firewall is doing about it.
 
 ## Not done yet
 
-- **No prebuilt downloads.** Both apps are built from source. See [setup](setup.md#5-install-echopanel).
+- **The companion's installer isn't code-signed**, so Windows SmartScreen warns about it. See
+  [setup](setup.md#the-companion).
 - **The companion is Windows only.** A Mac version (as a menu bar item) is planned; the code builds
   for Mac Catalyst but the PC and Zoom parts are Windows-only.
 - **One device.** Only the Echo Show 5 1st gen has been tested. See [Which Echo](device.md).

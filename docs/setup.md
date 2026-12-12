@@ -8,6 +8,8 @@ This takes an Echo Show 5 (1st gen) from Fire OS to EchoPanel in five stages:
 4. [Install LineageOS](#4-install-lineageos) 18.1 from TWRP.
 5. [Install EchoPanel](#5-install-echopanel), make it the home screen and pair it with the companion.
 
+After that the companion keeps both apps up to date: [Updates](#updates).
+
 Stages 2 and 3 are the dangerous ones. Stages 4 and 5 can be redone as often as you like.
 
 > [!CAUTION]
@@ -35,7 +37,7 @@ is the path that was followed for EchoPanel's own Show, written out end to end.
 - Its **power adapter**.
 - A **micro-USB data cable**. Some cables carry power only; if the PC never notices the Show,
   try another cable.
-- A **Windows or Linux PC** for the unlock. Building EchoPanel needs **Windows** (see stage 5).
+- A **Windows or Linux PC** for the unlock. The companion needs **Windows** (see stage 5).
 - [Android platform tools](https://developer.android.com/tools/releases/platform-tools)
   (`adb` and `fastboot`) on the PC, on your `PATH`.
 - On Windows, a USB driver for the Show: the Kindle Fire driver, or
@@ -201,33 +203,31 @@ lasts only until the next restart.
 
 ## 5. Install EchoPanel
 
-There are no prebuilt downloads yet, so EchoPanel is built from source on a Windows PC. The same
-PC runs the companion app that designs the Show's layout.
+Both apps come from the latest release on
+[EchoPanel's releases page](https://github.com/mikehole/EchoPanel/releases/latest): the companion
+for your Windows PC, and the app for the Show. After this first time, the companion keeps both up
+to date (see [Updates](#updates)).
 
-### Build tools, once
+### The companion
 
-From an admin prompt:
+Download **EchoPanel-Companion-Setup.exe** and run it. It installs the companion for your Windows
+account (no admin prompt) and starts it. It lives in the system tray; click its icon to open the
+window. It's in the Start menu as **EchoPanel Companion**.
+
+The installer isn't code-signed yet, so Windows SmartScreen may say it "protected your PC". Choose
+**More info**, check the publisher line reads *Unknown publisher* for `EchoPanelCompanion`, then
+**Run anyway**.
+
+### The Show app
+
+Download **EchoPanel-Show-arm.apk** (the Show's build: its userspace is 32-bit ARM), then, from the
+folder you saved it to:
 
 ```powershell
-dotnet workload install maui-android maui-windows
-winget install Microsoft.OpenJDK.17
+adb connect <show-address>:5555
+adb install EchoPanel-Show-arm.apk
+adb shell am start -n com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
 ```
-
-(Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) first if you don't have it.)
-Then, from the repository's folder, fetch the Android SDK into your profile:
-
-```powershell
-dotnet build src/EchoPanel.Panel -t:InstallAndroidDependencies "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" -p:AcceptAndroidSDKLicenses=True
-```
-
-### Deploy to the Show
-
-```powershell
-./deploy.ps1 -Device <show-address>:5555
-```
-
-This builds the panel, installs it over Wi-Fi and starts it. Set `$env:ECHOPANEL_DEVICE` once to
-leave off `-Device`. Run it again after any change.
 
 ### Make it the home screen
 
@@ -241,17 +241,7 @@ EchoPanel now starts when the Show boots, and the Home button returns to it. To 
 swipe down from the top edge for the system bars and use the quick settings gear. To go back to
 LineageOS's own launcher: Settings → Apps → Default apps → Home app.
 
-### Run the companion and pair
-
-On the PC, install the companion:
-
-```powershell
-./install-companion.ps1
-```
-
-Then start **EchoPanel Companion** from the Start menu. It lives in the system tray; click its icon
-to open the window. (`dotnet run --project src/EchoPanel.Companion` runs a debug build instead,
-which is a second companion with its own pairings on port 8791: see the README.)
+### Pair the Show with the companion
 
 1. On the Show, EchoPanel opens on **Pair with your PC** and lists the PCs running the companion
    on your network. Tap yours.
@@ -277,6 +267,91 @@ The companion then gives each paired Show **its own** Home Assistant token. The 
 Assistant directly from then on, so Home Assistant tiles keep working with the PC off.
 
 You're done. [Features](features.md) covers what to put on the Show.
+
+## Updates
+
+Every change to EchoPanel is published as a new release. The companion looks for one when it
+starts and every six hours after, and when there is one it says so, in a Windows notification and
+at the top of its **Home** page. **What's new** lists the changes. **Update** then:
+
+1. downloads the new companion and the Show app, and checks the Show app against the release's
+   `SHA256SUMS.txt`;
+2. closes, updates itself and starts again;
+3. updates each paired Show over adb, one at a time, as each one is connected. The Show's pairing,
+   layout, Home Assistant access and settings stay as they are, and EchoPanel stays its home
+   screen.
+
+The first time it updates a Show, the Show asks whether to **allow USB debugging** from this PC
+(over the network, despite the name). Tick **Always allow** and tap **Allow**. That's the only
+time it asks.
+
+Each Show's page in the companion (**Panels**) has an **EchoPanel on the Show** section: the build
+the Show has, the last update's outcome, an **Update** button, and the adb port if you moved it
+from 5555. **Home** offers **Update all Shows** when a Show is behind the companion.
+
+If a Show is off or unreachable when the companion updates, it's updated the next time it
+connects. If it says *Installed from another PC's build*, the Show's app was signed by someone
+else's build (see below): Android won't update an app with a different signer, so either update it
+the way it was installed, or uninstall it on the Show and install the release's (which means
+pairing again).
+
+## Building it yourself
+
+To change EchoPanel, build both apps from source on a Windows PC.
+
+### Build tools, once
+
+From an admin prompt:
+
+```powershell
+dotnet workload install maui-android maui-windows
+winget install Microsoft.OpenJDK.17
+```
+
+(Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) first if you don't have it.)
+Then, from the repository's folder, fetch the Android SDK into your profile:
+
+```powershell
+dotnet build src/EchoPanel.Panel -t:InstallAndroidDependencies "-p:AndroidSdkDirectory=$env:LOCALAPPDATA\Android\Sdk" -p:AcceptAndroidSDKLicenses=True
+```
+
+### Deploy to the Show
+
+```powershell
+./deploy.ps1 -Device <show-address>:5555 -Configuration Release
+```
+
+This builds the panel, installs it over Wi-Fi and starts it. Set `$env:ECHOPANEL_DEVICE` once to
+leave off `-Device`. Run it again after any change. Its version is the checkout's commit count, so
+it refuses to install over a newer build (`git pull` first).
+
+Your build is signed with your PC's own Android debug key, which isn't the key the releases are
+signed with. A Show running your build can't take a release's update (the companion says *Installed
+from another PC's build*), and a Show running a release can't take your build without uninstalling
+it first, which loses its pairing and settings.
+
+### Install the companion you built
+
+Close the running companion first (tray icon → Exit), then:
+
+```powershell
+./install-companion.ps1
+```
+
+It builds the companion, packs it as a release would, and runs its installer, which replaces the
+installed companion and keeps its pairings and settings. `dotnet run --project src/EchoPanel.Companion`
+runs a debug build instead, which is a second companion with its own pairings on port 8791: see the
+README.
+
+### Releases
+
+A push to `main` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml), which
+tests, builds and signs the Show app (ARM, and x86_64 for the emulator), packs the companion with
+[Velopack](https://velopack.io), and publishes it all as release `v1.0.<commit count>`. Changes to
+`docs/` and Markdown files only don't make a release. Signing the Show app needs four repository
+secrets: `ANDROID_SIGNING_KEYSTORE` (the keystore, base64), `ANDROID_SIGNING_STORE_PASSWORD`,
+`ANDROID_SIGNING_KEY_ALIAS` and `ANDROID_SIGNING_KEY_PASSWORD`. Every release has to be signed with
+the same key, or installed Shows can't take its update.
 
 ## Getting back
 
