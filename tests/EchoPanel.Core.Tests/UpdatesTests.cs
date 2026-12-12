@@ -29,4 +29,70 @@ public sealed class UpdatesTests
         Assert.Equal("v1.0.57", new ReleaseVersion(57).Tag);
         Assert.Equal("1.0.57", new ReleaseVersion(57).ToString());
     }
+
+    // LegacyInstall: the companion install-companion.ps1 used to copy into %LOCALAPPDATA%\Programs.
+
+    sealed class TempTree : IDisposable
+    {
+        public string Root { get; } = Directory.CreateTempSubdirectory("echopanel-legacy-").FullName;
+        public string Programs => Path.Combine(Root, "Programs", "EchoPanel Companion");
+        public string Shortcut => Path.Combine(Root, "Start Menu", "EchoPanel Companion.lnk");
+        public string Data => Path.Combine(Root, "EchoPanel");
+        public string NewInstall => Path.Combine(Root, "EchoPanelCompanion", "current");
+
+        public void MakeOldInstall()
+        {
+            Directory.CreateDirectory(Programs);
+            File.WriteAllText(Path.Combine(Programs, "EchoPanel.Companion.exe"), "old");
+            Directory.CreateDirectory(Path.GetDirectoryName(Shortcut)!);
+            File.WriteAllText(Shortcut, "link");
+        }
+
+        public void Dispose() => Directory.Delete(Root, recursive: true);
+    }
+
+    [Fact]
+    public void Removes_the_old_program_folder_and_shortcut()
+    {
+        using var t = new TempTree();
+        t.MakeOldInstall();
+
+        Assert.True(LegacyInstall.Remove(t.Programs, t.Shortcut, t.NewInstall));
+
+        Assert.False(Directory.Exists(t.Programs));
+        Assert.False(File.Exists(t.Shortcut));
+    }
+
+    [Fact]
+    public void Never_removes_the_folder_it_is_running_from()
+    {
+        using var t = new TempTree();
+        t.MakeOldInstall();
+
+        Assert.False(LegacyInstall.Remove(t.Programs, t.Shortcut, t.Programs + Path.DirectorySeparatorChar));
+
+        Assert.True(Directory.Exists(t.Programs));
+        Assert.True(File.Exists(t.Shortcut));
+    }
+
+    [Fact]
+    public void Missing_old_install_is_fine()
+    {
+        using var t = new TempTree();
+
+        Assert.False(LegacyInstall.Remove(t.Programs, t.Shortcut, t.NewInstall));
+    }
+
+    [Fact]
+    public void Never_touches_the_data_folder()
+    {
+        using var t = new TempTree();
+        t.MakeOldInstall();
+        Directory.CreateDirectory(t.Data);
+        File.WriteAllText(Path.Combine(t.Data, "companion.json"), "{}");
+
+        LegacyInstall.Remove(t.Programs, t.Shortcut, t.NewInstall);
+
+        Assert.True(File.Exists(Path.Combine(t.Data, "companion.json")));
+    }
 }

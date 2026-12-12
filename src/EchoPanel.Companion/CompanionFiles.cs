@@ -50,6 +50,35 @@ public static class CompanionFiles
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion, out var v) ? v : new(1);
 
     /// <summary>
+    /// Whether this companion was installed by its Setup (Velopack), and so can update itself. Never for
+    /// a debug build, whatever folder it runs from.
+    /// </summary>
+    public static bool IsVelopackInstalled { get; } = !IsDebug &&
+        Velopack.Locators.VelopackLocator.IsCurrentSet &&
+        Velopack.Locators.VelopackLocator.Current.CurrentlyInstalledVersion is not null;
+
+    /// <summary>
+    /// Once the companion runs from its Setup's install, removes the copy install-companion.ps1 used to
+    /// make in <c>%LOCALAPPDATA%\Programs\EchoPanel Companion</c> and its Start menu shortcut. The data
+    /// folder is separate and untouched.
+    /// </summary>
+    public static void RemoveLegacyInstall()
+    {
+        if (!IsVelopackInstalled) return;
+        try
+        {
+            LegacyInstall.Remove(
+                Path.Combine(LocalData, "Programs", "EchoPanel Companion"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "EchoPanel Companion.lnk"),
+                AppContext.BaseDirectory);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Still running from there, or a file is open: try again next start.
+        }
+    }
+
+    /// <summary>
     /// A debug companion's first start takes the installed one's layouts, tiles and pictures, so it has
     /// something to show. Nothing else: not its identity or certificate (it is another companion), and
     /// not its Home Assistant or EchoMuse files, because a companion deletes the Home Assistant tokens of

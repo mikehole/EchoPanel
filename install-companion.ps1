@@ -1,7 +1,10 @@
-# Builds the companion (Release) and installs it for this Windows user, with a Start menu shortcut,
-# so it can be started like any other app. Run it again to update; quit the companion first.
-param([string]$Destination = "$env:LOCALAPPDATA\Programs\EchoPanel Companion")
-
+# Builds the companion (Release) from this checkout, packs it with Velopack, and runs the Setup it makes:
+# the same installer a release publishes, so this PC gets the companion exactly as other people do.
+# It installs for this Windows user in %LOCALAPPDATA%\EchoPanelCompanion, adds it to Start and to
+# Settings -> Apps, and starts it. Pairings and layouts stay in %LOCALAPPDATA%\EchoPanel, which neither
+# installing nor uninstalling touches. Quit the companion first.
+#
+#   ./install-companion.ps1
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'src\EchoPanel.Companion\EchoPanel.Companion.csproj'
 
@@ -9,26 +12,32 @@ if (Get-Process EchoPanel.Companion -ErrorAction SilentlyContinue) {
     throw "The companion is running. Quit it from its tray icon, then run this again."
 }
 
-# An ordinary Release build: its output folder runs as it is (the app is unpackaged). Not
-# `dotnet publish -r win-x64`, which hands the runtime to EchoPanel.UI's Android target as well and
-# fails restoring Mono packs. A failed build leaves the installed copy as it was.
-$tfm = 'net10.0-windows10.0.19041.0'
-dotnet build $project -c Release -f $tfm
-if ($LASTEXITCODE -ne 0) { throw "The build failed; nothing was installed." }
-$staging = Join-Path $PSScriptRoot "src\EchoPanel.Companion\bin\Release\$tfm\win-x64"
-if (-not (Test-Path (Join-Path $staging 'EchoPanel.Companion.exe'))) { throw "No build output in $staging." }
+# The version: 1.0.<commit count>, as Directory.Build.props works it out, passed on so both agree.
+$build = (git -C $PSScriptRoot rev-list --count HEAD).Trim()
+if ($build -notmatch '^\d+$') { throw "Couldn't count this checkout's commits (git rev-list): $build" }
+$version = "1.0.$build"
 
-New-Item -ItemType Directory -Force $Destination | Out-Null
-robocopy $staging $Destination /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "Copying into $Destination failed (robocopy exit $LASTEXITCODE)." }
-$exe = Join-Path $Destination 'EchoPanel.Companion.exe'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'EchoPanel Companion.lnk'
-$link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
-$link.TargetPath = $exe
-$link.WorkingDirectory = $Destination
-$link.IconLocation = "$exe,0"
-$link.Save()
+# An ordinary Release build, self-contained (set in the project), not `dotnet publish -r win-x64`, which
+# hands the runtime to EchoPanel.UI's Android target as well and fails restoring Mono packs.
+$tfm = 'net10.0-windows10.0.19041.0'
+dotnet build $project -c Release -f $tfm "-p:EchoPanelBuildNumber=$build"
+if ($LASTEXITCODE -ne 0) { throw "The build failed; nothing was installed." }
+$output = Join-Path $PSScriptRoot "src\EchoPanel.Companion\bin\Release\$tfm\win-x64"
+if (-not (Test-Path (Join-Path $output 'EchoPanel.Companion.exe'))) { throw "No build output in $output." }
+
+# Velopack's packer, at the version in dotnet-tools.json.
+dotnet tool restore | Out-Null
+$releases = Join-Path $PSScriptRoot 'artifacts\companion'
+dotnet vpk pack --packId EchoPanelCompanion --packVersion $version --packDir $output `
+    --mainExe EchoPanel.Companion.exe --packTitle 'EchoPanel Companion' --packAuthors 'mikehole' `
+    --icon (Join-Path $PSScriptRoot 'src\EchoPanel.Companion\Resources\Tray\tray.ico') --outputDir $releases
+if ($LASTEXITCODE -ne 0) { throw "Packing failed; nothing was installed." }
+
+# Wait for the Setup itself, not for the companion it starts.
+$setup = Start-Process (Join-Path $releases 'EchoPanelCompanion-win-Setup.exe') -PassThru
+$setup.WaitForExit()
+if ($setup.ExitCode -ne 0) { throw "Setup failed (exit $($setup.ExitCode))." }
 
 Write-Host ""
-Write-Host "Installed in $Destination"
-Write-Host "Start it from the Start menu: EchoPanel Companion"
+Write-Host "Installed EchoPanel Companion $version in $env:LOCALAPPDATA\EchoPanelCompanion"
+Write-Host "Start it from the Start menu: EchoPanel Companion. Remove it from Settings -> Apps."

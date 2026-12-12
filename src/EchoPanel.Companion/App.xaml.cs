@@ -13,6 +13,7 @@ public partial class App : Application
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		var host = CompanionHost.Instance;
+		CompanionFiles.RemoveLegacyInstall();
 		host.Start(Dispatcher);
 		host.PairingRequested += (_, request) => AskToPair(request);
 
