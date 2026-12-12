@@ -188,6 +188,10 @@ public sealed class CompanionHost
 
     public void Start(IDispatcher dispatcher)
     {
+        // New releases: checked whatever happens to the link below.
+        Updates.Changed += () => dispatcher.Dispatch(NotifyUpdateOnce);
+        Updates.Start(dispatcher);
+
         var states = new CompanionStateStore(CompanionFiles.File("companion.json"));
         var certificate = LinkIdentity.Load(LinkIdentity.DefaultPath, out var certificateProblem);
         LinkProblem = certificateProblem;
@@ -435,6 +439,32 @@ public sealed class CompanionHost
             Pc.Watching = Catalog.UsesPc || value;
 #endif
         }
+    }
+
+    /// <summary>New releases of EchoPanel, and updating to them.</summary>
+    public CompanionUpdates Updates { get; } = new();
+
+    /// <summary>
+    /// The Show apps to fetch before the companion updates itself, so its Shows can follow. Both builds
+    /// until the companion knows each Show's processor.
+    /// </summary>
+    public IEnumerable<string> ShowAssetsForUpdate() => ["EchoPanel-Show-arm.apk", "EchoPanel-Show-x64.apk"];
+
+    /// <summary>A tray notification for each new release, once: the Home page shows it for as long as it's there.</summary>
+    void NotifyUpdateOnce()
+    {
+        if (Updates.Available is not { } version) return;
+        var notified = Path.Combine(CompanionUpdates.Folder, "notified.txt");
+        try
+        {
+            if (File.Exists(notified) && File.ReadAllText(notified).Trim() == version.ToString()) return;
+            Directory.CreateDirectory(CompanionUpdates.Folder);
+            File.WriteAllText(notified, version.ToString());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
+#if WINDOWS
+        Platforms.Windows.TrayIcon.Notify($"EchoPanel {version} is available", "Open the companion to update it and your Shows.");
+#endif
     }
 
     /// <summary>The previews draw the first paired Show's name and clock, as that Show would.</summary>

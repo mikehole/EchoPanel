@@ -95,4 +95,64 @@ public sealed class UpdatesTests
 
         Assert.True(File.Exists(Path.Combine(t.Data, "companion.json")));
     }
+
+    // Sha256Sums: the release's SHA256SUMS.txt, as sha256sum writes it.
+
+    static readonly byte[] Apk = System.Text.Encoding.ASCII.GetBytes("pretend this is an APK");
+
+    static Sha256Sums SumsFor(string name, byte[] content) =>
+        Sha256Sums.Parse($"{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content))}  {name}\n" +
+                         "0000000000000000000000000000000000000000000000000000000000000000  EchoPanel-Show-x64.apk\n");
+
+    [Fact]
+    public void Right_hash_is_accepted() =>
+        Assert.True(SumsFor("EchoPanel-Show-arm.apk", Apk).Verify("EchoPanel-Show-arm.apk", new MemoryStream(Apk)));
+
+    [Fact]
+    public void Wrong_hash_is_refused()
+    {
+        var changed = (byte[])Apk.Clone();
+        changed[3] ^= 1;
+        Assert.False(SumsFor("EchoPanel-Show-arm.apk", Apk).Verify("EchoPanel-Show-arm.apk", new MemoryStream(changed)));
+    }
+
+    [Fact]
+    public void Unknown_file_is_refused() =>
+        Assert.False(SumsFor("EchoPanel-Show-arm.apk", Apk).Verify("EchoPanel-Show-arm64.apk", new MemoryStream(Apk)));
+
+    [Fact]
+    public void Binary_mode_marker_is_understood() =>
+        Assert.True(Sha256Sums.Parse($"{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Apk))} *EchoPanel-Show-arm.apk\r\n")
+            .Verify("EchoPanel-Show-arm.apk", new MemoryStream(Apk)));
+
+    // PendingShowUpdate: the Show version the companion promised itself before restarting into an update.
+
+    [Fact]
+    public void Pending_update_round_trips()
+    {
+        var folder = Directory.CreateTempSubdirectory("echopanel-pending-").FullName;
+        try
+        {
+            var path = Path.Combine(folder, "updates", "pending.json");
+            new PendingShowUpdate(new ReleaseVersion(57)).Save(path);
+
+            Assert.Equal(new ReleaseVersion(57), PendingShowUpdate.Load(path)?.Version);
+
+            PendingShowUpdate.Clear(path);
+            Assert.Null(PendingShowUpdate.Load(path));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void Unreadable_pending_update_is_none()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "not json");
+            Assert.Null(PendingShowUpdate.Load(path));
+        }
+        finally { File.Delete(path); }
+    }
 }

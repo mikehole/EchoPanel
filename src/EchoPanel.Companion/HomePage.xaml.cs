@@ -23,6 +23,8 @@ public partial class HomePage : ContentPage
         host.PanelsChanged += (_, _) => { RefreshShows(); RefreshLayouts(); RefreshConnection(); };
         host.LayoutSaved += (_, _) => { RefreshShows(); RefreshLayouts(); };
         host.CatalogSaved += (_, _) => RefreshLayouts();
+        host.Updates.Changed += () => Dispatcher.Dispatch(RefreshUpdate);
+        RefreshUpdate();
         RefreshShows();
         RefreshLayouts();
         RefreshConnection();
@@ -42,6 +44,30 @@ public partial class HomePage : ContentPage
     }
 
     IReadOnlyList<PanelInfo> Panels => host.Server?.Panels ?? [];
+
+    // ---- A new release
+
+    void RefreshUpdate()
+    {
+        var updates = host.Updates;
+        UpdateBar.IsVisible = updates.Available is not null;
+        if (updates.Available is not { } version) return;
+        UpdateTitle.Text = $"EchoPanel {version} is available";
+        UpdateLine.Text = updates.Busy
+            ? "Downloading. The companion restarts when it's ready, then updates your Shows."
+            : $"This is {CompanionFiles.Version}. Updating restarts the companion, then updates your Shows.";
+        UpdateProblem.Text = updates.Problem;
+        UpdateProblem.IsVisible = updates.Problem is not null;
+        UpdateButton.IsEnabled = !updates.Busy;
+        UpdateButton.Text = updates.Busy ? "Downloading…" : "Update";
+        NotesButton.IsVisible = !string.IsNullOrWhiteSpace(updates.Notes);
+        UpdateNotes.Text = updates.Notes?.Trim();
+    }
+
+    void OnNotes(object? sender, EventArgs e) => UpdateNotes.IsVisible = !UpdateNotes.IsVisible;
+
+    async void OnUpdate(object? sender, EventArgs e) =>
+        await host.Updates.UpdateAsync(host.ShowAssetsForUpdate(), CancellationToken.None);
 
     // ---- Your Shows
 

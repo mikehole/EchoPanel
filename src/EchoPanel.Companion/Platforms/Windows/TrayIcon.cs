@@ -9,6 +9,8 @@ namespace EchoPanel.Companion.Platforms.Windows;
 public static class TrayIcon
 {
     static bool windowVisible = true;
+    static TaskbarIcon? current;
+    static (string Title, string Message)? pending;
 
     public static TaskbarIcon Create()
     {
@@ -37,7 +39,35 @@ public static class TrayIcon
             VerticalOptions = LayoutOptions.Start,
         };
         FlyoutBase.SetContextFlyout(icon, menu);
+        current = icon;
+        // A notification asked for before the icon is in the tray waits for it.
+        icon.Loaded += (_, _) => icon.Dispatcher.DispatchDelayed(TimeSpan.FromSeconds(1), ShowPending);
         return icon;
+    }
+
+    /// <summary>
+    /// A Windows notification from the tray icon, shown once the icon is in the tray: a check that finishes
+    /// at start-up can ask before it is, and showing one then throws.
+    /// </summary>
+    public static void Notify(string title, string message)
+    {
+        pending = (title, message);
+        ShowPending();
+    }
+
+    static void ShowPending()
+    {
+        if (pending is not { } notification || current is not { IsCreated: true } icon) return;
+        pending = null;
+        try
+        {
+            icon.ShowNotification(notification.Title, notification.Message);
+        }
+        catch (Exception e)
+        {
+            // A notification is a nicety; the Home page says the same.
+            System.Diagnostics.Debug.WriteLine($"Tray notification failed: {e}");
+        }
     }
 
     /// <summary>Brings the window up if it is hidden, for something that needs the person at the PC.</summary>

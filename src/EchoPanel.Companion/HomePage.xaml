@@ -34,6 +34,27 @@
         <ScrollView>
             <VerticalStackLayout Padding="28,24" Spacing="36" MaximumWidthRequest="980" HorizontalOptions="Start">
 
+                <!-- A newer EchoPanel: updating restarts the companion into it, then it updates the Shows. -->
+                <Border x:Name="UpdateBar" IsVisible="False" Padding="18,14" StrokeThickness="0" BackgroundColor="#1B2A2C">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="10" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label x:Name="UpdateTitle" FontFamily="OpenSansSemibold" FontSize="15" TextColor="{x:Static ui:Theme.Text}" />
+                                <Label x:Name="UpdateLine" Style="{StaticResource Caption}" />
+                                <Label x:Name="UpdateProblem" FontSize="13" TextColor="{x:Static ui:Theme.Coral}" IsVisible="False" />
+                            </VerticalStackLayout>
+                            <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                                <Button x:Name="NotesButton" Text="What's new" Clicked="OnNotes" />
+                                <Button x:Name="UpdateButton" Text="Update" Clicked="OnUpdate" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <Label x:Name="UpdateNotes" IsVisible="False" FontSize="13" TextColor="{x:Static ui:Theme.TextSecondary}" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Your Shows" Style="{StaticResource Heading}" />
                     <FlexLayout x:Name="ShowCards" Wrap="Wrap" JustifyContent="Start" AlignItems="Start" />
