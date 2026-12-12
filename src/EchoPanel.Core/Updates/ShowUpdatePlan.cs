@@ -17,6 +17,13 @@ public static class ShowUpdatePlan
     public const string ArmAsset = "EchoPanel-Show-arm.apk";
     public const string X64Asset = "EchoPanel-Show-x64.apk";
 
+    /// <summary>
+    /// Whether to try a Show at all. One whose app was signed elsewhere is never tried automatically (only an
+    /// uninstall would get past it), but Update pressed by hand tries it again: a release key put right since,
+    /// or the app reinstalled by hand, would let it through.
+    /// </summary>
+    public static bool WorthTrying(bool signedElsewhere, bool byHand) => byHand || !signedElsewhere;
+
     public static ShowAction Decide(ReleaseVersion target, bool releaseExists, int? installedVersionCode, string? abi, bool hadSignatureMismatch)
     {
         if (hadSignatureMismatch) return ShowAction.SignatureMismatch;

@@ -85,10 +85,11 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
             await UpdateAsync(panel.Id, target, ct);
     }
 
-    public async Task UpdateAsync(string panelId, ReleaseVersion target, CancellationToken ct)
+    /// <param name="byHand">Update was pressed: a Show marked as signed elsewhere is tried again.</param>
+    public async Task UpdateAsync(string panelId, ReleaseVersion target, CancellationToken ct, bool byHand = false)
     {
         await oneAtATime.WaitAsync(ct);
-        try { await UpdateOneAsync(panelId, target, ct); }
+        try { await UpdateOneAsync(panelId, target, byHand, ct); }
         finally
         {
             Save();
@@ -96,10 +97,10 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
         }
     }
 
-    async Task UpdateOneAsync(string panelId, ReleaseVersion target, CancellationToken ct)
+    async Task UpdateOneAsync(string panelId, ReleaseVersion target, bool byHand, CancellationToken ct)
     {
         var record = RecordFor(panelId);
-        if (record.SignatureMismatch)
+        if (!ShowUpdatePlan.WorthTrying(record.SignatureMismatch, byHand))
         {
             Set(panelId, MismatchText);
             return;
@@ -112,6 +113,11 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
 
         Set(panelId, "Connecting…", busy: true);
         using var tcp = new TcpClient { NoDelay = true };
+        // A Show that loses power mid-update sends nothing more: keepalive notices within a minute or so,
+        // the adb connection's silence limit in any case.
+        tcp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+        tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 30);
+        tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 5);
         try
         {
             using var connecting = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -136,6 +142,8 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
             if (ShowUpdatePlan.Decide(target, true, record.Installed, record.Abi, false) == ShowAction.UpToDate)
             {
                 record.Retry = null;
+                // Checked by hand and nothing to do: whatever was signed elsewhere may have been put right.
+                if (byHand) record.SignatureMismatch = false;
                 Set(panelId, "Up to date");
                 return;
             }
@@ -144,7 +152,8 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
             var apk = await updates.DownloadShowApkAsync(target, ShowUpdatePlan.AssetFor(record.Abi), ct);
             if (ShowUpdatePlan.Decide(target, apk is not null, record.Installed, record.Abi, false) == ShowAction.NoRelease)
             {
-                Fail(panelId, record, target, $"No release of EchoPanel {target} to install from");
+                // Not retried on reconnect: a missing release won't appear by reconnecting (a companion built locally).
+                Fail(panelId, record, target, $"No release of EchoPanel {target} to install from", retry: false);
                 return;
             }
 
@@ -158,6 +167,7 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
                 case InstallOutcome.Installed:
                     record.Installed = target.Build;
                     record.Retry = null;
+                    record.SignatureMismatch = false;
                     // Stay the Show's home screen, whatever the install did to Android's choice.
                     if ((await device.GetHomeActivityAsync(ct))?.StartsWith(AdbDevice.Package + "/", StringComparison.Ordinal) != true)
                         await device.SetHomeActivityAsync(AdbDevice.MainActivity, ct);
@@ -182,16 +192,26 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
         {
             Fail(panelId, record, target, "The Show refused this PC's adb key");
         }
+        catch (AdbTimeoutException)
+        {
+            Fail(panelId, record, target, "Update failed: the Show stopped answering. It's tried again when it reconnects");
+        }
         catch (Exception e) when (e is IOException or SocketException or InvalidDataException)
         {
             Debug.WriteLine($"Show update {panelId}: {e}");
             Fail(panelId, record, target, $"Update failed: lost the connection to the Show ({e.Message})");
         }
+        catch (Exception e)
+        {
+            // Never leave a Show marked busy, or let an Update click take the companion down.
+            Debug.WriteLine($"Show update {panelId}: {e}");
+            Fail(panelId, record, target, $"Update failed: {e.Message}");
+        }
     }
 
-    void Fail(string panelId, Record record, ReleaseVersion target, string text)
+    void Fail(string panelId, Record record, ReleaseVersion target, string text, bool retry = true)
     {
-        record.Retry = target.Build;
+        record.Retry = retry ? target.Build : null;
         Set(panelId, text);
     }
 

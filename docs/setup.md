@@ -293,7 +293,7 @@ If a Show is off or unreachable when the companion updates, it's updated the nex
 connects. If it says *Installed from another PC's build*, the Show's app was signed by someone
 else's build (see below): Android won't update an app with a different signer, so either update it
 the way it was installed, or uninstall it on the Show and install the release's (which means
-pairing again).
+pairing again). Once that's done, press **Update** on the Show's page to try again.
 
 ## Building it yourself
 
@@ -327,8 +327,9 @@ it refuses to install over a newer build (`git pull` first).
 
 Your build is signed with your PC's own Android debug key, which isn't the key the releases are
 signed with. A Show running your build can't take a release's update (the companion says *Installed
-from another PC's build*), and a Show running a release can't take your build without uninstalling
-it first, which loses its pairing and settings.
+from another PC's build*). The other way round, the build tools would quietly uninstall the release
+to install yours, losing the Show's pairing and settings, so `deploy.ps1` checks the installed app's
+signer first and stops if it isn't yours.
 
 ### Install the companion you built
 

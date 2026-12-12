@@ -168,6 +168,12 @@ public sealed class UpdatesTests
     [Fact] public void No_release_means_nothing_to_install() => Assert.Equal(ShowAction.NoRelease, Decide(60, 57, releaseExists: false));
     [Fact] public void Signature_mismatch_is_not_retried() => Assert.Equal(ShowAction.SignatureMismatch, Decide(60, 57, mismatch: true));
 
+    // A Show marked signed elsewhere is left alone automatically, but Update pressed by hand tries it again
+    // (the release key may have been put right since).
+    [Fact] public void Signature_mismatch_is_not_tried_automatically() => Assert.False(ShowUpdatePlan.WorthTrying(signedElsewhere: true, byHand: false));
+    [Fact] public void Signature_mismatch_is_tried_again_by_hand() => Assert.True(ShowUpdatePlan.WorthTrying(signedElsewhere: true, byHand: true));
+    [Fact] public void Show_not_signed_elsewhere_is_tried() => Assert.True(ShowUpdatePlan.WorthTrying(signedElsewhere: false, byHand: false));
+
     [Theory]
     [InlineData("x86_64", "EchoPanel-Show-x64.apk")]
     [InlineData("armeabi-v7a", "EchoPanel-Show-arm.apk")]

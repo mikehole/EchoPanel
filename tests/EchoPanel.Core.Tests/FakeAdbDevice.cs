@@ -24,6 +24,10 @@ sealed class FakeAdbDevice : IAsyncDisposable
 
     public bool RequireAuth { get; set; }
     public bool NeverAnswersKeyOffer { get; set; }
+    /// <summary>Accepts the TCP connection and never answers CNXN, like a port that isn't adbd.</summary>
+    public bool NeverAnswersConnect { get; set; }
+    /// <summary>Takes a service's input, then says nothing more without closing: a Show that lost power or Wi-Fi.</summary>
+    public bool GoesSilentAfterInput { get; set; }
     public bool SendLateCloseForPreviousStream { get; set; }
     public int MaxData { get; set; } = 256 * 1024;
 
@@ -70,6 +74,8 @@ sealed class FakeAdbDevice : IAsyncDisposable
     {
         switch (m.Command)
         {
+            case AdbMessage.Cnxn when NeverAnswersConnect:
+                break;
             case AdbMessage.Cnxn when RequireAuth:
                 await SendTokenAsync();
                 break;
@@ -136,7 +142,7 @@ sealed class FakeAdbDevice : IAsyncDisposable
         if (!streams.TryGetValue(m.Arg1, out var open)) return;
         open.Input.Write(m.Data);
         await SendAsync(new AdbMessage(AdbMessage.Okay, m.Arg1, open.HostId, []));
-        if (open.Input.Length >= InputLengths.GetValueOrDefault(open.Service)) await AnswerAsync(m.Arg1, open);
+        if (open.Input.Length >= InputLengths.GetValueOrDefault(open.Service) && !GoesSilentAfterInput) await AnswerAsync(m.Arg1, open);
     }
 
     async Task AnswerAsync(uint id, Open open)

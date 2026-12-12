@@ -62,6 +62,12 @@ public sealed class CompanionUpdates
     /// <summary>Downloading an update right now.</summary>
     public bool Busy { get; private set; }
 
+    /// <summary>
+    /// Whether this companion's own version was released, so its Show app can be installed from it. A
+    /// companion built and installed locally usually wasn't, and then offers its Shows nothing.
+    /// </summary>
+    public bool OwnReleaseExists { get; private set; }
+
     public event Action? Changed;
 
     /// <summary>Checks now, and every 6 hours after, for as long as the app runs.</summary>
@@ -80,6 +86,11 @@ public sealed class CompanionUpdates
     public async Task CheckAsync(CancellationToken ct)
     {
         if (!CanUpdateItself || Busy) return;
+        if (!OwnReleaseExists && await ReleaseExistsAsync(CompanionFiles.Version, ct))
+        {
+            OwnReleaseExists = true;
+            Changed?.Invoke();
+        }
         try
         {
             var found = await manager!.CheckForUpdatesAsync();
@@ -98,6 +109,20 @@ public sealed class CompanionUpdates
     /// The newest release, for a companion that can't update itself (a debug build updating its Shows),
     /// or null when it can't be found.
     /// </summary>
+    async Task<bool> ReleaseExistsAsync(ReleaseVersion version, CancellationToken ct)
+    {
+        if (localReleases is not null) return Directory.Exists(Path.Combine(localReleases, version.Tag));
+        try
+        {
+            using var response = await Http.GetAsync($"https://api.github.com/repos/mikehole/EchoPanel/releases/tags/{version.Tag}", ct);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
     public async Task<ReleaseVersion?> LatestReleaseAsync(CancellationToken ct)
     {
         try

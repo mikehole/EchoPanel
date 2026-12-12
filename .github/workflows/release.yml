@@ -23,12 +23,17 @@ concurrency:
 
 jobs:
   release:
+    # A manual run from another branch would publish that branch to every companion as the latest.
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
     env:
       TFM_WINDOWS: net10.0-windows10.0.19041.0
+      # The certificate the Shows' installed EchoPanel is signed with. A release signed with any other
+      # key is refused by every Show, so it isn't published (see docs/setup.md#releases).
+      SHOW_SIGNER_SHA256: ff03daae9675c00c6afa247792f793bd306944ee8634bc06382299fd2e5aca2c
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +105,16 @@ jobs:
             # The versionCode is what Android compares: it must be this build's number.
             $badging = (& $aapt.FullName dump badging "out/$($build.Name)" | Select-Object -First 1)
             if ($badging -notmatch "versionCode='$n'") { throw "$($build.Name) has the wrong version: $badging" }
+          }
+          $apksigner = Get-ChildItem "$env:ANDROID_HOME\build-tools" -Recurse -Filter apksigner.bat | Sort-Object FullName -Descending | Select-Object -First 1
+          foreach ($apk in Get-ChildItem out -Filter *.apk) {
+            $certs = & $apksigner.FullName verify --print-certs $apk.FullName
+            if ($LASTEXITCODE) { throw "$($apk.Name) doesn't verify: $certs" }
+            $digests = @($certs | Select-String 'certificate SHA-256 digest: ([0-9a-f]{64})' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+            if ($digests.Count -ne 1 -or $digests[0] -ne $env:SHOW_SIGNER_SHA256) {
+              throw "$($apk.Name) is signed with $($digests -join ', '), not the Shows' key $env:SHOW_SIGNER_SHA256. Check the ANDROID_SIGNING_* secrets."
+            }
+            Write-Host "$($apk.Name): signed with the Shows' key"
           }
           Get-ChildItem out -Filter *.apk | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } |
             Set-Content out/SHA256SUMS.txt

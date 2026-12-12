@@ -123,7 +123,8 @@ public partial class PanelsPage : ContentPage
         if (Selected is not { } panel) return;
         var updates = host.ShowUpdates;
         AppVersion.Text = updates.InstalledBuild(panel.Id) is { } build
-            ? $"Build {build}" + (CompanionFiles.IsDebug ? "" : build < CompanionFiles.Version.Build ? $" · this PC has {CompanionFiles.Version}" : " · up to date")
+            ? $"Build {build}" + (CompanionFiles.IsDebug || !host.Updates.OwnReleaseExists ? ""
+                : build < CompanionFiles.Version.Build ? $" · this PC has {CompanionFiles.Version}" : " · up to date")
             : "Version not read yet: Update reads it, and updates it if it's older";
         var status = updates.Status.GetValueOrDefault(panel.Id);
         AppStatus.Text = status?.Text;
@@ -145,7 +146,7 @@ public partial class PanelsPage : ContentPage
             AppUpdateButton.IsEnabled = true;
             return;
         }
-        await host.ShowUpdates.UpdateAsync(panel.Id, target, CancellationToken.None);
+        await host.ShowUpdates.UpdateAsync(panel.Id, target, CancellationToken.None, byHand: true);
     }
 
     void OnAdbPort(object? sender, EventArgs e)

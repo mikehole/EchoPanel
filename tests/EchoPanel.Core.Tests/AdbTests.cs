@@ -16,8 +16,10 @@ public sealed class AdbTests
         return rsa;
     }
 
-    internal static Task<AdbConnection> ConnectAsync(FakeAdbDevice device, RSA key, Action? onKeyOffered = null, int authTimeoutMs = 5000) =>
-        AdbConnection.ConnectAsync(device.Start(), key, "test", TimeSpan.FromMilliseconds(authTimeoutMs), onKeyOffered, CancellationToken.None);
+    internal static Task<AdbConnection> ConnectAsync(FakeAdbDevice device, RSA key, Action? onKeyOffered = null, int authTimeoutMs = 5000,
+        int silenceMs = 5000) =>
+        AdbConnection.ConnectAsync(device.Start(), key, "test", TimeSpan.FromMilliseconds(authTimeoutMs), onKeyOffered, CancellationToken.None,
+            TimeSpan.FromMilliseconds(silenceMs));
 
     [Fact]
     public void Public_key_matches_adbs_own_format()
@@ -64,6 +66,36 @@ public sealed class AdbTests
         Assert.Equal(1, offered);
         Assert.Equal(1, device.KeyOffers);
         Assert.StartsWith("device::", adb.Banner);
+    }
+
+    [Fact]
+    public async Task Listener_that_never_answers_the_connect_times_out()
+    {
+        using var key = LoadTestKey();
+        await using var device = new FakeAdbDevice { NeverAnswersConnect = true };
+        var clock = Stopwatch.StartNew();
+
+        var e = await Assert.ThrowsAsync<AdbTimeoutException>(() => ConnectAsync(device, key, silenceMs: 200));
+
+        Assert.IsAssignableFrom<TimeoutException>(e);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"took {clock.Elapsed}");
+    }
+
+    [Fact]
+    public async Task Device_that_goes_silent_during_a_command_times_out()
+    {
+        using var key = LoadTestKey();
+        await using var device = new FakeAdbDevice();
+        device.Services["exec:cmd package install -r -S 10"] = _ => "Success";
+        device.InputLengths["exec:cmd package install -r -S 10"] = 10;
+        device.GoesSilentAfterInput = true;
+        await using var adb = await ConnectAsync(device, key, silenceMs: 200);
+        var clock = Stopwatch.StartNew();
+
+        await Assert.ThrowsAsync<AdbTimeoutException>(() =>
+            adb.RunWithInputAsync("exec:cmd package install -r -S 10", new MemoryStream(new byte[10]), 10, CancellationToken.None));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"took {clock.Elapsed}");
     }
 
     [Fact]

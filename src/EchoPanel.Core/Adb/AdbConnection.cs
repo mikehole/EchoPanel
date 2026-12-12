@@ -13,11 +13,23 @@ public sealed class AdbConnection : IAsyncDisposable
     const uint Version = 0x01000001;
     const int OurMaxData = 256 * 1024;
 
+    /// <summary>
+    /// How long a device may say nothing while it owes an answer, unless the caller says otherwise. Long
+    /// enough for a Show to install an app (it says nothing until it's done); a Show that lost power or
+    /// Wi-Fi never answers at all, and without a limit the companion would wait for it forever.
+    /// </summary>
+    public static readonly TimeSpan DefaultSilence = TimeSpan.FromMinutes(3);
+
     readonly Stream transport;
+    readonly TimeSpan silence;
     readonly SemaphoreSlim gate = new(1, 1);
     uint nextId = 1;
 
-    AdbConnection(Stream transport) => this.transport = transport;
+    AdbConnection(Stream transport, TimeSpan silence)
+    {
+        this.transport = transport;
+        this.silence = silence;
+    }
 
     /// <summary>What the device said about itself in its CNXN, e.g. <c>device::ro.product.name=…;features=…</c>.</summary>
     public string Banner { get; private set; } = "";
@@ -32,11 +44,13 @@ public sealed class AdbConnection : IAsyncDisposable
     /// it on the device, and waits up to <paramref name="authTimeout"/> for them to.
     /// </summary>
     /// <exception cref="AdbAuthTimeoutException">The key was offered and not allowed in time.</exception>
+    /// <exception cref="AdbTimeoutException">The device said nothing for longer than <paramref name="silence"/>
+    /// (<see cref="DefaultSilence"/>) when it owed an answer, here or in any later command.</exception>
     /// <exception cref="UnauthorizedAccessException">The device refused the key.</exception>
     public static async Task<AdbConnection> ConnectAsync(Stream transport, RSA key, string keyName, TimeSpan authTimeout,
-        Action? onKeyOffered, CancellationToken ct)
+        Action? onKeyOffered, CancellationToken ct, TimeSpan? silence = null)
     {
-        var connection = new AdbConnection(transport);
+        var connection = new AdbConnection(transport, silence ?? DefaultSilence);
         try
         {
             await connection.HandshakeAsync(key, keyName, authTimeout, onKeyOffered, ct);
@@ -57,7 +71,7 @@ public sealed class AdbConnection : IAsyncDisposable
         while (true)
         {
             AdbMessage m;
-            if (!offered) m = await AdbMessage.ReadAsync(transport, ct);
+            if (!offered) m = await ReadAsync(ct);
             else
             {
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -189,8 +203,20 @@ public sealed class AdbConnection : IAsyncDisposable
     {
         while (true)
         {
-            var m = await AdbMessage.ReadAsync(transport, ct);
+            var m = await ReadAsync(ct);
             if (m.Arg1 == local) return m;
+        }
+    }
+
+    /// <summary>The next message, if the device sends one within the silence limit.</summary>
+    async Task<AdbMessage> ReadAsync(CancellationToken ct)
+    {
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        wait.CancelAfter(silence);
+        try { return await AdbMessage.ReadAsync(transport, wait.Token); }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new AdbTimeoutException($"The device said nothing for {silence.TotalSeconds:0.#} s.");
         }
     }
 
@@ -206,6 +232,9 @@ public sealed class AdbConnection : IAsyncDisposable
 
 /// <summary>A device offered this PC's key to allow, and nobody allowed it in time.</summary>
 public sealed class AdbAuthTimeoutException(string message) : TimeoutException(message);
+
+/// <summary>The device said nothing for longer than the connection's silence limit while it owed an answer.</summary>
+public sealed class AdbTimeoutException(string message) : TimeoutException(message);
 
 /// <summary>The device refused to open a service (it answered OPEN with CLSE).</summary>
 public sealed class AdbRefusedException(string message) : IOException(message);

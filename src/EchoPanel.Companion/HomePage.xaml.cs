@@ -23,7 +23,7 @@ public partial class HomePage : ContentPage
         host.PanelsChanged += (_, _) => { RefreshShows(); RefreshLayouts(); RefreshConnection(); };
         host.LayoutSaved += (_, _) => { RefreshShows(); RefreshLayouts(); };
         host.CatalogSaved += (_, _) => RefreshLayouts();
-        host.Updates.Changed += () => Dispatcher.Dispatch(RefreshUpdate);
+        host.Updates.Changed += () => Dispatcher.Dispatch(() => { RefreshUpdate(); RefreshShows(); });
         host.ShowUpdates.Changed += () => Dispatcher.Dispatch(RefreshShows);
         RefreshUpdate();
         RefreshShows();
@@ -78,8 +78,9 @@ public partial class HomePage : ContentPage
         ShowCards.Children.Clear();
         foreach (var panel in panels) ShowCards.Children.Add(Card(panel));
         NoShows.IsVisible = panels.Count == 0 && host.Server is not null;
-        // Shows known to be behind this companion: a debug companion is no release, so it has no say.
-        UpdateAllButton.IsVisible = !CompanionFiles.IsDebug &&
+        // Shows known to be behind this companion, when there's a release of it to install from: a debug
+        // companion, or one built and installed locally, has none.
+        UpdateAllButton.IsVisible = !CompanionFiles.IsDebug && host.Updates.OwnReleaseExists &&
             panels.Any(p => p.Connected && host.ShowUpdates.IsOutOfDate(p.Id, CompanionFiles.Version));
         UpdateAllButton.IsEnabled = !host.ShowUpdates.Status.Values.Any(s => s.Busy);
     }
