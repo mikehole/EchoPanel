@@ -130,4 +130,161 @@ public sealed class AdbTests
         Assert.All(device.ReceivedWriteSizes, size => Assert.True(size <= 4096, $"a write of {size} bytes"));
         Assert.Equal(5, device.ReceivedWriteSizes.Count);
     }
+
+    // AdbDevice: the only operations the companion runs on a Show.
+
+    const string Home = "shell:cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME";
+
+    static async Task<(FakeAdbDevice Fake, AdbConnection Connection, AdbDevice Device)> DeviceAsync(Action<FakeAdbDevice> setup)
+    {
+        var fake = new FakeAdbDevice();
+        setup(fake);
+        var key = LoadTestKey();
+        var connection = await ConnectAsync(fake, key);
+        return (fake, connection, new AdbDevice(connection));
+    }
+
+    [Fact]
+    public async Task Reads_the_installed_version_code()
+    {
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.Services["shell:dumpsys package com.mikehole.echopanel"] = _ => "Packages:\n  Package [com.mikehole.echopanel] (1a2b):\n    versionCode=57 minSdk=30 targetSdk=36\n";
+            f.Services["shell:dumpsys package com.example.absent"] = _ => "";
+        });
+        await using (fake) await using (connection)
+        {
+            Assert.Equal(57, await device.GetInstalledVersionCodeAsync(AdbDevice.Package, CancellationToken.None));
+            Assert.Null(await device.GetInstalledVersionCodeAsync("com.example.absent", CancellationToken.None));
+        }
+    }
+
+    [Fact]
+    public async Task Install_streams_the_apk_and_reports_success()
+    {
+        var apk = RandomNumberGenerator.GetBytes(10_000);
+        byte[]? received = null;
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.MaxData = 4096;
+            f.Services[$"exec:cmd package install -r -S {apk.Length}"] = bytes => { received = bytes; return "Success\n"; };
+            f.InputLengths[$"exec:cmd package install -r -S {apk.Length}"] = apk.Length;
+        });
+        await using (fake) await using (connection)
+        {
+            var result = await device.InstallAsync(new MemoryStream(apk), apk.Length, CancellationToken.None);
+
+            Assert.Equal(InstallOutcome.Installed, result.Outcome);
+            Assert.Equal(apk, received);
+        }
+    }
+
+    [Fact]
+    public async Task Signature_mismatch_is_reported_as_such()
+    {
+        const string android = "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.mikehole.echopanel signatures do not match previously installed version; ignoring!]";
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.Services["exec:cmd package install -r -S 10"] = _ => android + "\n";
+            f.InputLengths["exec:cmd package install -r -S 10"] = 10;
+        });
+        await using (fake) await using (connection)
+        {
+            var result = await device.InstallAsync(new MemoryStream(new byte[10]), 10, CancellationToken.None);
+
+            Assert.Equal(InstallOutcome.SignatureMismatch, result.Outcome);
+            Assert.Contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE", result.Message);
+        }
+    }
+
+    [Fact]
+    public async Task Other_install_failures_are_reported_as_failed()
+    {
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.Services["exec:cmd package install -r -S 10"] = _ => "Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]\n";
+            f.InputLengths["exec:cmd package install -r -S 10"] = 10;
+        });
+        await using (fake) await using (connection)
+        {
+            var result = await device.InstallAsync(new MemoryStream(new byte[10]), 10, CancellationToken.None);
+
+            Assert.Equal(InstallOutcome.Failed, result.Outcome);
+            Assert.Contains("INSUFFICIENT_STORAGE", result.Message);
+        }
+    }
+
+    [Fact]
+    public async Task Install_that_loses_the_connection_reports_failure_and_sends_nothing_else()
+    {
+        var apk = new byte[20_000];
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.MaxData = 4096;
+            f.Services[$"exec:cmd package install -r -S {apk.Length}"] = _ => "Success\n";
+            f.InputLengths[$"exec:cmd package install -r -S {apk.Length}"] = apk.Length;
+            f.DropAfterBytes(apk.Length / 2);
+        });
+        await using (fake) await using (connection)
+        {
+            var result = await device.InstallAsync(new MemoryStream(apk), apk.Length, CancellationToken.None);
+
+            Assert.Equal(InstallOutcome.Failed, result.Outcome);
+            Assert.Equal([$"exec:cmd package install -r -S {apk.Length}"], fake.OpenedServices);
+        }
+    }
+
+    [Fact]
+    public async Task Never_asks_for_uninstall_clear_or_downgrade()
+    {
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.Services["shell:getprop ro.product.cpu.abi"] = _ => "armeabi-v7a\n";
+            f.Services["shell:dumpsys package com.mikehole.echopanel"] = _ => "versionCode=57\n";
+            f.Services["exec:cmd package install -r -S 4"] = _ => "Success\n";
+            f.InputLengths["exec:cmd package install -r -S 4"] = 4;
+            f.Services[Home] = _ => "com.mikehole.echopanel/.MainActivity\n";
+            f.Services[$"shell:cmd package set-home-activity {AdbDevice.MainActivity}"] = _ => "Success\n";
+            f.Services[$"shell:am start -n {AdbDevice.MainActivity}"] = _ => "Starting: Intent\n";
+        });
+        await using (fake) await using (connection)
+        {
+            await device.GetPropertyAsync("ro.product.cpu.abi", CancellationToken.None);
+            await device.GetInstalledVersionCodeAsync(AdbDevice.Package, CancellationToken.None);
+            await device.InstallAsync(new MemoryStream(new byte[4]), 4, CancellationToken.None);
+            await device.GetHomeActivityAsync(CancellationToken.None);
+            await device.SetHomeActivityAsync(AdbDevice.MainActivity, CancellationToken.None);
+            await device.StartActivityAsync(AdbDevice.MainActivity, CancellationToken.None);
+
+            Assert.Equal(6, fake.OpenedServices.Count);
+            foreach (var service in fake.OpenedServices)
+                foreach (var forbidden in new[] { "uninstall", " clear", "pm clear", " -d", "rm " })
+                    Assert.DoesNotContain(forbidden, service);
+        }
+    }
+
+    [Fact]
+    public async Task Refuses_unsafe_names()
+    {
+        var (fake, connection, device) = await DeviceAsync(_ => { });
+        await using (fake) await using (connection)
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => device.GetPropertyAsync("x; reboot", CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(() => device.SetHomeActivityAsync("a b", CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(() => device.StartActivityAsync("com.x/.Y && reboot", CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(() => device.GetInstalledVersionCodeAsync("com.x; rm -r /", CancellationToken.None));
+            Assert.Empty(fake.OpenedServices);
+        }
+    }
+
+    [Fact]
+    public async Task Home_activity_round_trips()
+    {
+        var (fake, connection, device) = await DeviceAsync(f =>
+            f.Services[Home] = _ => "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\ncom.mikehole.echopanel/.MainActivity\n");
+        await using (fake) await using (connection)
+        {
+            Assert.Equal("com.mikehole.echopanel/.MainActivity", await device.GetHomeActivityAsync(CancellationToken.None));
+        }
+    }
 }
