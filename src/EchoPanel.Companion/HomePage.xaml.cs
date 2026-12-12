@@ -24,6 +24,7 @@ public partial class HomePage : ContentPage
         host.LayoutSaved += (_, _) => { RefreshShows(); RefreshLayouts(); };
         host.CatalogSaved += (_, _) => RefreshLayouts();
         host.Updates.Changed += () => Dispatcher.Dispatch(RefreshUpdate);
+        host.ShowUpdates.Changed += () => Dispatcher.Dispatch(RefreshShows);
         RefreshUpdate();
         RefreshShows();
         RefreshLayouts();
@@ -77,6 +78,17 @@ public partial class HomePage : ContentPage
         ShowCards.Children.Clear();
         foreach (var panel in panels) ShowCards.Children.Add(Card(panel));
         NoShows.IsVisible = panels.Count == 0 && host.Server is not null;
+        // Shows known to be behind this companion: a debug companion is no release, so it has no say.
+        UpdateAllButton.IsVisible = !CompanionFiles.IsDebug &&
+            panels.Any(p => p.Connected && host.ShowUpdates.IsOutOfDate(p.Id, CompanionFiles.Version));
+        UpdateAllButton.IsEnabled = !host.ShowUpdates.Status.Values.Any(s => s.Busy);
+    }
+
+    async void OnUpdateAll(object? sender, EventArgs e)
+    {
+        UpdateAllButton.IsEnabled = false;
+        await host.ShowUpdates.UpdateAllAsync(CompanionFiles.Version, CancellationToken.None);
+        RefreshShows();
     }
 
     View Card(PanelInfo panel)
@@ -120,6 +132,12 @@ public partial class HomePage : ContentPage
                     status,
                     new Label { Text = $"Layout: {host.Layouts.For(panel.Settings.LayoutId).Name}", FontSize = 13, TextColor = Theme.Text },
                     new Label { Text = panel.Connected ? Brightness(panel.Settings) : LastSeen(panel.LastSeen), FontSize = 13, TextColor = Theme.TextSecondary },
+                    new Label
+                    {
+                        Text = host.ShowUpdates.Status.GetValueOrDefault(panel.Id)?.Text,
+                        IsVisible = host.ShowUpdates.Status.ContainsKey(panel.Id),
+                        FontSize = 12, TextColor = Theme.TextSecondary, LineBreakMode = LineBreakMode.WordWrap,
+                    },
                     settings,
                 },
             },

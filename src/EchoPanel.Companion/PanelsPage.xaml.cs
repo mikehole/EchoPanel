@@ -39,6 +39,7 @@ public partial class PanelsPage : ContentPage
         UnitPicker.ItemsSource = UnitNames;
 
         host.PanelsChanged += (_, _) => Refresh();
+        host.ShowUpdates.Changed += () => Dispatcher.Dispatch(RefreshApp);
         host.LayoutSaved += (_, _) => FillLayoutPicker();
         FillLayoutPicker();
         Refresh();
@@ -112,6 +113,45 @@ public partial class PanelsPage : ContentPage
             Connection.Text = label.Text;
             Connection.TextColor = label.TextColor;
         }
+        RefreshApp();
+    }
+
+    // ---- EchoPanel on the Show
+
+    void RefreshApp()
+    {
+        if (Selected is not { } panel) return;
+        var updates = host.ShowUpdates;
+        AppVersion.Text = updates.InstalledBuild(panel.Id) is { } build
+            ? $"Build {build}" + (CompanionFiles.IsDebug ? "" : build < CompanionFiles.Version.Build ? $" · this PC has {CompanionFiles.Version}" : " · up to date")
+            : "Version not read yet: Update reads it, and updates it if it's older";
+        var status = updates.Status.GetValueOrDefault(panel.Id);
+        AppStatus.Text = status?.Text;
+        AppStatus.IsVisible = status is not null;
+        AppUpdateButton.IsEnabled = panel.Connected && status?.Busy != true;
+        if (!AdbPortEntry.IsFocused) AdbPortEntry.Text = updates.AdbPort(panel.Id).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    async void OnAppUpdate(object? sender, EventArgs e)
+    {
+        if (Selected is not { } panel) return;
+        // A port typed and not yet left counts.
+        if (int.TryParse(AdbPortEntry.Text, out var port)) host.ShowUpdates.SetAdbPort(panel.Id, port);
+        AppUpdateButton.IsEnabled = false;
+        if (await host.ShowTargetAsync(CancellationToken.None) is not { } target)
+        {
+            AppStatus.Text = "No release of EchoPanel found to update from.";
+            AppStatus.IsVisible = true;
+            AppUpdateButton.IsEnabled = true;
+            return;
+        }
+        await host.ShowUpdates.UpdateAsync(panel.Id, target, CancellationToken.None);
+    }
+
+    void OnAdbPort(object? sender, EventArgs e)
+    {
+        if (Selected is { } panel && int.TryParse(AdbPortEntry.Text, out var port)) host.ShowUpdates.SetAdbPort(panel.Id, port);
+        RefreshApp();
     }
 
     static Label ConnectionLabel(PanelInfo panel, double size) => new()

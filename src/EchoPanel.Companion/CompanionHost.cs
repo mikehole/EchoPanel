@@ -34,6 +34,7 @@ public sealed class CompanionHost
 
     CompanionHost()
     {
+        ShowUpdates = new ShowUpdater(() => Server?.Panels ?? [], Updates);
         foreach (var picture in PictureStore.All())
             if (PictureStore.Load(picture.Id) is { } png) EchoPanel.UI.Pictures.Add(picture.Id, png);
         Layouts = LoadLayouts();
@@ -212,6 +213,7 @@ public sealed class CompanionHost
         {
             ShowFirstPanel();
             PanelsChanged?.Invoke(this, EventArgs.Empty);
+            UpdateShowsThatConnected();
             _ = SyncShowAccess();
             _ = SyncEchoMuse();
         });
@@ -444,11 +446,50 @@ public sealed class CompanionHost
     /// <summary>New releases of EchoPanel, and updating to them.</summary>
     public CompanionUpdates Updates { get; } = new();
 
+    /// <summary>The Show apps to fetch before the companion updates itself, so its Shows can follow.</summary>
+    public IEnumerable<string> ShowAssetsForUpdate() => ShowUpdates.AssetsNeeded();
+
+    /// <summary>Updating the Show app on the paired Shows.</summary>
+    public ShowUpdater ShowUpdates { get; }
+
     /// <summary>
-    /// The Show apps to fetch before the companion updates itself, so its Shows can follow. Both builds
-    /// until the companion knows each Show's processor.
+    /// The build the Shows should have: this companion's own (each release carries both), or for a debug
+    /// companion, which is no release, the newest release. Null when that can't be found.
     /// </summary>
-    public IEnumerable<string> ShowAssetsForUpdate() => ["EchoPanel-Show-arm.apk", "EchoPanel-Show-x64.apk"];
+    public async Task<Core.Updates.ReleaseVersion?> ShowTargetAsync(CancellationToken ct) =>
+        CompanionFiles.IsDebug ? await Updates.LatestReleaseAsync(ct) : CompanionFiles.Version;
+
+    readonly HashSet<string> connectedShows = [];
+
+    /// <summary>
+    /// A Show that has just connected is updated if the companion has just updated itself (a pending Show
+    /// update) or the Show's last update failed. The pending update is done with once every paired Show has it.
+    /// </summary>
+    void UpdateShowsThatConnected()
+    {
+        var now = (Server?.Panels ?? []).Where(p => p.Connected).Select(p => p.Id).ToHashSet();
+        var arrived = now.Except(connectedShows).ToList();
+        connectedShows.Clear();
+        connectedShows.UnionWith(now);
+        foreach (var id in arrived) _ = UpdateArrivedShowAsync(id);
+    }
+
+    async Task UpdateArrivedShowAsync(string panelId)
+    {
+        var pending = Core.Updates.PendingShowUpdate.Load(CompanionUpdates.PendingPath);
+        // Only once this companion is that release: a pending update whose restart failed waits.
+        if (pending is not null && pending.Version > CompanionFiles.Version) pending = null;
+        if ((pending?.Version ?? ShowUpdates.RetryTarget(panelId)) is not { } target) return;
+        try
+        {
+            await ShowUpdates.UpdateAsync(panelId, target, CancellationToken.None);
+            if (pending is not null && ShowUpdates.AllHave(pending.Version)) Core.Updates.PendingShowUpdate.Clear(CompanionUpdates.PendingPath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Show update after connecting: {e.Message}");
+        }
+    }
 
     /// <summary>A tray notification for each new release, once: the Home page shows it for as long as it's there.</summary>
     void NotifyUpdateOnce()

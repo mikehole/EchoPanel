@@ -56,7 +56,10 @@
                 </Border>
 
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Your Shows" Style="{StaticResource Heading}" />
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Label Text="Your Shows" Style="{StaticResource Heading}" VerticalOptions="Center" />
+                        <Button x:Name="UpdateAllButton" Grid.Column="2" Text="Update all Shows" IsVisible="False" Clicked="OnUpdateAll" />
+                    </Grid>
                     <FlexLayout x:Name="ShowCards" Wrap="Wrap" JustifyContent="Start" AlignItems="Start" />
                     <Label x:Name="NoShows" Style="{StaticResource Caption}" IsVisible="False"
                            Text="No Show is paired yet. On the Show, choose this PC from its list, then approve the code here." />

@@ -155,4 +155,23 @@ public sealed class UpdatesTests
         }
         finally { File.Delete(path); }
     }
+
+    // ShowUpdatePlan: what to do with one Show, given what's on it and what's released.
+
+    static ShowAction Decide(int target, int? installed, bool releaseExists = true, bool mismatch = false) =>
+        ShowUpdatePlan.Decide(new ReleaseVersion(target), releaseExists, installed, "armeabi-v7a", mismatch);
+
+    [Fact] public void Older_build_is_installed() => Assert.Equal(ShowAction.Install, Decide(60, 57));
+    [Fact] public void Same_build_is_up_to_date() => Assert.Equal(ShowAction.UpToDate, Decide(60, 60));
+    [Fact] public void Newer_installed_build_is_left_alone() => Assert.Equal(ShowAction.UpToDate, Decide(60, 75));
+    [Fact] public void Not_installed_is_installed() => Assert.Equal(ShowAction.Install, Decide(60, null));
+    [Fact] public void No_release_means_nothing_to_install() => Assert.Equal(ShowAction.NoRelease, Decide(60, 57, releaseExists: false));
+    [Fact] public void Signature_mismatch_is_not_retried() => Assert.Equal(ShowAction.SignatureMismatch, Decide(60, 57, mismatch: true));
+
+    [Theory]
+    [InlineData("x86_64", "EchoPanel-Show-x64.apk")]
+    [InlineData("armeabi-v7a", "EchoPanel-Show-arm.apk")]
+    [InlineData("arm64-v8a", "EchoPanel-Show-arm.apk")]
+    [InlineData(null, "EchoPanel-Show-arm.apk")]
+    public void Picks_the_apk_for_the_processor(string? abi, string asset) => Assert.Equal(asset, ShowUpdatePlan.AssetFor(abi));
 }
