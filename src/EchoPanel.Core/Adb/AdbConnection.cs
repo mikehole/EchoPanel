@@ -1,0 +1,211 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace EchoPanel.Core.Adb;
+
+/// <summary>
+/// A connection to adbd on a device, as the adb tool's own client makes one: the CNXN/AUTH handshake,
+/// then one stream at a time, each opened by service name (<c>shell:…</c>, <c>exec:…</c>). Written from
+/// AOSP's protocol.txt, so the companion needs neither Google's adb nor a server running on the PC.
+/// </summary>
+public sealed class AdbConnection : IAsyncDisposable
+{
+    const uint Version = 0x01000001;
+    const int OurMaxData = 256 * 1024;
+
+    readonly Stream transport;
+    readonly SemaphoreSlim gate = new(1, 1);
+    uint nextId = 1;
+
+    AdbConnection(Stream transport) => this.transport = transport;
+
+    /// <summary>What the device said about itself in its CNXN, e.g. <c>device::ro.product.name=…;features=…</c>.</summary>
+    public string Banner { get; private set; } = "";
+
+    /// <summary>The most data the device takes in one message.</summary>
+    public int MaxData { get; private set; } = 4096;
+
+    /// <summary>
+    /// Connects over <paramref name="transport"/>, which this connection then owns. Signs the device's
+    /// challenge with <paramref name="key"/>; when the device doesn't know the key, offers it (named
+    /// <paramref name="keyName"/>), calls <paramref name="onKeyOffered"/> so the person can be told to allow
+    /// it on the device, and waits up to <paramref name="authTimeout"/> for them to.
+    /// </summary>
+    /// <exception cref="AdbAuthTimeoutException">The key was offered and not allowed in time.</exception>
+    /// <exception cref="UnauthorizedAccessException">The device refused the key.</exception>
+    public static async Task<AdbConnection> ConnectAsync(Stream transport, RSA key, string keyName, TimeSpan authTimeout,
+        Action? onKeyOffered, CancellationToken ct)
+    {
+        var connection = new AdbConnection(transport);
+        try
+        {
+            await connection.HandshakeAsync(key, keyName, authTimeout, onKeyOffered, ct);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
+
+    async Task HandshakeAsync(RSA key, string keyName, TimeSpan authTimeout, Action? onKeyOffered, CancellationToken ct)
+    {
+        await SendAsync(AdbMessage.Cnxn, Version, OurMaxData, "host::features=cmd\0"u8.ToArray(), ct);
+        var signed = false;
+        var offered = false;
+        while (true)
+        {
+            AdbMessage m;
+            if (!offered) m = await AdbMessage.ReadAsync(transport, ct);
+            else
+            {
+                using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                wait.CancelAfter(authTimeout);
+                try { m = await AdbMessage.ReadAsync(transport, wait.Token); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    throw new AdbAuthTimeoutException("The device wasn't told to allow this PC in time.");
+                }
+            }
+
+            if (m.Command == AdbMessage.Cnxn)
+            {
+                MaxData = (int)Math.Clamp(m.Arg1, 1u, (uint)OurMaxData);
+                Banner = Encoding.UTF8.GetString(m.Data).TrimEnd('\0');
+                return;
+            }
+            if (m.Command != AdbMessage.Auth || m.Arg0 != 1)
+                throw new InvalidDataException($"Unexpected adb message {m.Command:x8} while connecting.");
+
+            if (!signed)
+            {
+                await SendAsync(AdbMessage.Auth, 2, 0, AdbKey.Sign(key, m.Data), ct);
+                signed = true;
+            }
+            else if (!offered)
+            {
+                await SendAsync(AdbMessage.Auth, 3, 0, Encoding.UTF8.GetBytes(AdbKey.AndroidPublicKey(key) + " " + keyName + "\0"), ct);
+                offered = true;
+                onKeyOffered?.Invoke();
+            }
+            else throw new UnauthorizedAccessException("The device refused this PC's key.");
+        }
+    }
+
+    /// <summary>Runs a service and returns everything it wrote until it closed the stream.</summary>
+    /// <exception cref="AdbRefusedException">The device refused to open the service.</exception>
+    public async Task<string> RunAsync(string service, CancellationToken ct)
+    {
+        await gate.WaitAsync(ct);
+        try
+        {
+            var stream = await OpenAsync(service, ct);
+            var output = new MemoryStream();
+            await ReadToCloseAsync(stream, output, ct);
+            return Encoding.UTF8.GetString(output.ToArray());
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>
+    /// Runs a service that reads input (such as <c>exec:cmd package install -S &lt;length&gt;</c>): writes
+    /// <paramref name="length"/> bytes of <paramref name="input"/> in pieces of at most <see cref="MaxData"/>,
+    /// waiting for the device to take each, then returns everything the service wrote until it closed.
+    /// </summary>
+    public async Task<string> RunWithInputAsync(string service, Stream input, long length, CancellationToken ct)
+    {
+        await gate.WaitAsync(ct);
+        try
+        {
+            var stream = await OpenAsync(service, ct);
+            var output = new MemoryStream();
+            var buffer = new byte[MaxData];
+            for (long sent = 0; sent < length;)
+            {
+                var piece = (int)Math.Min(buffer.Length, length - sent);
+                await input.ReadExactlyAsync(buffer.AsMemory(0, piece), ct);
+                await SendAsync(AdbMessage.Write, stream.Local, stream.Remote, buffer[..piece], ct);
+                sent += piece;
+                while (true)
+                {
+                    var m = await ReadForAsync(stream.Local, ct);
+                    if (m.Command == AdbMessage.Okay) break;
+                    if (m.Command == AdbMessage.Write)
+                    {
+                        output.Write(m.Data);
+                        await SendAsync(AdbMessage.Okay, stream.Local, stream.Remote, [], ct);
+                        continue;
+                    }
+                    if (m.Command == AdbMessage.Close)
+                    {
+                        await SendAsync(AdbMessage.Close, stream.Local, stream.Remote, [], ct);
+                        throw new IOException($"The device closed {service} after {sent:N0} of {length:N0} bytes: " +
+                            Encoding.UTF8.GetString(output.ToArray()).Trim());
+                    }
+                }
+            }
+            await ReadToCloseAsync(stream, output, ct);
+            return Encoding.UTF8.GetString(output.ToArray());
+        }
+        finally { gate.Release(); }
+    }
+
+    readonly record struct OpenStream(uint Local, uint Remote);
+
+    async Task<OpenStream> OpenAsync(string service, CancellationToken ct)
+    {
+        var local = nextId++;
+        await SendAsync(AdbMessage.Open, local, 0, Encoding.UTF8.GetBytes(service + "\0"), ct);
+        var m = await ReadForAsync(local, ct);
+        if (m.Command == AdbMessage.Close) throw new AdbRefusedException($"The device refused {service}.");
+        if (m.Command != AdbMessage.Okay) throw new InvalidDataException($"Unexpected adb message {m.Command:x8} opening {service}.");
+        return new OpenStream(local, m.Arg0);
+    }
+
+    async Task ReadToCloseAsync(OpenStream stream, MemoryStream into, CancellationToken ct)
+    {
+        while (true)
+        {
+            var m = await ReadForAsync(stream.Local, ct);
+            if (m.Command == AdbMessage.Write)
+            {
+                into.Write(m.Data);
+                await SendAsync(AdbMessage.Okay, stream.Local, stream.Remote, [], ct);
+            }
+            else if (m.Command == AdbMessage.Close)
+            {
+                await SendAsync(AdbMessage.Close, stream.Local, stream.Remote, [], ct);
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The next message for stream <paramref name="local"/>. Others are dropped: a device may still send
+    /// a CLSE for a stream that has already closed, and it must not be read as an answer to this one.
+    /// </summary>
+    async Task<AdbMessage> ReadForAsync(uint local, CancellationToken ct)
+    {
+        while (true)
+        {
+            var m = await AdbMessage.ReadAsync(transport, ct);
+            if (m.Arg1 == local) return m;
+        }
+    }
+
+    Task SendAsync(uint command, uint arg0, uint arg1, byte[] data, CancellationToken ct) =>
+        transport.WriteAsync(new AdbMessage(command, arg0, arg1, data).ToBytes(), ct).AsTask();
+
+    public async ValueTask DisposeAsync()
+    {
+        await transport.DisposeAsync();
+        gate.Dispose();
+    }
+}
+
+/// <summary>A device offered this PC's key to allow, and nobody allowed it in time.</summary>
+public sealed class AdbAuthTimeoutException(string message) : TimeoutException(message);
+
+/// <summary>The device refused to open a service (it answered OPEN with CLSE).</summary>
+public sealed class AdbRefusedException(string message) : IOException(message);

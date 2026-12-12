@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- A throwaway adb key made with `adb keygen`, only for the tests: never a real device's key. -->
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\EchoPanel.Core\EchoPanel.Core.csproj" />
   </ItemGroup>
 
