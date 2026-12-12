@@ -5,4 +5,28 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+
+  <!-- One version for the Show app and the companion: 1.0.<build>, where <build> is the commit count of
+       HEAD, so a local build and the release of the same commit agree, and Android's versionCode
+       (ApplicationVersion) only ever rises along main. Pass -p:EchoPanelBuildNumber=<n> to choose it;
+       outside a git checkout it falls back to 1. See docs/superpowers/specs/2026-12-12-releases-and-updates-design.md. -->
+  <!-- _GetAndroidPackageName is where .NET for Android copies ApplicationVersion into the manifest, and it
+       runs before PrepareForBuild. -->
+  <Target Name="EchoPanelVersion" BeforeTargets="_GetAndroidPackageName;PrepareForBuild;GetAssemblyVersion">
+    <Exec Command="git rev-list --count HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
+          StandardOutputImportance="low" IgnoreExitCode="true" ContinueOnError="true"
+          Condition="'$(EchoPanelBuildNumber)' == ''">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_EchoPanelCommitCount" />
+    </Exec>
+    <PropertyGroup>
+      <EchoPanelBuildNumber Condition="'$(EchoPanelBuildNumber)' == '' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(_EchoPanelCommitCount)', '^[0-9]+$'))">$(_EchoPanelCommitCount)</EchoPanelBuildNumber>
+      <EchoPanelBuildNumber Condition="'$(EchoPanelBuildNumber)' == ''">1</EchoPanelBuildNumber>
+      <ApplicationVersion>$(EchoPanelBuildNumber)</ApplicationVersion>
+      <ApplicationDisplayVersion>1.0.$(EchoPanelBuildNumber)</ApplicationDisplayVersion>
+      <Version>1.0.$(EchoPanelBuildNumber)</Version>
+      <AssemblyVersion>1.0.$(EchoPanelBuildNumber).0</AssemblyVersion>
+      <FileVersion>1.0.$(EchoPanelBuildNumber).0</FileVersion>
+      <InformationalVersion>1.0.$(EchoPanelBuildNumber)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
 </Project>

@@ -19,8 +19,6 @@
 		<CompanionTitle Condition="'$(CompanionTitle)' == ''">EchoPanel Companion</CompanionTitle>
 		<ApplicationTitle>$(CompanionTitle)</ApplicationTitle>
 		<ApplicationId>com.mikehole.echopanel.companion</ApplicationId>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
 
 		<!-- Unpackaged: an ordinary exe, no Store package. -->
 		<WindowsPackageType>None</WindowsPackageType>

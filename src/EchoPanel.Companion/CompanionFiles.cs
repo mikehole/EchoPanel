@@ -1,5 +1,6 @@
 using System.Reflection;
 using EchoPanel.Core.Link;
+using EchoPanel.Core.Updates;
 
 namespace EchoPanel.Companion;
 
@@ -39,6 +40,14 @@ public static class CompanionFiles
             .FirstOrDefault(a => a.Key == "CompanionTitle")?.Value is { Length: > 0 } title
             ? title
             : "EchoPanel Companion";
+
+    /// <summary>
+    /// This build's release version, <c>1.0.&lt;build&gt;</c> (set by Directory.Build.props from the commit
+    /// count), shared with the Show app's versionCode.
+    /// </summary>
+    public static ReleaseVersion Version { get; } =
+        ReleaseVersion.TryParse(typeof(CompanionFiles).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion, out var v) ? v : new(1);
 
     /// <summary>
     /// A debug companion's first start takes the installed one's layouts, tiles and pictures, so it has

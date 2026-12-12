@@ -19,8 +19,6 @@
 		<ApplicationTitle>EchoPanel</ApplicationTitle>
 		<!-- Kept as it was before the move: the Show's home activity is registered under this id. -->
 		<ApplicationId>com.mikehole.echopanel</ApplicationId>
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
 
 		<SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
 	</PropertyGroup>
