@@ -1,0 +1,22 @@
+{
+  "name": "echopanel-site",
+  "private": true,
+  "type": "module",
+  "description": "EchoPanel's website, echopanel.mikehole.com.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.4",
+    "astro": "^7.3.5"
+  },
+  "allowScripts": {
+    "esbuild": true
+  }
+}

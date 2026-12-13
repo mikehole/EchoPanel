@@ -1,0 +1,8 @@
+{
+  "name": "echopanel-reel",
+  "private": true,
+  "type": "module",
+  "description": "Renders the EchoPanel page's highlight reel from its screenshots, through the installed Microsoft Edge.",
+  "scripts": { "render": "node render.mjs" },
+  "dependencies": { "mp4-muxer": "^5.2.2", "playwright-core": "^1.66.0" }
+}

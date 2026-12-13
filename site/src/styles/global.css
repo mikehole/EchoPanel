@@ -1,0 +1,73 @@
+/* Copied from mikehole.com (src/styles/global.css) so the site looks like the page did there:
+   colours, fonts, header, footer and typography. Blog-only rules (post lists, posts) are left out. */
+:root {
+  --bg: #fbfaf7;
+  --bg-alt: #f1efe9;
+  --fg: #1f2328;
+  --muted: #6b7280;
+  --accent: #b5471d;
+  --accent-soft: #f4dccf;
+  --border: #e3e0d8;
+  --code-bg: #f1efe9;
+  --max: 42rem;
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a;
+    --bg-alt: #1c1f25;
+    --fg: #e6e4df;
+    --muted: #9aa0a8;
+    --accent: #f0895a;
+    --accent-soft: #3a2418;
+    --border: #2a2e36;
+    --code-bg: #1c1f25;
+  }
+}
+
+* { box-sizing: border-box; }
+html { font-size: 17px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: 1.65;
+  color: var(--fg);
+  background: var(--bg);
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+img { max-width: 100%; height: auto; border-radius: 6px; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 1.25rem; }
+
+/* header */
+.site-header { padding: 1.5rem 0 1rem; border-bottom: 1px solid var(--border); }
+.site-header .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 1.15rem; color: var(--fg); letter-spacing: -0.01em; }
+.brand:hover { text-decoration: none; color: var(--accent); }
+.nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; font-size: 0.95rem; }
+.nav a { color: var(--muted); }
+.nav a[aria-current="page"], .nav a:hover { color: var(--fg); text-decoration: none; }
+
+main { padding: 2.5rem 0 4rem; }
+
+/* footer */
+.site-footer { border-top: 1px solid var(--border); padding: 1.5rem 0 3rem; color: var(--muted); font-size: 0.85rem; }
+.site-footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+/* typography */
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.015em; margin: 2rem 0 0.75rem; }
+h1 { font-size: 2rem; margin-top: 0; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.15rem; }
+h5, h6 { font-size: 1rem; margin: 1.75rem 0 0.5rem; }
+p, ul, ol, blockquote { margin: 0 0 1.15rem; }
+blockquote { border-left: 3px solid var(--accent); padding-left: 1rem; color: var(--muted); font-style: italic; }
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.1rem; overflow-x: auto; font-size: 0.85rem; line-height: 1.55; margin: 0 0 1.25rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+table { border-collapse: collapse; width: 100%; margin-bottom: 1.25rem; font-size: 0.92rem; }
+th, td { border-bottom: 1px solid var(--border); padding: 0.5rem 0.6rem; text-align: left; }

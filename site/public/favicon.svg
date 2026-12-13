@@ -1,0 +1,8 @@
+<!-- EchoPanel's app icon (src/EchoPanel.Panel/Resources/AppIcon): four tiles, one lit, on the icon's #0F1317. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="128 128 200 200">
+  <rect x="128" y="128" width="200" height="200" rx="44" fill="#0F1317" />
+  <rect x="148" y="148" width="74" height="74" rx="18" fill="#F2C14E" />
+  <rect x="234" y="148" width="74" height="74" rx="18" fill="#2A333D" />
+  <rect x="148" y="234" width="74" height="74" rx="18" fill="#2A333D" />
+  <rect x="234" y="234" width="74" height="74" rx="18" fill="#2A333D" />
+</svg>

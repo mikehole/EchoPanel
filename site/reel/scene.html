@@ -1,0 +1,157 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>EchoPanel reel</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #05070b; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; }
+
+  /* the stage: deep navy, two coloured lights drifting behind */
+  .stage { position: absolute; inset: 0; overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 110%, #16223a 0%, #0a0f1a 45%, #05070b 100%); }
+  .glow { position: absolute; width: 900px; height: 900px; border-radius: 50%; filter: blur(140px); opacity: .55; }
+  .glow.a { background: #1f8f7a; left: -200px; top: 120px; }
+  .glow.b { background: #5a3fb0; right: -260px; top: -180px; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 380px;
+    background: linear-gradient(to top, rgb(93 202 165 / .06), transparent); }
+
+  .shot { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 50% 45%; opacity: 0; }
+  .rig { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+  /* an Echo Show 5: black glass front, screen to the left, camera top right, a slab behind */
+  .show { position: absolute; left: 50%; top: 50%; width: 1000px; height: 560px; margin: -280px 0 0 -500px; transform-style: preserve-3d; }
+  .show .face { position: absolute; inset: 0; border-radius: 26px; background: #07090c; transform: translateZ(32px); overflow: hidden;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / .08), inset 0 1px 0 rgb(255 255 255 / .18); }
+  .show .face img { position: absolute; left: 4.5%; top: 9.5%; width: 80%; border-radius: 4px; }
+  .show .cam { position: absolute; right: 6.2%; top: 10.5%; width: 22px; height: 22px; border-radius: 50%; background: #161b22; box-shadow: inset 0 0 0 3px #232a33, 0 0 8px rgb(80 140 255 / .15); }
+  .gloss { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(112deg, transparent 38%, rgb(255 255 255 / .13) 46%, rgb(255 255 255 / .04) 51%, transparent 58%);
+    background-size: 300% 100%; background-position: 100% 0; mix-blend-mode: screen; }
+  .sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(255 255 255 / .06), transparent 35%); }
+  .show .back { position: absolute; inset: 0; border-radius: 26px; background: #0d1015; transform: translateZ(-32px) rotateY(180deg); }
+  .side { position: absolute; background: linear-gradient(#1b2028, #0b0e12); }
+  .side.r, .side.l { top: 14px; bottom: 14px; width: 64px; left: 50%; margin-left: -32px; }
+  .side.r { transform: translateX(500px) rotateY(90deg); }
+  .side.l { transform: translateX(-500px) rotateY(-90deg); }
+  .side.t, .side.b { left: 14px; right: 14px; height: 64px; top: 50%; margin-top: -32px; }
+  .side.t { transform: translateY(-280px) rotateX(90deg); background: linear-gradient(90deg, #262c36, #151a21); }
+  .side.b { transform: translateY(280px) rotateX(-90deg); }
+  .shadow { position: absolute; left: 50%; top: 50%; width: 1100px; height: 300px; margin: -150px 0 0 -550px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); transform: translateY(330px) rotateX(90deg); }
+
+  /* a monitor-ish glass panel for the designer */
+  .panel { position: absolute; left: 50%; top: 50%; width: 1400px; height: 780px; margin: -390px 0 0 -700px; transform-style: preserve-3d; }
+  .panel .face { position: absolute; inset: 0; border-radius: 18px; background: #0a0c10; padding: 14px; box-sizing: border-box; transform: translateZ(12px); overflow: hidden;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / .08); }
+  .panel .face img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+  .panel .back { position: absolute; inset: 0; border-radius: 18px; background: #101318; transform: translateZ(-12px) rotateY(180deg); }
+
+  /* captions, bottom left */
+  .cap { position: absolute; left: 140px; bottom: 120px; opacity: 0; }
+  .cap .k { font-size: 22px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #5dcaa5; margin-bottom: 12px; }
+  .cap .t { font-size: 60px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; text-shadow: 0 6px 30px rgb(0 0 0 / .6); }
+  .scrim { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 60% at 0% 100%, rgb(3 5 9 / .85), rgb(3 5 9 / .4) 45%, transparent 75%); }
+  .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(130% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / .55)); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="glow a"></div><div class="glow b"></div><div class="floor"></div>
+
+  <!-- A: the hero, home page, orbiting in -->
+  <div class="shot" id="A"><div class="rig" id="A-rig">
+    <div class="shadow"></div>
+    <div class="show"><div class="back"></div><div class="side r"></div><div class="side l"></div><div class="side t"></div><div class="side b"></div>
+      <div class="face"><img src="../public/images/show-home.png"><div class="cam"></div><div class="sheen"></div><div class="gloss" id="A-gloss"></div></div></div>
+  </div></div>
+
+  <!-- B: low macro sweep across the tiles -->
+  <div class="shot" id="B"><div class="rig" id="B-rig">
+    <div class="show"><div class="back"></div><div class="side r"></div><div class="side l"></div><div class="side t"></div><div class="side b"></div>
+      <div class="face"><img src="../public/images/show-home.png"><div class="cam"></div><div class="sheen"></div><div class="gloss" id="B-gloss"></div></div></div>
+  </div></div>
+
+  <!-- C: three Shows, Media / Zoom / PC, the camera trucking past -->
+  <div class="shot" id="C"><div class="rig" id="C-rig">
+    <div class="show" style="transform: translate3d(-720px, 30px, -260px) rotateY(32deg) scale(.62)"><div class="back"></div><div class="side r"></div><div class="side l"></div><div class="side t"></div><div class="side b"></div>
+      <div class="face"><img src="../public/images/show-media.png"><div class="cam"></div><div class="sheen"></div></div></div>
+    <div class="show" style="transform: translate3d(0, -10px, 40px) rotateY(0deg) scale(.7)"><div class="back"></div><div class="side r"></div><div class="side l"></div><div class="side t"></div><div class="side b"></div>
+      <div class="face"><img src="../public/images/show-zoom.png"><div class="cam"></div><div class="sheen"></div><div class="gloss" id="C-gloss"></div></div></div>
+    <div class="show" style="transform: translate3d(720px, 30px, -260px) rotateY(-32deg) scale(.62)"><div class="back"></div><div class="side r"></div><div class="side l"></div><div class="side t"></div><div class="side b"></div>
+      <div class="face"><img src="../public/images/show-pc.png"><div class="cam"></div><div class="sheen"></div></div></div>
+  </div></div>
+
+  <!-- D: the designer on the PC -->
+  <div class="shot" id="D"><div class="rig" id="D-rig">
+    <div class="panel"><div class="back"></div><div class="face"><img src="../public/images/designer.png"><div class="sheen"></div><div class="gloss" id="D-gloss"></div></div></div>
+  </div></div>
+
+  <!-- E: back to the hero, settling into A's opening pose for the loop -->
+  <div class="shot" id="E"><div class="rig" id="E-rig">
+    <div class="shadow"></div>
+    <div class="show"><div class="back"></div><div class="side r"></div><div class="side l"></div><div class="side t"></div><div class="side b"></div>
+      <div class="face"><img src="../public/images/show-home.png"><div class="cam"></div><div class="sheen"></div><div class="gloss" id="E-gloss"></div></div></div>
+  </div></div>
+
+  <div class="scrim"></div>
+  <div class="cap" id="cap-A"><div class="k">EchoPanel</div><div class="t">Your home, on an<br>Echo Show 5</div></div>
+  <div class="cap" id="cap-B"><div class="k">Home Assistant</div><div class="t">Every light, lock<br>and scene, one tap</div></div>
+  <div class="cap" id="cap-C"><div class="k">Your PC and Zoom</div><div class="t">Media, shortcuts<br>and meetings</div></div>
+  <div class="cap" id="cap-D"><div class="k">The designer</div><div class="t">Lay it out on the PC.<br>The Show draws it.</div></div>
+  <div class="vignette"></div>
+</div>
+
+<script>
+  // One 24 s timeline. Times are in seconds; every animation shares the same duration so the
+  // renderer can set one clock for all of them.
+  const T = 24;
+  const ease = 'cubic-bezier(.45,0,.2,1)';
+  const $ = id => document.getElementById(id);
+  const anim = (el, frames) => el.animate(frames.map(([t, f]) => ({ offset: t / T, easing: ease, ...f })), { duration: T * 1000, iterations: Infinity, fill: 'both' });
+
+  // which shot is visible when: fade in over 0.6 s, out over 0.6 s
+  const window_ = (id, a, b) => anim($(id), [[0, { opacity: a <= 0 ? 1 : 0 }], ...(a > 0 ? [[a - 0.001, { opacity: 0 }], [a + 0.6, { opacity: 1 }]] : []), [b - 0.6, { opacity: 1 }], [b, { opacity: 0 }], [T, { opacity: 0 }]]);
+  const pose = (rx, ry, x, y, z, s = 1, rz = 0) => ({ transform: `translate3d(${x}px, ${y}px, ${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})` });
+
+  const START = pose(10, -34, 120, 0, -420, .95);
+  // A: 0–5.6
+  anim($('A'), [[0, { opacity: 1 }], [5, { opacity: 1 }], [5.6, { opacity: 0 }], [T, { opacity: 0 }]]);
+  anim($('A-rig'), [[0, START], [5.6, pose(4, -8, 260, 0, -60, 1)], [T, pose(4, -8, 260, 0, -60, 1)]]);
+  anim($('A-gloss'), [[0, { backgroundPosition: '100% 0' }], [1.2, { backgroundPosition: '100% 0' }], [4.2, { backgroundPosition: '0% 0' }], [T, { backgroundPosition: '0% 0' }]]);
+  anim($('cap-A'), [[0, { opacity: 0, transform: 'translateY(20px)' }], [0.8, { opacity: 0, transform: 'translateY(20px)' }], [1.6, { opacity: 1, transform: 'none' }], [4.6, { opacity: 1, transform: 'none' }], [5.2, { opacity: 0, transform: 'none' }], [T, { opacity: 0 }]]);
+
+  // B: 5–10.6, a low macro over the tiles, sweeping right to left
+  window_('B', 5, 10.6);
+  anim($('B-rig'), [[0, pose(24, 20, -80, 120, 0, 2.5)], [5, pose(24, 20, -80, 120, 0, 2.5)], [10.6, pose(16, -14, -420, 90, 0, 2.7)], [T, pose(16, -14, -420, 90, 0, 2.7)]]);
+  anim($('B-gloss'), [[0, { backgroundPosition: '100% 0' }], [5.5, { backgroundPosition: '100% 0' }], [9.5, { backgroundPosition: '0% 0' }], [T, { backgroundPosition: '0% 0' }]]);
+  anim($('cap-B'), [[0, { opacity: 0 }], [5.8, { opacity: 0, transform: 'translateY(20px)' }], [6.6, { opacity: 1, transform: 'none' }], [9.6, { opacity: 1 }], [10.2, { opacity: 0 }], [T, { opacity: 0 }]]);
+
+  // C: 10–15.6, three Shows, camera trucking left to right
+  window_('C', 10, 15.6);
+  anim($('C-rig'), [[0, pose(6, 10, 260, 0, -300, 1)], [10, pose(6, 10, 260, 0, -300, 1)], [15.6, pose(3, -10, -260, 0, -120, 1)], [T, pose(3, -10, -260, 0, -120, 1)]]);
+  anim($('C-gloss'), [[0, { backgroundPosition: '100% 0' }], [11, { backgroundPosition: '100% 0' }], [14.5, { backgroundPosition: '0% 0' }], [T, { backgroundPosition: '0% 0' }]]);
+  anim($('cap-C'), [[0, { opacity: 0 }], [10.8, { opacity: 0, transform: 'translateY(20px)' }], [11.6, { opacity: 1, transform: 'none' }], [14.6, { opacity: 1 }], [15.2, { opacity: 0 }], [T, { opacity: 0 }]]);
+
+  // D: 15–20.6, the designer swinging round to face us
+  window_('D', 15, 20.6);
+  anim($('D-rig'), [[0, pose(8, 28, 220, 20, -520, .92)], [15, pose(8, 28, 220, 20, -520, .92)], [20.6, pose(2, -6, 200, 0, -180, .92)], [T, pose(2, -6, 200, 0, -180, .92)]]);
+  anim($('D-gloss'), [[0, { backgroundPosition: '100% 0' }], [16, { backgroundPosition: '100% 0' }], [19.5, { backgroundPosition: '0% 0' }], [T, { backgroundPosition: '0% 0' }]]);
+  anim($('cap-D'), [[0, { opacity: 0 }], [15.8, { opacity: 0, transform: 'translateY(20px)' }], [16.6, { opacity: 1, transform: 'none' }], [19.6, { opacity: 1 }], [20.2, { opacity: 0 }], [T, { opacity: 0 }]]);
+
+  // E: 20–24, back to the home page, ending exactly on A's first frame
+  anim($('E'), [[0, { opacity: 0 }], [20, { opacity: 0 }], [20.6, { opacity: 1 }], [T, { opacity: 1 }]]);
+  anim($('E-rig'), [[0, pose(-4, 20, -200, 0, -120, 1)], [20, pose(-4, 20, -200, 0, -120, 1)], [T, START]]);
+  anim($('E-gloss'), [[0, { backgroundPosition: '100% 0' }], [T, { backgroundPosition: '100% 0' }]]);
+
+  // the lights drift the whole time and come back to where they started
+  anim(document.querySelector('.glow.a'), [[0, { transform: 'translate(0,0)' }], [12, { transform: 'translate(260px,-120px)' }], [T, { transform: 'translate(0,0)' }]]);
+  anim(document.querySelector('.glow.b'), [[0, { transform: 'translate(0,0)' }], [12, { transform: 'translate(-300px,160px)' }], [T, { transform: 'translate(0,0)' }]]);
+
+  // The renderer drives the clock; a person watching gets it playing.
+  window.reelSeek = ms => { for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; } };
+  if (location.search.includes('render')) window.reelSeek(0);
+  window.reelReady = Promise.all([...document.images].map(i => i.decode()));
+</script>
+</body>
+</html>

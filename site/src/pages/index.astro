@@ -1,0 +1,345 @@
+---
+// EchoPanel's website, echopanel.mikehole.com: the whole site is this page. Every style is in this
+// file or styles/global.css, and every image is under public/images/.
+import Site from '../layouts/Site.astro';
+
+const REPO = 'https://github.com/mikehole/EchoPanel';
+const DOCS = `${REPO}/blob/main/docs`;
+const XDA = 'https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-1st-gen-2019-checkers.4762900/';
+const IMG = '/images';
+// GitHub serves the newest release's files at these, so the page needs no edit when a release ships.
+const RELEASES = `${REPO}/releases/latest`;
+const SETUP_EXE = `${RELEASES}/download/EchoPanel-Companion-Setup.exe`;
+const SHOW_APK = `${RELEASES}/download/EchoPanel-Show-arm.apk`;
+
+const reelAlt =
+  'A 24-second highlight reel: an Echo Show 5 running EchoPanel turns in 3D to show its home page, a close-up sweeps across its tiles, three Shows show the Media, Zoom and PC pages, and the layout designer on the PC swings into view';
+
+const features = [
+  {
+    title: 'Home Assistant, straight from the Show',
+    body: 'Lights, switches, locks, sensors, scenes and scripts, as tiles that change the moment Home Assistant does. Hold a dimmable light for a brightness bar. The Show talks to Home Assistant itself, with its own token, so these tiles keep working with the PC switched off.',
+    img: 'show-tiles.png',
+    alt: 'A close-up of the home page’s tiles: bedroom and living room lamps, back and front lights, volume, media, copy and paste, and the assistant, as glass over a night sky',
+    width: 520,
+    height: 440,
+    narrow: true,
+  },
+  {
+    title: 'Your PC, a tap away',
+    body: 'Media keys and volume, copy and paste, screenshots, lock and power, and live CPU and memory. Shortcuts open an app, or switch to it if it’s already open, run a script, press keys, or move one app’s sound between two outputs: Spotify to a Bluetooth speaker and back. The commands stay on the PC; the Show only names what it wants done.',
+    img: 'show-media.png',
+    alt: 'The Media page: previous, play or pause showing the track now playing, next, and tiles for Spotify, YouTube and Spotify’s output',
+  },
+  {
+    title: 'Zoom without hunting for the window',
+    body: 'Microphone, camera, raise hand, share and leave, each showing Zoom’s live state, and a tile that joins one of your own meetings. The invitation link and passcode never leave the PC.',
+    img: 'show-zoom.png',
+    alt: 'The Zoom tab: microphone, camera, meeting, leave meeting, raise hand and share tiles, dimmed with no meeting on, and a tile that joins a meeting',
+  },
+  {
+    title: 'A voice assistant, and a wake word',
+    body: 'The Assistant tile makes the Show a voice satellite of EchoMuse, the same controller my old Echo Dots now answer to. Tap and talk, or let EchoMuse listen for your wake word (“Hey Minerva”, in my case): the Show then streams its microphone to the controller on your network all the time. Answers come back spoken through Home Assistant’s Assist, follow-up questions included. Dictate types what you say on the PC.',
+    img: 'show-voice.png',
+    alt: 'The Show’s listening sheet: a robot icon, the word Listening and a bar that moves with your voice, over the dimmed home page',
+  },
+  {
+    title: 'Pages that slide over a living sky',
+    body: 'Swipe between pages of tiles in six sizes, with tabs beside the clock, a back arrow and a home button. Behind them, a layered background drifts as you swipe: Ocean, Dusk, Aurora, Forest, Plain, or Live, which follows the Show’s own forecast: night, dawn, day or dusk from today’s sunrise and sunset, and clear, cloud, fog, rain, snow or storm from the weather.',
+    img: 'show-pc.png',
+    alt: 'The PC page: a back arrow and home button, the page’s laptop icon and title, a Notepad shortcut and a large CPU tile reading 3%, over clouds, hills and the moon',
+  },
+  {
+    title: 'Designed on the PC, drawn on the Show',
+    body: 'A tray app on the PC designs the layouts and sends them to each Show over TLS. The designer previews exactly what the Show will draw: drag tiles where you want them, pick from thousands of icons, brand logos or your apps’ own icons. It saves as you go, and every Show using that layout updates at once.',
+    img: 'designer.png',
+    alt: 'The companion’s layout designer: the list of pages on the left, a live preview of the Show’s home page in the middle, size buttons under it, and the searchable list of tiles on the right',
+    wide: true,
+  },
+];
+
+const extras = [
+  { title: 'Secure by default', body: 'Pairing starts on the Show and is approved on the PC with a matching code. The link is TLS with pinned certificates, and each Show gets its own Home Assistant and EchoMuse tokens.' },
+  { title: 'Weather, no account', body: 'The Show fetches its own forecast from Open-Meteo: “12° · Heavy drizzle from 21:00”. No key, no Home Assistant needed.' },
+  { title: 'Kind at night', body: 'Brightness, a 12- or 24-hour clock and a dim period at night, set per Show from the PC.' },
+  { title: 'Carries on without the PC', body: 'The Show keeps the last layout it was sent. With the PC off, everything but the PC, Zoom and Dictate tiles keeps working.' },
+];
+---
+<Site
+  description="EchoPanel turns an unlocked Echo Show 5 into a touch panel for Home Assistant, your Windows PC and Zoom, with a voice assistant and a layout designer on the PC."
+  image={`${IMG}/show-home.png`}
+>
+  <div class="ep">
+    <section class="ep-reel" aria-label="Highlight reel">
+      <video
+        id="ep-reel"
+        src={`${IMG}/reel.mp4`}
+        poster={`${IMG}/reel-poster.jpg`}
+        width="1920"
+        height="1080"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+        aria-label={reelAlt}
+      ></video>
+      <button class="ep-reel-toggle" type="button" aria-pressed="false">Pause</button>
+    </section>
+
+    <section class="ep-hero">
+      <div class="ep-hero-text">
+        <p class="ep-kicker">Open source · Echo Show 5</p>
+        <h1>Turn an Echo Show 5 into a touch panel for your home, your PC and your meetings.</h1>
+        <p class="ep-lede">
+          EchoPanel replaces the Show’s home screen with tiles for Home Assistant, your Windows PC and Zoom,
+          drawn by the Show itself. No Alexa, no kiosk browser, no dashboard server.
+        </p>
+        <div class="ep-actions">
+          <a class="ep-button ep-primary" href={SETUP_EXE}>Download for Windows</a>
+          <a class="ep-button" href={REPO}>See it on GitHub</a>
+          <a class="ep-button" href="#get-one">How to get one</a>
+        </div>
+        <p class="ep-note">
+          The companion, for Windows 10 and 11. The Show needs unlocking before EchoPanel can go on it:
+          see <a href="#get-one">how to get one</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="ep-features" aria-label="Features">
+      {features.map((f, i) => (
+        <article class:list={['ep-feature', { 'ep-flip': i % 2 === 1, 'ep-wide': f.wide }]}>
+          <div class="ep-feature-text">
+            <h2>{f.title}</h2>
+            <p>{f.body}</p>
+          </div>
+          <div class:list={['ep-shot', { 'ep-shot-show': !f.wide, 'ep-shot-narrow': f.narrow }]}>
+            <img src={`${IMG}/${f.img}`} alt={f.alt} loading="lazy" width={f.width ?? (f.wide ? 1584 : 960)} height={f.height ?? (f.wide ? 860 : 480)} />
+          </div>
+        </article>
+      ))}
+    </section>
+
+    <section class="ep-extras" aria-label="And also">
+      {extras.map((e) => (
+        <div class="ep-card">
+          <h3>{e.title}</h3>
+          <p>{e.body}</p>
+        </div>
+      ))}
+    </section>
+
+    <section class="ep-how">
+      <h2>How it fits together</h2>
+      <div class="ep-diagram" role="img" aria-label="The companion on the PC sends layouts to the Show and carries out its PC commands; the Show talks to Home Assistant directly">
+        <div class="ep-node"><strong>Your PC</strong><span>EchoPanel Companion, in the tray</span></div>
+        <div class="ep-link"><span>layouts <b class="ep-h">→</b><b class="ep-v">↓</b></span><span><b class="ep-h">←</b><b class="ep-v">↑</b> PC and Zoom commands</span></div>
+        <div class="ep-node ep-node-show"><strong>Echo Show 5</strong><span>EchoPanel, as its home screen</span></div>
+        <div class="ep-link"><span>states <b class="ep-h">←</b><b class="ep-v">↑</b></span><span><b class="ep-h">→</b><b class="ep-v">↓</b> actions</span></div>
+        <div class="ep-node"><strong>Home Assistant</strong><span>and EchoMuse, for voice</span></div>
+      </div>
+      <p>
+        The Show runs LineageOS and EchoPanel, an Android app written in .NET MAUI, as its home screen. The
+        companion on the PC designs the layouts and does anything that needs the PC. Home Assistant tiles go
+        straight from the Show to Home Assistant, and the Assistant tile joins
+        your <a href="https://github.com/wilbowes/EchoMuse">EchoMuse</a> controller as a device, just as an Echo Dot does.
+      </p>
+    </section>
+
+    <section class="ep-get" id="get-one">
+      <h2>How to get one</h2>
+      <div class="ep-warning" role="note">
+        <p>
+          <strong>Check the firmware before anything else.</strong> A Show on Fire OS 6575.1 or
+          later <strong>can’t be unlocked</strong>, and a Show updates itself as soon as it’s online. If yours is new, factory
+          reset or has sat unused in a drawer, <strong>don’t set it up and don’t let it online</strong>: go straight to
+          fastboot as the setup guide describes. If it’s already in use, read its version first (Settings → Device
+          Options → About Device) and forget its Wi-Fi until you’re ready. Unlocking can brick the device and voids any
+          warranty it has left, so read the XDA thread first.
+        </p>
+      </div>
+      <div class="ep-get-grid">
+        <div>
+          <h3>What you need</h3>
+          <ul>
+            <li>An <strong>Echo Show 5, 1st generation</strong> (2019, model H23K37) on Fire OS older than 6575.1.</li>
+            <li>A <strong>Windows 10 or 11 PC</strong> for the companion, with Android’s <a href="https://developer.android.com/tools/releases/platform-tools">platform tools</a> (adb) for the Show’s first install.</li>
+            <li><strong>Home Assistant</strong>, for the Home Assistant tiles. The PC and Zoom tiles work without it.</li>
+            <li><strong>EchoMuse</strong>, as a Home Assistant add-on, for the voice assistant only.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>The steps</h3>
+          <ol>
+            <li>Check it’s the right Show, and its firmware: <a href={`${DOCS}/device.md`}>Which Echo</a>.</li>
+            <li>Unlock it and install LineageOS, following the <a href={XDA}>amonet-checkers thread on XDA</a>.</li>
+            <li>Install the companion and the Show app from the latest release, then pair them: <a href={`${DOCS}/setup.md#5-install-echopanel`}>Setting up a Show</a>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="ep-download" id="download">
+        <h3>Download</h3>
+        <p>
+          The latest release, built on GitHub from every change. After the first install, the companion tells you
+          when there’s a new one, updates itself, then updates each of your Shows over the network.
+        </p>
+        <div class="ep-actions">
+          <a class="ep-button ep-primary" href={SETUP_EXE}>Companion for Windows</a>
+          <a class="ep-button" href={SHOW_APK}>EchoPanel for the Show (.apk)</a>
+        </div>
+        <p class="ep-small">
+          The installer isn’t code-signed yet, so Windows SmartScreen may say it “protected your PC”: choose <strong>More info</strong>,
+          then <strong>Run anyway</strong>. The Show app goes on once with <code>adb install</code>, as the setup guide
+          shows. Release notes and checksums are on the <a href={RELEASES}>release page</a>.
+        </p>
+      </div>
+    </section>
+
+    <section class="ep-status">
+      <h2>Where it’s at</h2>
+      <p>EchoPanel is young, and honest about it:</p>
+      <ul>
+        <li><strong>The installer isn’t code-signed yet</strong>, so Windows warns about it the first time you run it.</li>
+        <li><strong>The companion is Windows only.</strong> A Mac version is planned.</li>
+        <li><strong>One device.</strong> Only the Echo Show 5 1st gen has been tested.</li>
+        <li><strong>The wake word streams the microphone</strong> to your EchoMuse controller on your own network, all the time while it’s on. Listening for it on the Show itself isn’t built yet.</li>
+      </ul>
+      <p>The full list is in <a href={`${DOCS}/features.md#not-done-yet`}>Not done yet</a>, and everything it does is in <a href={`${DOCS}/features.md`}>Features</a>.</p>
+    </section>
+
+    <section class="ep-made">
+      <h2>How it was made</h2>
+      <p>
+        Like the <a href="https://mikehole.com/blog/teaching-an-old-echo-dot-new-tricks/">Echo Dot that now answers to “Hey Minerva”</a>,
+        EchoPanel was built by <a href="https://claude.com/claude-code">Claude Code</a>, with me deciding what it
+        should do and holding the Show. The repository includes the Claude Code skill that knows how to build it,
+        deploy it and keep a Show safe while doing so.
+      </p>
+      <p class="ep-small">
+        EchoPanel is MIT licensed, and isn’t affiliated with or endorsed by Amazon. Echo and Echo Show are Amazon’s
+        trademarks.
+      </p>
+    </section>
+  </div>
+</Site>
+
+<script>
+  const video = document.getElementById('ep-reel') as HTMLVideoElement | null;
+  const toggle = document.querySelector<HTMLButtonElement>('.ep-reel-toggle');
+  if (video && toggle) {
+    const show = (paused: boolean) => {
+      toggle.textContent = paused ? 'Play' : 'Pause';
+      toggle.setAttribute('aria-pressed', String(paused));
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.removeAttribute('autoplay');
+      video.pause();
+      show(true);
+    }
+    toggle.addEventListener('click', () => {
+      if (video.paused) video.play(); else video.pause();
+      show(video.paused);
+    });
+  }
+</script>
+
+<style>
+  /* Wider than the blog's reading column, centred on the page. */
+  .ep {
+    --ep-width: min(68rem, calc(100vw - 2.5rem));
+    width: var(--ep-width);
+    margin-left: calc(50% - var(--ep-width) / 2);
+  }
+  .ep section { margin: 0 0 4.5rem; }
+  .ep h2 { font-size: 1.6rem; margin: 0 0 0.75rem; }
+  .ep h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+
+  /* hero */
+  .ep-hero { max-width: 48rem; }
+  .ep-kicker { color: var(--accent); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 0.75rem; }
+  .ep-hero h1 { font-size: 2.35rem; letter-spacing: -0.025em; margin: 0 0 1rem; }
+  .ep-lede { color: var(--muted); font-size: 1.12rem; margin: 0 0 1.75rem; }
+  .ep-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .ep-button {
+    display: inline-block; padding: 0.65rem 1.2rem; border-radius: 8px; font-weight: 600; font-size: 0.95rem;
+    border: 1px solid var(--border); color: var(--fg); background: var(--bg-alt);
+  }
+  .ep-button:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+  .ep-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .ep-primary:hover { color: var(--bg); filter: brightness(1.08); }
+
+  /* the reel: edge to edge under the site header; the page clips the scrollbar's width of overflow */
+  :global(body) { overflow-x: clip; }
+  .ep .ep-reel { position: relative; width: 100vw; margin: 0 0 3rem calc(50% - 50vw); background: #05070b; line-height: 0; }
+  .ep-reel video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 82vh; object-fit: cover; object-position: 50% 80%; }
+  .ep-reel-toggle {
+    position: absolute; right: 1.25rem; bottom: 1.25rem; line-height: 1; padding: 0.45rem 0.8rem; border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.25); background: rgb(5 7 11 / 0.55); color: #fff; font: inherit; font-size: 0.8rem; cursor: pointer;
+  }
+  .ep-reel-toggle:hover { background: rgb(5 7 11 / 0.8); }
+
+  /* On the dark page the black frames need a lit edge to stand out. */
+  @media (prefers-color-scheme: dark) {
+    .ep-shot-show img { box-shadow: 0 0 0 1px #3a404a; }
+  }
+
+  /* feature rows, screenshot and text side by side, alternating */
+  .ep-features { display: grid; gap: 4rem; }
+  .ep-feature { display: grid; grid-template-columns: 1fr 1.25fr; gap: 3rem; align-items: center; }
+  .ep-flip .ep-feature-text { order: 2; }
+  .ep-feature-text p { color: var(--muted); font-size: 1.02rem; margin: 0; }
+  .ep-wide { grid-template-columns: 1fr; gap: 1.5rem; }
+  .ep-wide .ep-feature-text { order: 0; max-width: 42rem; }
+  .ep-shot img { display: block; width: 100%; margin: 0; border-radius: 10px; border: 1px solid var(--border); }
+  .ep-shot-show img { border-radius: 12px; border: 6px solid #0b0d10; }
+  .ep-shot-narrow img { max-width: 24rem; margin: 0 auto; }
+
+  /* the smaller features */
+  .ep-extras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .ep-card { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.2rem; }
+  .ep-card p { color: var(--muted); font-size: 0.92rem; margin: 0; }
+
+  /* how it fits together */
+  .ep-diagram { display: grid; grid-template-columns: 1fr auto 1.1fr auto 1fr; gap: 0.75rem; align-items: center; margin: 1.25rem 0 1.5rem; }
+  .ep-node { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center; }
+  .ep-node strong { display: block; }
+  .ep-node span { color: var(--muted); font-size: 0.88rem; }
+  .ep-node-show { border-color: var(--accent); background: var(--accent-soft); }
+  .ep-link { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: 0.8rem; text-align: center; white-space: nowrap; }
+  .ep-link b { font-weight: normal; }
+  .ep-v { display: none; }
+  .ep-how > p { max-width: 46rem; }
+
+  /* how to get one */
+  .ep-get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; margin-bottom: 1.5rem; }
+  .ep-get-grid ul, .ep-get-grid ol { padding-left: 1.2rem; margin: 0; }
+  .ep-get-grid li { margin-bottom: 0.5rem; }
+  .ep-warning { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 0.9rem 1.1rem; border-radius: 0 8px 8px 0; margin-bottom: 1.75rem; }
+  .ep-warning p { margin: 0; font-size: 0.95rem; }
+  .ep-download { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.4rem; }
+  .ep-download > p { margin: 0 0 1rem; }
+  .ep-download > p:first-of-type { color: var(--muted); max-width: 46rem; }
+  .ep-download .ep-small { margin: 1rem 0 0; max-width: 46rem; }
+  .ep-note { color: var(--muted); font-size: 0.88rem; margin: 0.9rem 0 0; }
+
+  .ep-status, .ep-made { max-width: 46rem; }
+  .ep-small { color: var(--muted); font-size: 0.85rem; }
+
+  @media (max-width: 900px) {
+    .ep-extras { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 760px) {
+    .ep-feature, .ep-get-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+    .ep .ep-reel { margin-bottom: 2rem; }
+    .ep-hero h1 { font-size: 1.85rem; }
+    .ep-flip .ep-feature-text { order: 0; }
+    .ep-extras { grid-template-columns: 1fr; }
+    .ep-diagram { grid-template-columns: 1fr; }
+    .ep-link { flex-direction: row; justify-content: center; gap: 1rem; }
+    .ep-h { display: none; }
+    .ep-v { display: inline; }
+    .ep section { margin-bottom: 3rem; }
+    .ep-features { gap: 3rem; }
+  }
+</style>
