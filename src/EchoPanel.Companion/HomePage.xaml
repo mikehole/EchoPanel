@@ -61,8 +61,10 @@
                         <Button x:Name="UpdateAllButton" Grid.Column="2" Text="Update all Shows" IsVisible="False" Clicked="OnUpdateAll" />
                     </Grid>
                     <FlexLayout x:Name="ShowCards" Wrap="Wrap" JustifyContent="Start" AlignItems="Start" />
-                    <Label x:Name="NoShows" Style="{StaticResource Caption}" IsVisible="False"
-                           Text="No Show is paired yet. On the Show, choose this PC from its list, then approve the code here." />
+                    <HorizontalStackLayout x:Name="NoShows" Spacing="12" IsVisible="False">
+                        <Label Style="{StaticResource Caption}" VerticalOptions="Center" Text="No Shows yet: Panels → Add a Show." />
+                        <Button Text="Add a Show" Clicked="OnAddShow" />
+                    </HorizontalStackLayout>
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Spacing="12">

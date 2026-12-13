@@ -16,6 +16,12 @@ public partial class PanelsPage : ContentPage
     /// <summary>The Show to select when the page next appears, set by Home's Settings buttons.</summary>
     public static string? Requested { get; set; }
 
+    /// <summary>Open on Add a Show when the page next appears, set by Home's Add a Show button.</summary>
+    public static bool RequestAddShow { get; set; }
+
+    /// <summary>The right-hand column shows Add a Show rather than a Show's settings.</summary>
+    bool addingShow;
+
     readonly CompanionHost host = CompanionHost.Instance;
     readonly IDispatcherTimer sendTimer;
     readonly OpenMeteo weatherSource = new(new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
@@ -40,6 +46,7 @@ public partial class PanelsPage : ContentPage
 
         host.PanelsChanged += (_, _) => Refresh();
         host.ShowUpdates.Changed += () => Dispatcher.Dispatch(RefreshApp);
+        host.ShowInstaller.Changed += () => Dispatcher.Dispatch(RefreshAddShow);
         host.LayoutSaved += (_, _) => FillLayoutPicker();
         FillLayoutPicker();
         Refresh();
@@ -48,13 +55,27 @@ public partial class PanelsPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        // With no Show paired yet, adding one is all there is to do here.
+        if (RequestAddShow || Panels.Count == 0)
+        {
+            RequestAddShow = false;
+            OpenAddShow();
+            return;
+        }
         if (Requested is not { } id) return;
         Requested = null;
-        if (id == selectedId || Panels.All(p => p.Id != id)) return;
+        if (Panels.All(p => p.Id != id) || id == selectedId && !addingShow) return;
         if (sendTimer.IsRunning) Send();
         selectedId = id;
+        addingShow = false;
         LoadEditor();
         Refresh();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        if (host.ShowInstaller.Searching) host.ShowInstaller.StopSearch();
     }
 
     IReadOnlyList<PanelInfo> Panels => host.Server?.Panels ?? [];
@@ -76,7 +97,7 @@ public partial class PanelsPage : ContentPage
             {
                 StrokeThickness = 0,
                 Padding = new Thickness(12, 8),
-                BackgroundColor = panel.Id == selectedId ? Color.FromArgb("#2C3540") : Colors.Transparent,
+                BackgroundColor = panel.Id == selectedId && !addingShow ? Color.FromArgb("#2C3540") : Colors.Transparent,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
                 Content = new VerticalStackLayout
                 {
@@ -92,6 +113,8 @@ public partial class PanelsPage : ContentPage
             tap.Tapped += (_, _) =>
             {
                 if (sendTimer.IsRunning) Send();
+                if (addingShow && host.ShowInstaller.Searching) host.ShowInstaller.StopSearch();
+                addingShow = false;
                 selectedId = panel.Id;
                 LoadEditor();
                 Refresh();
@@ -104,8 +127,10 @@ public partial class PanelsPage : ContentPage
             NoPanel.Text = host.LinkProblem ?? "The link to the panels isn't running.";
         else if (panels.Count == 0)
             NoPanel.Text = "No Show is paired with this PC yet.";
-        Editor.IsVisible = Selected is not null;
-        NoPanel.IsVisible = Selected is null;
+        Editor.IsVisible = !addingShow && Selected is not null;
+        NoPanel.IsVisible = !addingShow && Selected is null;
+        AddShow.IsVisible = addingShow;
+        AddShowButton.IsEnabled = !addingShow;
 
         if (Selected is { } selected)
         {
@@ -114,6 +139,101 @@ public partial class PanelsPage : ContentPage
             Connection.TextColor = label.TextColor;
         }
         RefreshApp();
+    }
+
+    // ---- Add a Show
+
+    void OpenAddShow()
+    {
+        if (sendTimer.IsRunning) Send();
+        addingShow = true;
+        Refresh();
+        RefreshAddShow();
+        _ = host.ShowInstaller.SearchAsync();
+    }
+
+    void OnAddShow(object? sender, EventArgs e) => OpenAddShow();
+
+    void OnSearchAgain(object? sender, EventArgs e) => _ = host.ShowInstaller.SearchAsync();
+
+    void RefreshAddShow()
+    {
+        var installer = host.ShowInstaller;
+        var found = installer.Found;
+        SearchingLabel.IsVisible = installer.Searching;
+        NothingFound.IsVisible = !installer.Searching && found.Count == 0;
+        FoundList.Children.Clear();
+        foreach (var device in found) FoundList.Children.Add(FoundRow(device, !installer.Busy));
+        TypedInstallButton.IsEnabled = !installer.Busy;
+        InstallStatus.Text = installer.Status;
+        InstallStatus.IsVisible = installer.Status is not null;
+    }
+
+    View FoundRow(FoundDevice device, bool canInstall)
+    {
+        var title = !device.Allowed ? "Android device"
+            : device.Kind switch
+            {
+                Core.Updates.DeviceKind.EchoShow5 => "Echo Show 5",
+                Core.Updates.DeviceKind.Emulator => "Android emulator",
+                _ => $"{device.Model ?? "Android device"} · not an Echo Show 5",
+            };
+        var detail = device.Address + (device.Port == Core.Updates.ShowInstallPlan.DefaultPort ? "" : $":{device.Port}") +
+            (device.PairedAlready ? " · Paired already" : "") +
+            (device.Allowed ? "" : " · asks to allow this PC when chosen");
+        var install = new Button { Text = "Install", IsEnabled = canInstall, VerticalOptions = LayoutOptions.Center };
+        install.Clicked += (_, _) => Install(device.Address, device.Port);
+        return new Border
+        {
+            StrokeThickness = 0,
+            Padding = new Thickness(12, 8),
+            BackgroundColor = Color.FromArgb("#1E242B"),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 6 },
+            Content = new Grid
+            {
+                ColumnDefinitions = [new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto)],
+                Children =
+                {
+                    new VerticalStackLayout
+                    {
+                        Spacing = 2,
+                        Children =
+                        {
+                            new Label { Text = title, FontSize = 14, TextColor = Theme.Text },
+                            new Label { Text = detail, FontSize = 11, TextColor = Theme.TextSecondary },
+                        },
+                    },
+                    Placed(install, column: 1),
+                },
+            },
+        };
+    }
+
+    static View Placed(View view, int column)
+    {
+        Grid.SetColumn(view, column);
+        return view;
+    }
+
+    void OnInstallTyped(object? sender, EventArgs e)
+    {
+        if (!Core.Updates.ShowInstallPlan.TryParseTarget(TypedAddress.Text ?? "", TypedPort.Text ?? "", out var address, out var port, out var problem))
+        {
+            TypedProblem.Text = problem;
+            TypedProblem.IsVisible = true;
+            return;
+        }
+        TypedProblem.IsVisible = false;
+        Install(address, port);
+    }
+
+    void Install(string address, int port)
+    {
+        if (host.ShowInstaller.Busy) return;
+        if (host.ShowInstaller.Searching) host.ShowInstaller.StopSearch();
+        _ = host.ShowInstaller.InstallAsync(address, port,
+            (title, text, accept) => Dispatcher.DispatchAsync(() => DisplayAlertAsync(title, text, accept, "Cancel")),
+            CancellationToken.None);
     }
 
     // ---- EchoPanel on the Show

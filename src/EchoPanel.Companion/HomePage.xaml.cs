@@ -85,6 +85,12 @@ public partial class HomePage : ContentPage
         UpdateAllButton.IsEnabled = !host.ShowUpdates.Status.Values.Any(s => s.Busy);
     }
 
+    async void OnAddShow(object? sender, EventArgs e)
+    {
+        PanelsPage.RequestAddShow = true;
+        await Shell.Current.GoToAsync("//panels");
+    }
+
     async void OnUpdateAll(object? sender, EventArgs e)
     {
         UpdateAllButton.IsEnabled = false;

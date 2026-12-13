@@ -208,9 +208,16 @@ public sealed class ShowInstaller(
             var hint = kind == DeviceKind.EchoShow5;
             showUpdates.RememberInstalled(address, port, rootHintShown: hint);
 
-            var text = kind == DeviceKind.Other ? "Installed and started, as an ordinary app."
-                : step == InstallStep.AlreadyHas && paired ? $"This Show already has EchoPanel {installed}: it's its home screen again, and open."
-                : "Installed. On the Show, choose this PC to pair.";
+            var text = kind == DeviceKind.Other
+                ? step == InstallStep.AlreadyHas ? "EchoPanel was already on it, and it's started." : "Installed and started, as an ordinary app."
+                : step switch
+                {
+                    InstallStep.AlreadyHas when paired => $"This Show already has EchoPanel {installed}: it's its home screen again, and open.",
+                    InstallStep.AlreadyHas => $"EchoPanel {installed} was already on it, and it's open. On the Show, choose this PC to pair.",
+                    InstallStep.Update when paired => $"Updated to EchoPanel {target}, keeping its pairing and settings.",
+                    InstallStep.Update => $"Updated to EchoPanel {target}, keeping its settings. If it isn't paired with this PC, choose this PC on the Show.",
+                    _ => "Installed. On the Show, choose this PC to pair.",
+                };
             if (replaced && paired) text += " Its old entry in Panels can be forgotten there.";
             if (hint) text += "\n\n" + ShowAdb.RootedHint;
             Set(text);

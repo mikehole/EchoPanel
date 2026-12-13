@@ -42,11 +42,38 @@
             <local:ScrollArea Grid.Row="1">
                 <VerticalStackLayout x:Name="PanelList" Spacing="4" />
             </local:ScrollArea>
-            <Label x:Name="PairHint" Grid.Row="2" Style="{StaticResource Caption}"
-                   Text="To add a Show: on its screen, choose this PC, then approve the code here." />
+            <Button x:Name="AddShowButton" Grid.Row="2" Text="Add a Show" Clicked="OnAddShow" HorizontalOptions="Start" />
         </Grid>
 
         <Label x:Name="NoPanel" Grid.Column="1" Style="{StaticResource Caption}" />
+
+        <!-- Add a Show: Shows found on this network, or one typed, and EchoPanel installed on the one chosen. -->
+        <local:ScrollArea x:Name="AddShow" Grid.Column="1" IsVisible="False">
+            <VerticalStackLayout WidthRequest="520" HorizontalOptions="Start" Spacing="8">
+                <Label Text="Add a Show" FontFamily="OpenSansSemibold" FontSize="20" TextColor="{x:Static ui:Theme.Text}" />
+                <Label Style="{StaticResource Caption}" Margin="0,0,0,8"
+                       Text="Finds Shows running LineageOS with adb over Wi-Fi turned on (setup guide, stage 4)." />
+                <Label x:Name="SearchingLabel" Text="Searching your network…" Style="{StaticResource Value}" IsVisible="False" />
+                <VerticalStackLayout x:Name="FoundList" Spacing="4" />
+                <Label x:Name="NothingFound" Style="{StaticResource Caption}" IsVisible="False"
+                       Text="Nothing found. Check the Show is on and adb over Wi-Fi is on, or type its address below." />
+
+                <Label Text="Not listed?" Style="{StaticResource Heading}" Margin="0,12,0,0" />
+                <Grid ColumnDefinitions="*,90,Auto" ColumnSpacing="10">
+                    <Entry x:Name="TypedAddress" Placeholder="192.168.1.111" Completed="OnInstallTyped" />
+                    <Entry x:Name="TypedPort" Grid.Column="1" Keyboard="Numeric" MaxLength="5" Placeholder="5555" Completed="OnInstallTyped" />
+                    <Button x:Name="TypedInstallButton" Grid.Column="2" Text="Install" Clicked="OnInstallTyped" />
+                </Grid>
+                <Label x:Name="TypedProblem" FontSize="13" TextColor="{x:Static ui:Theme.Coral}" IsVisible="False" />
+                <Label Style="{StaticResource Caption}" Text="Its address is under Settings → About tablet → IP address on the Show." />
+
+                <Button x:Name="SearchAgainButton" Text="Search again" Clicked="OnSearchAgain" HorizontalOptions="Start" Margin="0,12,0,0" />
+                <Label x:Name="InstallStatus" Style="{StaticResource Value}" IsVisible="False" Margin="0,8,0,0" />
+
+                <BoxView HeightRequest="1" Color="#262D35" Margin="0,12,0,8" />
+                <Label Style="{StaticResource Caption}" Text="After the install, choose this PC on the Show, then approve the code here." />
+            </VerticalStackLayout>
+        </local:ScrollArea>
 
         <local:ScrollArea x:Name="Editor" Grid.Column="1" IsVisible="False">
             <VerticalStackLayout WidthRequest="480" HorizontalOptions="Start" Spacing="8">
