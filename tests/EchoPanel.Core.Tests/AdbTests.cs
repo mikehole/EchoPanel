@@ -320,6 +320,96 @@ public sealed class AdbTests
         }
     }
 
+    // ---- Who signed an APK, and the app on a Show; the uninstall Replace uses
+
+    [Fact]
+    public void Java_hash_matches_arrays_hashcode()
+    {
+        Assert.Equal(30817u, ApkSigner.JavaHash([1, 2, 3]));
+        Assert.Equal(30u, ApkSigner.JavaHash([0xFF]));
+    }
+
+    static byte[] Pkcs7With(byte[] certificate)
+    {
+        var w = new System.Formats.Asn1.AsnWriter(System.Formats.Asn1.AsnEncodingRules.DER);
+        var context0 = new System.Formats.Asn1.Asn1Tag(System.Formats.Asn1.TagClass.ContextSpecific, 0, isConstructed: true);
+        using (w.PushSequence())
+        {
+            w.WriteObjectIdentifier("1.2.840.113549.1.7.2");
+            using (w.PushSequence(context0))
+            using (w.PushSequence())
+            {
+                w.WriteInteger(1);
+                using (w.PushSetOf()) { }
+                using (w.PushSequence()) w.WriteObjectIdentifier("1.2.840.113549.1.7.1");
+                using (w.PushSetOf(context0)) w.WriteEncodedValue(certificate);
+                using (w.PushSetOf()) { }
+            }
+        }
+        return w.Encode();
+    }
+
+    static MemoryStream Zip(params (string Name, byte[] Data)[] entries)
+    {
+        var stream = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (name, data) in entries)
+                using (var entry = zip.CreateEntry(name).Open()) entry.Write(data);
+        stream.Position = 0;
+        return stream;
+    }
+
+    [Fact]
+    public void Signer_hash_reads_the_v1_certificate()
+    {
+        using var rsa = RSA.Create(2048);
+        var request = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+        using var apk = Zip(("AndroidManifest.xml", [1, 2, 3]), ("META-INF/MANIFEST.MF", [4]), ("META-INF/CERT.RSA", Pkcs7With(certificate.RawData)));
+
+        Assert.Equal(ApkSigner.JavaHash(certificate.RawData), ApkSigner.SignerHash(apk));
+    }
+
+    [Fact]
+    public void Signer_hash_of_an_apk_without_v1_is_null()
+    {
+        using var apk = Zip(("AndroidManifest.xml", [1, 2, 3]), ("META-INF/androidx.core_core.version", [4]));
+        Assert.Null(ApkSigner.SignerHash(apk));
+    }
+
+    [Fact]
+    public async Task Reads_the_installed_signer()
+    {
+        var (fake, connection, device) = await DeviceAsync(f =>
+        {
+            f.Services["shell:dumpsys package com.mikehole.echopanel"] = _ =>
+                "    versionCode=61 minSdk=21 targetSdk=36\n    signatures=PackageSignatures{5fd2022 version:3, signatures:[3d8e88da], past signatures:[]}\n";
+            f.Services["shell:dumpsys package com.example.short"] = _ =>
+                "    signatures=PackageSignatures{1 version:3, signatures:[8e88da], past signatures:[]}\n";
+            f.Services["shell:dumpsys package com.example.absent"] = _ => "";
+        });
+        await using (fake) await using (connection)
+        {
+            Assert.Equal(0x3d8e88dau, await device.GetInstalledSignerAsync(AdbDevice.Package, CancellationToken.None));
+            Assert.Equal(0x008e88dau, await device.GetInstalledSignerAsync("com.example.short", CancellationToken.None));
+            Assert.Null(await device.GetInstalledSignerAsync("com.example.absent", CancellationToken.None));
+        }
+    }
+
+    [Fact]
+    public async Task Uninstall_reports_success()
+    {
+        var answer = "Success\n";
+        var (fake, connection, device) = await DeviceAsync(f => f.Services["shell:pm uninstall com.mikehole.echopanel"] = _ => answer);
+        await using (fake) await using (connection)
+        {
+            Assert.True(await device.UninstallAsync(AdbDevice.Package, CancellationToken.None));
+            answer = "Failure [DELETE_FAILED_INTERNAL_ERROR]\n";
+            Assert.False(await device.UninstallAsync(AdbDevice.Package, CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(() => device.UninstallAsync("com.x; reboot", CancellationToken.None));
+        }
+    }
+
     // ---- The quiet probe: who a device is, without ever asking it to allow this PC
 
     static Task<AdbProbeResult?> ProbeAsync(Stream transport, RSA key, int timeoutMs = 2000) =>

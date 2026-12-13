@@ -3,11 +3,12 @@ using System.Text.RegularExpressions;
 namespace EchoPanel.Core.Adb;
 
 /// <summary>
-/// Everything the companion may do on a Show over adb, and nothing else: read a property and the
-/// installed version, install an update over the app (<c>-r</c>, keeping its data), and read, set and
-/// start the home activity. There is deliberately no uninstall, clear, downgrade or file removal: an
-/// uninstall loses the Show's pairing and Home Assistant access. Names that reach a shell are checked
-/// against strict patterns first, so nothing can be appended to a command.
+/// Everything the companion may do on a Show over adb, and nothing else: read a property, the installed
+/// version and who signed it, install over the app (<c>-r</c>, keeping its data), read, set and start the
+/// home activity, and uninstall. An uninstall loses the Show's pairing and Home Assistant access, so the
+/// companion uses it only for Add a Show's <b>Replace it</b>, after the person has agreed to exactly that.
+/// There is deliberately no clear, downgrade or file removal. Names that reach a shell are checked against
+/// strict patterns first, so nothing can be appended to a command.
 /// </summary>
 public sealed partial class AdbDevice(AdbConnection connection)
 {
@@ -26,6 +27,28 @@ public sealed partial class AdbDevice(AdbConnection connection)
         Check(PackageName(), package, nameof(package));
         var m = VersionCode().Match(await connection.RunAsync($"shell:dumpsys package {package}", ct));
         return m.Success ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>
+    /// Who signed the installed package, as Android prints it (see <see cref="ApkSigner"/>), or null when it
+    /// isn't installed. Android drops leading zeros, so this is compared as a number.
+    /// </summary>
+    public async Task<uint?> GetInstalledSignerAsync(string package, CancellationToken ct)
+    {
+        Check(PackageName(), package, nameof(package));
+        var m = Signer().Match(await connection.RunAsync($"shell:dumpsys package {package}", ct));
+        return m.Success ? uint.Parse(m.Groups[1].Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>
+    /// Removes the package and its data: only for Replace, once the person has agreed. True when Android
+    /// says it's done.
+    /// </summary>
+    public async Task<bool> UninstallAsync(string package, CancellationToken ct)
+    {
+        Check(PackageName(), package, nameof(package));
+        var output = await RunAsync($"shell:pm uninstall {package}", ct);
+        return output.Split('\n').Any(line => line.Trim() == "Success");
     }
 
     /// <summary>
@@ -84,6 +107,9 @@ public sealed partial class AdbDevice(AdbConnection connection)
 
     [GeneratedRegex(@"versionCode=(\d{1,9})")]
     private static partial Regex VersionCode();
+
+    [GeneratedRegex(@"signatures:\[([0-9a-f]{1,8})")]
+    private static partial Regex Signer();
 }
 
 public enum InstallOutcome { Installed, SignatureMismatch, Failed }
