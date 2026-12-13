@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -37,8 +38,10 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
 
     static string FilePath => CompanionFiles.File("show-updates.json");
 
-    readonly Dictionary<string, Record> records = Load();
-    readonly Dictionary<string, ShowUpdateStatus> status = [];
+    // Written by updates and installs on background threads, read on the UI thread, saved after each.
+    readonly ConcurrentDictionary<string, Record> records = new(Load());
+    readonly ConcurrentDictionary<string, ShowUpdateStatus> status = new();
+    readonly object saving = new();
 
     public IReadOnlyDictionary<string, ShowUpdateStatus> Status => status;
 
@@ -230,11 +233,7 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
         Changed?.Invoke();
     }
 
-    Record RecordFor(string panelId)
-    {
-        if (!records.TryGetValue(panelId, out var record)) records[panelId] = record = new Record();
-        return record;
-    }
+    Record RecordFor(string panelId) => records.GetOrAdd(panelId, _ => new Record());
 
     static Dictionary<string, Record> Load()
     {
@@ -249,11 +248,15 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
 
     void Save()
     {
-        try
+        // One save at a time: an update and an install can finish together.
+        lock (saving)
         {
-            Directory.CreateDirectory(CompanionFiles.Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));
+            try
+            {
+                Directory.CreateDirectory(CompanionFiles.Folder);
+                File.WriteAllText(FilePath, JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Debug.WriteLine($"Couldn't save {FilePath}: {e.Message}"); }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Debug.WriteLine($"Couldn't save {FilePath}: {e.Message}"); }
     }
 }

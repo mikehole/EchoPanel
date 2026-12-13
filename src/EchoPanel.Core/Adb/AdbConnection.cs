@@ -91,8 +91,9 @@ public sealed class AdbConnection : IAsyncDisposable
                 signed = true;
             }
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
-        catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException) { return null; }
+        // Whatever goes wrong with one device (a challenge that can't be signed, a garbled banner, a dropped
+        // connection, the timeout) means only "not a Show we can use"; it mustn't end the caller's search.
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
     }
 
     Task SendConnectAsync(CancellationToken ct) => SendAsync(AdbMessage.Cnxn, Version, OurMaxData, "host::features=cmd\0"u8.ToArray(), ct);

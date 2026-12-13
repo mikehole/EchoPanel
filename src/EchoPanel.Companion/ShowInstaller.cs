@@ -47,16 +47,20 @@ public sealed class ShowInstaller(
         Changed?.Invoke();
         try
         {
+            // One key for the whole search: loading it per device made 64 at once race to create it on a first run.
+            using var key = AdbKeyStore.LoadOrCreate();
             var addresses = ShowInstallPlan.SweepAddresses(Adapters());
             await System.Threading.Tasks.Parallel.ForEachAsync(addresses,
                 new ParallelOptions { MaxDegreeOfParallelism = Parallel, CancellationToken = token },
                 async (address, ct) =>
                 {
-                    if (await ProbeAsync(address.ToString(), ShowInstallPlan.DefaultPort, ct) is { } found && run.Add(token, found.Address, found))
+                    if (await ProbeAsync(address.ToString(), ShowInstallPlan.DefaultPort, key, ct) is { } found && run.Add(token, found.Address, found))
                         Changed?.Invoke();
                 });
         }
         catch (OperationCanceledException) { }
+        // The key file or this PC's adapters couldn't be read: say so, rather than "Nothing found".
+        catch (Exception e) { Status = $"Couldn't search: {e.Message}"; }
         finally
         {
             if (!token.IsCancellationRequested)
@@ -89,7 +93,7 @@ public sealed class ShowInstaller(
         }
     }
 
-    async Task<FoundDevice?> ProbeAsync(string address, int port, CancellationToken ct)
+    async Task<FoundDevice?> ProbeAsync(string address, int port, System.Security.Cryptography.RSA key, CancellationToken ct)
     {
         using var tcp = new TcpClient { NoDelay = true };
         try
@@ -99,14 +103,14 @@ public sealed class ShowInstaller(
                 connecting.CancelAfter(SweepTimeout);
                 await tcp.ConnectAsync(address, port, connecting.Token);
             }
-            using var key = AdbKeyStore.LoadOrCreate();
             if (await AdbConnection.ProbeAsync(tcp.GetStream(), key, ProbeTimeout, ct) is not { } probe) return null;
             var device = probe.Properties.GetValueOrDefault("ro.product.device");
             return new FoundDevice(address, port,
                 probe.Allowed ? ShowInstallPlan.Kind(device, null) : DeviceKind.Other,
                 probe.Properties.GetValueOrDefault("ro.product.model"), probe.Allowed, IsPaired(address));
         }
-        catch (Exception e) when (e is SocketException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
+        // Nothing about one address may end the search: it just isn't listed.
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             return null;
         }

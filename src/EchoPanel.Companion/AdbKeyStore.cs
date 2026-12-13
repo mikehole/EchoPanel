@@ -11,7 +11,18 @@ public static class AdbKeyStore
 {
     static string Path => CompanionFiles.File("adb-key.protected");
 
+    static readonly Lock creating = new();
+
+    /// <summary>
+    /// This PC's key, made and saved the first time. One caller at a time, so two that start together
+    /// can't each make a key and leave a Show allowing the one that was overwritten.
+    /// </summary>
     public static RSA LoadOrCreate()
+    {
+        lock (creating) return LoadOrCreateOnce();
+    }
+
+    static RSA LoadOrCreateOnce()
     {
         var key = RSA.Create();
 #if WINDOWS

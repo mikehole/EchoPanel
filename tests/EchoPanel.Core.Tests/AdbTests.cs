@@ -480,6 +480,18 @@ public sealed class AdbTests
     }
 
     [Fact]
+    public async Task Probe_of_a_device_with_an_odd_challenge_is_null()
+    {
+        // adb's challenge is a 20-byte SHA-1-sized token; anything else can't be signed. One such
+        // device mustn't throw, or it would end a whole search.
+        using var key = LoadTestKey();
+        var (host, far) = PipeEnd.Pair();
+        await far.WriteAsync(new AdbMessage(AdbMessage.Auth, 1, 0, new byte[7]).ToBytes());
+
+        Assert.Null(await ProbeAsync(host, key));
+    }
+
+    [Fact]
     public async Task Probe_of_a_silent_listener_is_null()
     {
         using var key = LoadTestKey();
