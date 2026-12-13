@@ -319,4 +319,75 @@ public sealed class AdbTests
             Assert.Equal("com.mikehole.echopanel/.MainActivity", await device.GetHomeActivityAsync(CancellationToken.None));
         }
     }
+
+    // ---- The quiet probe: who a device is, without ever asking it to allow this PC
+
+    static Task<AdbProbeResult?> ProbeAsync(Stream transport, RSA key, int timeoutMs = 2000) =>
+        AdbConnection.ProbeAsync(transport, key, TimeSpan.FromMilliseconds(timeoutMs), CancellationToken.None);
+
+    [Fact]
+    public async Task Probe_of_a_device_that_allows_the_key_reads_its_banner()
+    {
+        using var key = LoadTestKey();
+        await using var device = new FakeAdbDevice
+        {
+            RequireAuth = true,
+            Banner = "device::ro.product.model=Echo Show 5;ro.product.device=checkers;features=cmd",
+        };
+        device.AcceptsKey(AdbKey.AndroidPublicKey(key));
+
+        var result = await ProbeAsync(device.Start(), key);
+
+        Assert.NotNull(result);
+        Assert.True(result.Allowed);
+        Assert.Equal("checkers", result.Properties["ro.product.device"]);
+        Assert.Equal("Echo Show 5", result.Properties["ro.product.model"]);
+        Assert.Equal(0, device.KeyOffers);
+    }
+
+    [Fact]
+    public async Task Probe_never_offers_the_key()
+    {
+        using var key = LoadTestKey();
+        await using var device = new FakeAdbDevice { RequireAuth = true };
+
+        var result = await ProbeAsync(device.Start(), key);
+
+        Assert.NotNull(result);
+        Assert.False(result.Allowed);
+        Assert.Empty(result.Properties);
+        Assert.Equal(0, device.KeyOffers);
+    }
+
+    [Fact]
+    public async Task Probe_of_something_that_isnt_adb_is_null()
+    {
+        using var key = LoadTestKey();
+        var (host, far) = PipeEnd.Pair();
+        await far.WriteAsync("HTTP/1.1 400 Bad Request\r\n\r\n"u8.ToArray());
+
+        Assert.Null(await ProbeAsync(host, key));
+    }
+
+    [Fact]
+    public async Task Probe_of_a_silent_listener_is_null()
+    {
+        using var key = LoadTestKey();
+        await using var device = new FakeAdbDevice { NeverAnswersConnect = true };
+        var clock = Stopwatch.StartNew();
+
+        Assert.Null(await ProbeAsync(device.Start(), key, timeoutMs: 200));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"took {clock.Elapsed}");
+    }
+
+    [Fact]
+    public void Banner_parse_reads_the_properties()
+    {
+        var properties = AdbBanner.Parse("device::ro.product.model=Echo Show 5;ro.product.device=checkers;features=cmd,shell_v2");
+        Assert.Equal(3, properties.Count);
+        Assert.Equal("Echo Show 5", properties["ro.product.model"]);
+        Assert.Equal("cmd,shell_v2", properties["features"]);
+        Assert.Empty(AdbBanner.Parse("device::"));
+        Assert.Empty(AdbBanner.Parse("garbage"));
+    }
 }

@@ -30,6 +30,8 @@ sealed class FakeAdbDevice : IAsyncDisposable
     public bool GoesSilentAfterInput { get; set; }
     public bool SendLateCloseForPreviousStream { get; set; }
     public int MaxData { get; set; } = 256 * 1024;
+    /// <summary>What the device says about itself in its CNXN.</summary>
+    public string Banner { get; set; } = "device::ro.product.name=fake;features=cmd";
 
     /// <summary>What each service answers, given its input.</summary>
     public Dictionary<string, Func<byte[], string>> Services { get; } = [];
@@ -105,7 +107,7 @@ sealed class FakeAdbDevice : IAsyncDisposable
     }
 
     Task SendBannerAsync() =>
-        SendAsync(new AdbMessage(AdbMessage.Cnxn, 0x01000001, (uint)MaxData, "device::ro.product.name=fake;features=cmd\0"u8.ToArray()));
+        SendAsync(new AdbMessage(AdbMessage.Cnxn, 0x01000001, (uint)MaxData, Encoding.UTF8.GetBytes(Banner + "\0")));
 
     Task SendTokenAsync()
     {

@@ -63,9 +63,43 @@ public sealed class AdbConnection : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Learns whether the device on <paramref name="transport"/> (which this owns and closes) is adb, and
+    /// whether it already allows <paramref name="key"/>, without ever offering the key: offering it is what
+    /// makes a device ask its owner to allow this PC, so a search must never do it. Signs the device's
+    /// challenge once; a device that knows the key answers with its banner, one that doesn't sends another
+    /// challenge. Null when it isn't adb or says nothing within <paramref name="timeout"/>.
+    /// </summary>
+    public static async Task<AdbProbeResult?> ProbeAsync(Stream transport, RSA key, TimeSpan timeout, CancellationToken ct)
+    {
+        await using var connection = new AdbConnection(transport, timeout);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout);
+        try
+        {
+            await connection.SendConnectAsync(limit.Token);
+            var signed = false;
+            while (true)
+            {
+                var m = await AdbMessage.ReadAsync(transport, limit.Token);
+                if (m.Command == AdbMessage.Cnxn)
+                    return new AdbProbeResult(true, AdbBanner.Parse(Encoding.UTF8.GetString(m.Data)));
+                if (m.Command != AdbMessage.Auth || m.Arg0 != 1) return null;
+                // A second challenge: the signature wasn't known. Stop here; the key is never offered.
+                if (signed) return new AdbProbeResult(false, new Dictionary<string, string>());
+                await connection.SendAsync(AdbMessage.Auth, 2, 0, AdbKey.Sign(key, m.Data), limit.Token);
+                signed = true;
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
+        catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException) { return null; }
+    }
+
+    Task SendConnectAsync(CancellationToken ct) => SendAsync(AdbMessage.Cnxn, Version, OurMaxData, "host::features=cmd\0"u8.ToArray(), ct);
+
     async Task HandshakeAsync(RSA key, string keyName, TimeSpan authTimeout, Action? onKeyOffered, CancellationToken ct)
     {
-        await SendAsync(AdbMessage.Cnxn, Version, OurMaxData, "host::features=cmd\0"u8.ToArray(), ct);
+        await SendConnectAsync(ct);
         var signed = false;
         var offered = false;
         while (true)
