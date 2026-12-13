@@ -248,6 +248,25 @@ public sealed class UpdatesTests
     }
 
     [Fact]
+    public void Second_search_cancels_the_first()
+    {
+        var run = new SearchRun<string>();
+        var first = run.Start();
+        Assert.True(run.Add(first, "192.168.1.111", "show"));
+        Assert.False(run.Add(first, "192.168.1.111", "show again"));
+        Assert.Single(run.Items);
+
+        var second = run.Start();
+
+        Assert.True(first.IsCancellationRequested);
+        Assert.False(second.IsCancellationRequested);
+        Assert.Empty(run.Items);
+        Assert.False(run.Add(first, "192.168.1.5", "late"));
+        Assert.True(run.Add(second, "192.168.1.111", "show"));
+        Assert.Equal(["show"], run.Items);
+    }
+
+    [Fact]
     public void Typed_address_is_checked()
     {
         Assert.True(ShowInstallPlan.TryParseTarget("192.168.1.111", "", out var host, out var port, out var problem));

@@ -410,6 +410,26 @@ public sealed class AdbTests
         }
     }
 
+    [Fact]
+    public async Task Installs_wait_for_the_session_in_use()
+    {
+        var gate = new AdbSessionGate();
+        var release = new TaskCompletionSource();
+        var first = gate.RunAsync(async _ => { await release.Task; return 1; }, () => { }, CancellationToken.None);
+        var waited = false;
+        var secondStarted = false;
+
+        var second = gate.RunAsync(_ => { secondStarted = true; return Task.FromResult(2); }, () => waited = true, CancellationToken.None);
+        await Task.Delay(100);
+
+        Assert.True(waited);
+        Assert.False(secondStarted);
+        release.SetResult();
+        Assert.Equal(1, await first);
+        Assert.Equal(2, await second);
+        Assert.True(secondStarted);
+    }
+
     // ---- The quiet probe: who a device is, without ever asking it to allow this PC
 
     static Task<AdbProbeResult?> ProbeAsync(Stream transport, RSA key, int timeoutMs = 2000) =>

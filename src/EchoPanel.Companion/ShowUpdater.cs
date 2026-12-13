@@ -21,9 +21,7 @@ public sealed record ShowUpdateStatus(string Text, bool Busy);
 public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, CompanionUpdates updates)
 {
     public const int DefaultAdbPort = 5555;
-    const string MismatchText = "Installed from another PC's build: update it with that PC, or reinstall by hand";
-    static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
-    static readonly TimeSpan AllowTimeout = TimeSpan.FromMinutes(2);
+    const string MismatchText = "Installed from another PC's build: update it with that PC, or replace it from Panels → Add a Show";
 
     sealed class Record
     {
@@ -33,19 +31,43 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
         public bool SignatureMismatch { get; set; }
         /// <summary>The build a failed update was for, tried again when the Show next connects.</summary>
         public int? Retry { get; set; }
+        /// <summary>Whether the person has been told to turn Rooted debugging off on this Show.</summary>
+        public bool RootHintShown { get; set; }
     }
 
     static string FilePath => CompanionFiles.File("show-updates.json");
 
     readonly Dictionary<string, Record> records = Load();
     readonly Dictionary<string, ShowUpdateStatus> status = [];
-    readonly SemaphoreSlim oneAtATime = new(1, 1);
 
     public IReadOnlyDictionary<string, ShowUpdateStatus> Status => status;
 
     public event Action? Changed;
 
-    public int AdbPort(string panelId) => records.TryGetValue(panelId, out var r) ? r.AdbPort : DefaultAdbPort;
+    /// <summary>
+    /// The Show's adb port: the one set on its page, else the one typed when Add a Show installed on its
+    /// address, else 5555.
+    /// </summary>
+    public int AdbPort(string panelId) =>
+        records.TryGetValue(panelId, out var r) && r.AdbPort != DefaultAdbPort ? r.AdbPort : AddressRecord(panelId)?.AdbPort ?? DefaultAdbPort;
+
+    /// <summary>
+    /// Add a Show installed on <paramref name="address"/>, before it paired: its adb port, and whether it was
+    /// told about Rooted debugging, are kept for the Show that pairs from that address.
+    /// </summary>
+    public void RememberInstalled(string address, int port, bool rootHintShown)
+    {
+        var record = RecordFor(AddressKey(address));
+        record.AdbPort = port is >= 1 and <= 65535 ? port : DefaultAdbPort;
+        record.RootHintShown |= rootHintShown;
+        Save();
+    }
+
+    static string AddressKey(string address) =>
+        "@" + (System.Net.IPAddress.TryParse(address, out var ip) && ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : address);
+
+    Record? AddressRecord(string panelId) =>
+        panels().FirstOrDefault(p => p.Id == panelId)?.Address is { } address && records.TryGetValue(AddressKey(address), out var r) ? r : null;
 
     public void SetAdbPort(string panelId, int port)
     {
@@ -88,13 +110,12 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
     /// <param name="byHand">Update was pressed: a Show marked as signed elsewhere is tried again.</param>
     public async Task UpdateAsync(string panelId, ReleaseVersion target, CancellationToken ct, bool byHand = false)
     {
-        await oneAtATime.WaitAsync(ct);
-        try { await UpdateOneAsync(panelId, target, byHand, ct); }
-        finally
+        try
         {
-            Save();
-            oneAtATime.Release();
+            await ShowAdb.Gate.RunAsync(c => UpdateOneAsync(panelId, target, byHand, c),
+                () => Set(panelId, "Waiting for another Show to finish…", busy: true), ct);
         }
+        finally { Save(); }
     }
 
     async Task UpdateOneAsync(string panelId, ReleaseVersion target, bool byHand, CancellationToken ct)
@@ -112,30 +133,11 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
         }
 
         Set(panelId, "Connecting…", busy: true);
-        using var tcp = new TcpClient { NoDelay = true };
-        // A Show that loses power mid-update sends nothing more: keepalive notices within a minute or so,
-        // the adb connection's silence limit in any case.
-        tcp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-        tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 30);
-        tcp.Client.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 5);
+        var port = AdbPort(panelId);
         try
         {
-            using var connecting = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            connecting.CancelAfter(ConnectTimeout);
-            await tcp.ConnectAsync(address, record.AdbPort, connecting.Token);
-        }
-        catch (Exception e) when (e is SocketException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            Fail(panelId, record, target, $"Can't reach adb on {address}:{record.AdbPort}");
-            return;
-        }
-
-        try
-        {
-            using var key = AdbKeyStore.LoadOrCreate();
-            await using var adb = await AdbConnection.ConnectAsync(tcp.GetStream(), key, AdbKeyStore.Name, AllowTimeout,
-                () => Set(panelId, "Accept on the Show: tick Always allow, then Allow", busy: true), ct);
-            var device = new AdbDevice(adb);
+            await using var session = await ShowAdb.OpenAsync(address, port, () => Set(panelId, ShowAdb.AllowText, busy: true), ct);
+            var device = session.Device;
 
             record.Abi = (await device.GetPropertyAsync("ro.product.cpu.abi", ct)).Trim();
             record.Installed = await device.GetInstalledVersionCodeAsync(AdbDevice.Package, ct);
@@ -172,7 +174,10 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
                     if ((await device.GetHomeActivityAsync(ct))?.StartsWith(AdbDevice.Package + "/", StringComparison.Ordinal) != true)
                         await device.SetHomeActivityAsync(AdbDevice.MainActivity, ct);
                     await device.StartActivityAsync(AdbDevice.MainActivity, ct);
-                    Set(panelId, $"Updated to {target}");
+                    // Told once per Show (not the emulator), unless Add a Show told it when it installed.
+                    var hint = record.Abi != "x86_64" && !record.RootHintShown && AddressRecord(panelId)?.RootHintShown != true;
+                    record.RootHintShown = true;
+                    Set(panelId, $"Updated to {target}" + (hint ? ". " + ShowAdb.RootedHint : ""));
                     break;
                 case InstallOutcome.SignatureMismatch:
                     record.SignatureMismatch = true;
@@ -183,6 +188,10 @@ public sealed class ShowUpdater(Func<IReadOnlyList<PanelInfo>> panels, Companion
                     Fail(panelId, record, target, $"Update failed: {result.Message}");
                     break;
             }
+        }
+        catch (ShowUnreachableException)
+        {
+            Fail(panelId, record, target, $"Can't reach adb on {address}:{port}");
         }
         catch (AdbAuthTimeoutException)
         {

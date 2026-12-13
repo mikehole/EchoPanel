@@ -35,6 +35,7 @@ public sealed class CompanionHost
     CompanionHost()
     {
         ShowUpdates = new ShowUpdater(() => Server?.Panels ?? [], Updates);
+        ShowInstaller = new ShowInstaller(() => Server?.Panels ?? [], Updates, ShowUpdates, ShowTargetAsync);
         foreach (var picture in PictureStore.All())
             if (PictureStore.Load(picture.Id) is { } png) EchoPanel.UI.Pictures.Add(picture.Id, png);
         Layouts = LoadLayouts();
@@ -451,6 +452,9 @@ public sealed class CompanionHost
 
     /// <summary>Updating the Show app on the paired Shows.</summary>
     public ShowUpdater ShowUpdates { get; }
+
+    /// <summary>Panels → Add a Show: finds Shows on the network and installs EchoPanel on one.</summary>
+    public ShowInstaller ShowInstaller { get; }
 
     /// <summary>
     /// The build the Shows should have: this companion's own (each release carries both), or for a debug
