@@ -164,7 +164,7 @@ const extras = [
           <h3>What you need</h3>
           <ul>
             <li>An <strong>Echo Show 5, 1st generation</strong> (2019, model H23K37) on Fire OS older than 6575.1.</li>
-            <li>A <strong>Windows 10 or 11 PC</strong> for the companion, with Android’s <a href="https://developer.android.com/tools/releases/platform-tools">platform tools</a> (adb) for the Show’s first install.</li>
+            <li>A <strong>Windows 10 or 11 PC</strong> for the companion, with Android’s <a href="https://developer.android.com/tools/releases/platform-tools">platform tools</a> (adb) for installing LineageOS. The companion installs the Show app itself.</li>
             <li><strong>Home Assistant</strong>, for the Home Assistant tiles. The PC and Zoom tiles work without it.</li>
             <li><strong>EchoMuse</strong>, as a Home Assistant add-on, for the voice assistant only.</li>
           </ul>
@@ -174,7 +174,7 @@ const extras = [
           <ol>
             <li>Check it’s the right Show, and its firmware: <a href={`${DOCS}/device.md`}>Which Echo</a>.</li>
             <li>Unlock it and install LineageOS, following the <a href={XDA}>amonet-checkers thread on XDA</a>.</li>
-            <li>Install the companion and the Show app from the latest release, then pair them: <a href={`${DOCS}/setup.md#5-install-echopanel`}>Setting up a Show</a>.</li>
+            <li>Install the companion, then let it install EchoPanel on the Show (<strong>Panels → Add a Show</strong>) and pair them: <a href={`${DOCS}/setup.md#5-install-echopanel`}>Setting up a Show</a>.</li>
           </ol>
         </div>
       </div>
@@ -190,8 +190,8 @@ const extras = [
         </div>
         <p class="ep-small">
           The installer isn’t code-signed yet, so Windows SmartScreen may say it “protected your PC”: choose <strong>More info</strong>,
-          then <strong>Run anyway</strong>. The Show app goes on once with <code>adb install</code>, as the setup guide
-          shows. Release notes and checksums are on the <a href={RELEASES}>release page</a>.
+          then <strong>Run anyway</strong>. The companion installs the Show app; the .apk is there to install it by hand, as the
+          setup guide shows. Release notes and checksums are on the <a href={RELEASES}>release page</a>.
         </p>
       </div>
     </section>

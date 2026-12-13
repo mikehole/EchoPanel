@@ -6,7 +6,8 @@ This takes an Echo Show 5 (1st gen) from Fire OS to EchoPanel in five stages:
 2. [Get into fastboot mode](#2-get-into-fastboot-mode) without letting Fire OS update.
 3. [Unlock it](#3-unlock-it) with amonet-checkers, which installs TWRP recovery.
 4. [Install LineageOS](#4-install-lineageos) 18.1 from TWRP.
-5. [Install EchoPanel](#5-install-echopanel), make it the home screen and pair it with the companion.
+5. [Install EchoPanel](#5-install-echopanel): the companion on your PC, which installs the app on the
+   Show and makes it the home screen; then pair them.
 
 After that the companion keeps both apps up to date: [Updates](#updates).
 
@@ -187,26 +188,26 @@ adb shell setprop persist.adb.tcp.port 5555
 adb reboot
 ```
 
-That keeps adb listening on port 5555 across restarts. After the restart, unplug the cable and:
-
-```powershell
-adb connect <show-address>:5555
-```
+That keeps adb listening on port 5555 across restarts. After the restart, unplug the cable, and
+turn **Rooted debugging** off again (Settings → System → Advanced → Developer options): it was only
+for the step above, and EchoPanel doesn't need it. The companion finds the Show from here on: its
+**Add a Show** (stage 5) lists every Show on your network that has adb over Wi-Fi on.
 
 If you'd rather not leave adb open on your network permanently, use `adb tcpip 5555` instead, which
-lasts only until the next restart.
+lasts only until the next restart. The companion then can't update the Show while adb is off.
 
 > [!NOTE]
-> With adb over Wi-Fi left on, anyone on your network with adb can control the Show. On a home
-> network that's usually acceptable; on a shared one, use `adb tcpip` and turn it on only when
-> you need it.
+> adb over Wi-Fi only obeys PCs the Show has allowed, but the connection isn't encrypted, and an
+> allowed PC stays allowed: to forget them all, use **Revoke USB debugging authorizations** in
+> Developer options. Keep the Show on your home network, not a guest or shared one, and leave
+> Rooted debugging off.
 
 ## 5. Install EchoPanel
 
-Both apps come from the latest release on
-[EchoPanel's releases page](https://github.com/mikehole/EchoPanel/releases/latest): the companion
-for your Windows PC, and the app for the Show. After this first time, the companion keeps both up
-to date (see [Updates](#updates)).
+You install the companion on your Windows PC from
+[EchoPanel's releases page](https://github.com/mikehole/EchoPanel/releases/latest), and the
+companion installs the app on the Show. From then on it keeps both up to date (see
+[Updates](#updates)).
 
 ### The companion
 
@@ -218,28 +219,28 @@ The installer isn't code-signed yet, so Windows SmartScreen may say it "protecte
 **More info**, check the publisher line reads *Unknown publisher* for `EchoPanelCompanion`, then
 **Run anyway**.
 
-### The Show app
+### Add the Show
 
-Download **EchoPanel-Show-arm.apk** (the Show's build: its userspace is 32-bit ARM), then, from the
-folder you saved it to:
+In the companion, open **Panels → Add a Show**. It searches your network for Shows with adb over
+Wi-Fi on (stage 4) and lists them; searching doesn't ask the Show anything. If yours isn't listed,
+type its address under **Not listed?** (Settings → About tablet → IP address on the Show).
 
-```powershell
-adb connect <show-address>:5555
-adb install EchoPanel-Show-arm.apk
-adb shell am start -n com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-```
+Choose **Install** next to your Show. The first time, the Show asks whether to allow this PC:
 
-### Make it the home screen
+![The Show asking to allow USB debugging from the PC](images/show-allow-debugging.png)
 
-After the first install:
-
-```powershell
-adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-```
+Tick **Always allow from this computer** and tap **Allow**. (It says USB, but it means this
+connection.) The companion then downloads the Show app from the release it matches, checks its
+signature, installs it, makes it the Show's home screen, and opens it. If you turned **Rooted
+debugging** on in stage 4 and haven't turned it off yet, the companion reminds you.
 
 EchoPanel now starts when the Show boots, and the Home button returns to it. To get out of it,
 swipe down from the top edge for the system bars and use the quick settings gear. To go back to
 LineageOS's own launcher: Settings → Apps → Default apps → Home app.
+
+If the Show already has EchoPanel from someone else's build, the companion asks before replacing
+it, since replacing removes the old app's pairing and settings. A device that isn't an Echo Show 5
+gets a warning first; EchoPanel is installed on it as an ordinary app, not as its home screen.
 
 ### Pair the Show with the companion
 
@@ -267,6 +268,20 @@ The companion then gives each paired Show **its own** Home Assistant token. The 
 Assistant directly from then on, so Home Assistant tiles keep working with the PC off.
 
 You're done. [Features](features.md) covers what to put on the Show.
+
+### Without the companion
+
+To install the Show app by hand instead, download **EchoPanel-Show-arm.apk** from the same release
+(the Show's build: its userspace is 32-bit ARM), then, from the folder you saved it to:
+
+```powershell
+adb connect <show-address>:5555
+adb install EchoPanel-Show-arm.apk
+adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
+adb shell am start -n com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
+```
+
+Then pair it as above.
 
 ## Updates
 
@@ -327,7 +342,7 @@ it refuses to install over a newer build (`git pull` first).
 
 Your build is signed with your PC's own Android debug key, which isn't the key the releases are
 signed with. A Show running your build can't take a release's update (the companion says *Installed
-from another PC's build*). The other way round, the build tools would quietly uninstall the release
+from another PC's build*; **Panels → Add a Show** can replace it with the release, after asking). The other way round, the build tools would quietly uninstall the release
 to install yours, losing the Show's pairing and settings, so `deploy.ps1` checks the installed app's
 signer first and stops if it isn't yours.
 

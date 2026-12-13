@@ -93,6 +93,10 @@ dotnet run --project src/EchoPanel.Companion             # the debug companion, 
   fails with `IncompatibleCpuAbiException`: the Show's kernel is 64-bit but its userspace is 32-bit.
 - Home screen after first install:
   `adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity`
+- **Users install the Show app from the companion** (Panels → Add a Show, `ShowInstaller.cs`), not
+  with adb. Its search only probes (never offers the PC's key, so no Allow prompt); **Install** on a
+  real Show is an install on someone's wall: rule 5 applies, so don't press it unless told. It
+  uninstalls only for Replace, after the user agrees in a dialog.
 
 ## Looking at the Show without touching it
 

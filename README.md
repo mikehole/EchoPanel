@@ -55,21 +55,15 @@ More, with pictures, in [Features](docs/features.md).
 ## Getting started
 
 **[Download the latest release](https://github.com/mikehole/EchoPanel/releases/latest)**:
-`EchoPanel-Companion-Setup.exe` for the PC and `EchoPanel-Show-arm.apk` for the Show. Or start at
+`EchoPanel-Companion-Setup.exe` for the PC, which installs the app on the Show. Or start at
 EchoPanel's website, **[echopanel.mikehole.com](https://echopanel.mikehole.com/)**.
 
 [**Setting up a Show**](docs/setup.md) goes from Amazon's box to EchoPanel: checking the
 firmware, the unlock, installing LineageOS, then installing and pairing EchoPanel.
 
-If your Show already runs LineageOS with adb over Wi-Fi, run `EchoPanel-Companion-Setup.exe`, then:
-
-```powershell
-adb connect <show-address>:5555
-adb install EchoPanel-Show-arm.apk
-adb shell cmd package set-home-activity com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-adb shell am start -n com.mikehole.echopanel/com.mikehole.echopanel.MainActivity
-```
-
+If your Show already runs LineageOS with adb over Wi-Fi, run `EchoPanel-Companion-Setup.exe`, then
+in the companion open **Panels → Add a Show** and choose **Install** next to your Show. Allow this
+PC on the Show when it asks. The companion installs EchoPanel, makes it the home screen and opens it.
 Choose your PC on the Show, and approve the code in the companion. From then on the companion
 tells you when there's a new release, updates itself, then updates your Shows
 ([Updates](docs/setup.md#updates)). To build it yourself, see
