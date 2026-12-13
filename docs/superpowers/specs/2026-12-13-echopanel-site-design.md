@@ -65,7 +65,7 @@ counts stand in for app usage for now.
 
 ## The user's part (in Cloudflare and GitHub)
 
-1. Create a Pages project named `echopanel` (Direct Upload), or sign wrangler in so Claude can, asking
+1. Create a Pages project named `echopanel` (Direct Upload) with production branch `main`, or sign wrangler in so Claude can, asking
    first.
 2. Add the custom domain `echopanel.mikehole.com` to it (Cloudflare adds the DNS record itself).
 3. Create an API token with **Account → Cloudflare Pages → Edit**, and add it and the account ID to

@@ -2,7 +2,9 @@
 # changes on main. The release workflow ignores site/ and this file, so a site change never
 # publishes an app release.
 # Needs the repo secrets CLOUDFLARE_API_TOKEN (Account → Cloudflare Pages → Edit) and
-# CLOUDFLARE_ACCOUNT_ID, and the Pages project "echopanel" with its custom domain.
+# CLOUDFLARE_ACCOUNT_ID, and the Pages project "echopanel" with its custom domain. The project's
+# production branch must be main: with any other, these deploys land as previews and the custom
+# domain keeps serving the old site while this workflow still shows green.
 # Design: docs/superpowers/specs/2026-12-13-echopanel-site-design.md
 name: Site
 
@@ -42,4 +44,6 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # As mikehole.com's deploy uses; without it the action falls back to its own older default.
+          wranglerVersion: '4.143.1'
           command: pages deploy site/dist --project-name=echopanel --branch=main
