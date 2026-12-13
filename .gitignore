@@ -10,3 +10,8 @@ obj/
 *.keystore
 *.jks
 artifacts/
+
+# the website (site/)
+node_modules/
+site/dist/
+site/.astro/

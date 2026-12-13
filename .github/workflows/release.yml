@@ -10,7 +10,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', '.claude/**']
+    paths-ignore: ['docs/**', '**/*.md', '.claude/**', 'site/**', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
