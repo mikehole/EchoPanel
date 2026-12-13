@@ -55,6 +55,9 @@ dotnet run --project src/EchoPanel.Companion             # the debug companion, 
 - **Pushing to `main` publishes a release** (`.github/workflows/release.yml`, unless only `docs/` or
   Markdown changed): installed companions offer it, update themselves, then install it on their
   Shows. Push only when the user says so.
+- **The website is `site/`** (Astro), served at echopanel.mikehole.com. A push to `main` that
+  changes `site/` deploys it (`.github/workflows/site.yml`, Cloudflare Pages project `echopanel`)
+  and never publishes a release. Run `npm run build` then `npm run check` in `site/` before pushing.
 - **Versions are `1.0.<git rev-list --count HEAD>`** (`Directory.Build.props`, overridable with
   `-p:EchoPanelBuildNumber=`), the Android `versionCode` included. `deploy.ps1` refuses to install a
   lower build than the Show has. Never install a lower build on a Show any other way: userdebug

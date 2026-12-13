@@ -69,6 +69,16 @@
 | `Platforms/Windows/ZoomControl.cs` | Polls Zoom's accessibility tree once a second and presses its controls. |
 | `Platforms/Windows/MdnsAdvertiser.cs`, `FirewallCheck.cs`, `TrayIcon.cs`, `Dpapi.cs` | Advertising to Shows, firewall diagnosis, tray icon, secret storage. |
 
+## site (the website, echopanel.mikehole.com)
+
+| File | What it holds |
+|---|---|
+| `src/pages/index.astro` | The whole site: one page, its copy and styles. Download links use `releases/latest/download/`. |
+| `src/layouts/Site.astro`, `src/styles/global.css` | Header, footer and meta tags; colours and fonts copied from mikehole.com. |
+| `public/images/` | Screenshots, the highlight reel (`reel.mp4`) and its poster. |
+| `reel/` | Renders the reel from the screenshots through headless Edge (`npm run render`). |
+| `scripts/check.mjs` | Runs after the build, locally and in `site.yml`: every file the page refers to exists, and the canonical and social image are on echopanel.mikehole.com. |
+
 ## Recipes
 
 **A new built-in PC part.** Add it to `PcPart` and `PcParts.All` (name, icon, accent, `PcGroup`,

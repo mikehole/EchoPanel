@@ -55,7 +55,8 @@ More, with pictures, in [Features](docs/features.md).
 ## Getting started
 
 **[Download the latest release](https://github.com/mikehole/EchoPanel/releases/latest)**:
-`EchoPanel-Companion-Setup.exe` for the PC and `EchoPanel-Show-arm.apk` for the Show.
+`EchoPanel-Companion-Setup.exe` for the PC and `EchoPanel-Show-arm.apk` for the Show. Or start at
+EchoPanel's website, **[echopanel.mikehole.com](https://echopanel.mikehole.com/)**.
 
 [**Setting up a Show**](docs/setup.md) goes from Amazon's box to EchoPanel: checking the
 firmware, the unlock, installing LineageOS, then installing and pairing EchoPanel.
