@@ -180,4 +180,85 @@ public sealed class UpdatesTests
     [InlineData("arm64-v8a", "EchoPanel-Show-arm.apk")]
     [InlineData(null, "EchoPanel-Show-arm.apk")]
     public void Picks_the_apk_for_the_processor(string? abi, string asset) => Assert.Equal(asset, ShowUpdatePlan.AssetFor(abi));
+
+    // ---- Add a Show: which addresses to search, what a device is, and what installing on it means
+
+    static AdapterInfo Adapter(string address, int prefix, bool up = true, bool gateway = true) =>
+        new(System.Net.IPAddress.Parse(address), prefix, up, gateway);
+
+    [Fact]
+    public void Sweeps_the_24_of_each_adapter()
+    {
+        var addresses = ShowInstallPlan.SweepAddresses([Adapter("192.168.1.20", 24)]).Select(a => a.ToString()).ToList();
+        Assert.Equal(253, addresses.Count);
+        Assert.Contains("192.168.1.1", addresses);
+        Assert.Contains("192.168.1.254", addresses);
+        Assert.DoesNotContain("192.168.1.20", addresses);
+        Assert.DoesNotContain("192.168.1.0", addresses);
+        Assert.DoesNotContain("192.168.1.255", addresses);
+    }
+
+    [Fact]
+    public void Big_subnet_is_cut_to_the_24_around_the_pc()
+    {
+        var office = ShowInstallPlan.SweepAddresses([Adapter("10.4.7.9", 16)]).Select(a => a.ToString()).ToList();
+        Assert.Equal(253, office.Count);
+        Assert.All(office, a => Assert.StartsWith("10.4.7.", a));
+
+        var vpn = ShowInstallPlan.SweepAddresses([Adapter("100.101.2.3", 10)]).Select(a => a.ToString()).ToList();
+        Assert.Equal(253, vpn.Count);
+        Assert.All(vpn, a => Assert.StartsWith("100.101.2.", a));
+    }
+
+    [Fact]
+    public void Adapters_without_a_gateway_or_down_are_left_out()
+    {
+        Assert.Empty(ShowInstallPlan.SweepAddresses([Adapter("172.24.0.1", 20, gateway: false), Adapter("192.168.5.2", 24, up: false)]));
+        Assert.Empty(ShowInstallPlan.SweepAddresses([Adapter("fe80::1", 64)]));
+    }
+
+    [Fact]
+    public void Two_adapters_on_the_same_24_are_swept_once()
+    {
+        var addresses = ShowInstallPlan.SweepAddresses([Adapter("192.168.1.20", 24), Adapter("192.168.1.30", 24)]);
+        Assert.Equal(252, addresses.Count);
+        Assert.Equal(addresses.Count, addresses.Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("checkers", "armeabi-v7a", DeviceKind.EchoShow5)]
+    [InlineData("generic_x86_64", "x86_64", DeviceKind.Emulator)]
+    [InlineData(null, "x86_64", DeviceKind.Emulator)]
+    [InlineData("emu64x", null, DeviceKind.Emulator)]
+    [InlineData("sailfish", "arm64-v8a", DeviceKind.Other)]
+    [InlineData(null, null, DeviceKind.Other)]
+    public void Kind_reads_the_device(string? device, string? abi, DeviceKind kind) => Assert.Equal(kind, ShowInstallPlan.Kind(device, abi));
+
+    [Fact]
+    public void Decide_checks_the_signer_before_the_build()
+    {
+        var target = new ReleaseVersion(63);
+        Assert.Equal(InstallStep.Replace, ShowInstallPlan.Decide(target, 70, 0xA, 0xB));
+        Assert.Equal(InstallStep.Install, ShowInstallPlan.Decide(target, null, null, 0xB));
+        Assert.Equal(InstallStep.Update, ShowInstallPlan.Decide(target, 60, 0xB, 0xB));
+        Assert.Equal(InstallStep.AlreadyHas, ShowInstallPlan.Decide(target, 63, 0xB, 0xB));
+        Assert.Equal(InstallStep.AlreadyHas, ShowInstallPlan.Decide(target, 70, 0xB, 0xB));
+        Assert.Equal(InstallStep.Update, ShowInstallPlan.Decide(target, 60, null, 0xB));
+        Assert.Equal(InstallStep.Update, ShowInstallPlan.Decide(target, 60, 0xA, null));
+    }
+
+    [Fact]
+    public void Typed_address_is_checked()
+    {
+        Assert.True(ShowInstallPlan.TryParseTarget("192.168.1.111", "", out var host, out var port, out var problem));
+        Assert.Equal(("192.168.1.111", 5555, (string?)null), (host, port, problem));
+        Assert.True(ShowInstallPlan.TryParseTarget(" show.local ", "5556", out host, out port, out _));
+        Assert.Equal(("show.local", 5556), (host, port));
+
+        foreach (var (address, typedPort) in new[] { ("192.168.1.", "5555"), ("", ""), ("192.168.1.111", "70000"), ("192.168.1.111", "abc"), ("a b", "5555") })
+        {
+            Assert.False(ShowInstallPlan.TryParseTarget(address, typedPort, out _, out _, out problem));
+            Assert.False(string.IsNullOrWhiteSpace(problem));
+        }
+    }
 }
