@@ -1,0 +1,45 @@
+# Deploys EchoPanel's website (site/) to Cloudflare Pages, as echopanel.mikehole.com, whenever it
+# changes on main. The release workflow ignores site/ and this file, so a site change never
+# publishes an app release.
+# Needs the repo secrets CLOUDFLARE_API_TOKEN (Account → Cloudflare Pages → Edit) and
+# CLOUDFLARE_ACCOUNT_ID, and the Pages project "echopanel" with its custom domain.
+# Design: docs/superpowers/specs/2026-12-13-echopanel-site-design.md
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      # Fails the deploy if the page refers to a missing file or still links its old home.
+      - run: npm run check
+        working-directory: site
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site/dist --project-name=echopanel --branch=main
