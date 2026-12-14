@@ -231,8 +231,9 @@ Choose **Install** next to your Show. The first time, the Show asks whether to a
 
 Tick **Always allow from this computer** and tap **Allow**. (It says USB, but it means this
 connection.) The companion then downloads the Show app from the release it matches, checks its
-signature, installs it, makes it the Show's home screen, and opens it. If you turned **Rooted
-debugging** on in stage 4 and haven't turned it off yet, the companion reminds you.
+signature, installs it, makes it the Show's home screen, and opens it, asking it to pair with this
+PC. If you turned **Rooted debugging** on in stage 4 and haven't turned it off yet, the companion
+reminds you.
 
 EchoPanel now starts when the Show boots, and the Home button returns to it. To get out of it,
 swipe down from the top edge for the system bars and use the quick settings gear. To go back to
@@ -255,7 +256,19 @@ reports what Windows Firewall is doing: the companion needs TCP port 8790 open i
 network set to **Private**, not Public.
 
 The link between them is TLS, and each side remembers the other's certificate from the pairing, so
-another machine can't pretend to be your PC later. If you reinstall the companion, pair again.
+another machine can't pretend to be your PC later.
+
+### If you reinstall the companion
+
+A reinstalled companion, or one whose settings were removed, is a new PC as far as the Show is
+concerned: the Show keeps waiting for the old one, and draws its last layout meanwhile. Either:
+
+- **From the companion:** **Panels → Add a Show**, and **Install** next to the Show. It updates
+  EchoPanel if needed and asks the Show to pair with this PC. On the Show, tap **Pair**, then
+  approve the code in the companion.
+- **On the Show:** after two minutes without its PC, the line at the top left of the home page reads
+  **Can't find** *your PC's name*. Tap it, then **Pair with another PC**, and pair as above.
+  **Keep waiting** leaves it as it is, for a PC that's only asleep or switched off.
 
 ### Connect Home Assistant
 

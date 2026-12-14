@@ -302,8 +302,10 @@ including what Windows Firewall is doing about it.
 
 ## Security
 
-- **Pairing** is started on the Show and approved on the PC, after checking that both show the same
-  code.
+- **Pairing** is started on the Show, or by **Add a Show** asking it to, and approved on the PC,
+  after checking that both show the same code. A Show paired with another PC asks before replacing
+  that pairing. A Show that can't find its PC for two minutes says so on its home page, and a tap
+  offers to pair with another (setup guide, *If you reinstall the companion*).
 - The link is **TLS**, and each side pins the other's certificate at pairing, so a different machine
   can't stand in for either one later.
 - **Each Show gets its own Home Assistant token**, so one can be revoked without touching the others.

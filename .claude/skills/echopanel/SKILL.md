@@ -140,6 +140,7 @@ Work out where it is before doing anything. Each step only reads or boots; none 
 | Show lists no PCs when pairing | Companion not running; network set to Public; no inbound rule for TCP 8790. The companion's Home page reports the firewall state (`FirewallCheck.cs`). |
 | Firewall reads open, still no PCs | Show and PC on different subnets or VLANs, or the router isolates Wi-Fi clients or drops multicast. Shows find the companion by mDNS (`_echopanel._tcp`, `MdnsAdvertiser.cs` / `CompanionFinder.cs`). |
 | "If EchoPanel Companion was reinstalled, pair again" | The companion's certificate changed (new `link-certificate.protected`); the Show pinned the old one. Pair again. |
+| Show reads "Can't find *PC*", or keeps an old layout after the companion was reinstalled | Its companion's identity (`companion.json`) is gone. Tap the line → Pair with another PC, or Panels → Add a Show → Install, which asks it to pair. Don't clear the Show's data for this. |
 | `adb connect` refused after a reboot | Used `adb tcpip 5555`, which doesn't survive a reboot. Over USB: `adb root`, `adb shell setprop persist.adb.tcp.port 5555`. |
 | Home Assistant tiles read Off for ~30 s after the panel restarts | Normal: waiting for the first state from Home Assistant's WebSocket. |
 | Zoom tiles stuck or wrong after a Zoom update | Zoom renamed its accessibility names. `ZoomReader.cs` documents the names it expects (read via MSAA, not UI Automation). |
