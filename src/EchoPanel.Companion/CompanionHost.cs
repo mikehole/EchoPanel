@@ -35,7 +35,7 @@ public sealed class CompanionHost
     CompanionHost()
     {
         ShowUpdates = new ShowUpdater(() => Server?.Panels ?? [], Updates);
-        ShowInstaller = new ShowInstaller(() => Server?.Panels ?? [], Updates, ShowUpdates, ShowTargetAsync);
+        ShowInstaller = new ShowInstaller(() => Server?.Panels ?? [], Updates, ShowUpdates, ShowTargetAsync, () => Server?.CompanionId);
         foreach (var picture in PictureStore.All())
             if (PictureStore.Load(picture.Id) is { } png) EchoPanel.UI.Pictures.Add(picture.Id, png);
         Layouts = LoadLayouts();

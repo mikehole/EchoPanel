@@ -23,7 +23,8 @@ public sealed class ShowInstaller(
     Func<IReadOnlyList<PanelInfo>> panels,
     CompanionUpdates updates,
     ShowUpdater showUpdates,
-    Func<CancellationToken, Task<ReleaseVersion?>> showTarget)
+    Func<CancellationToken, Task<ReleaseVersion?>> showTarget,
+    Func<string?> companionId)
 {
     const int Parallel = 64;
     static readonly TimeSpan SweepTimeout = TimeSpan.FromMilliseconds(800);
@@ -207,19 +208,29 @@ public sealed class ShowInstaller(
             if (kind != DeviceKind.Other &&
                 (await device.GetHomeActivityAsync(ct))?.StartsWith(AdbDevice.Package + "/", StringComparison.Ordinal) != true)
                 await device.SetHomeActivityAsync(AdbDevice.MainActivity, ct);
-            await device.StartActivityAsync(AdbDevice.MainActivity, ct);
+            // Not paired with this PC: open it asking to pair with this one, which also gets a Show still
+            // paired with a companion that's gone (reinstalled, say) out of waiting for it.
+            var offerId = paired ? null : companionId();
+            var offered = offerId is not null;
+            if (offerId is not null) await device.OfferPairingAsync(offerId, ct);
+            else await device.StartActivityAsync(AdbDevice.MainActivity, ct);
+            const string approve = "On the Show, tap Pair if it asks, then approve the code here.";
 
             var hint = kind == DeviceKind.EchoShow5;
             showUpdates.RememberInstalled(address, port, rootHintShown: hint);
 
             var text = kind == DeviceKind.Other
-                ? step == InstallStep.AlreadyHas ? "EchoPanel was already on it, and it's started." : "Installed and started, as an ordinary app."
+                ? (step == InstallStep.AlreadyHas ? "EchoPanel was already on it, and it's started." : "Installed and started, as an ordinary app.") +
+                  (offered ? " " + approve : "")
                 : step switch
                 {
                     InstallStep.AlreadyHas when paired => $"This Show already has EchoPanel {installed}: it's its home screen again, and open.",
+                    InstallStep.AlreadyHas when offered => $"EchoPanel {installed} was already on it, and it's open. {approve}",
                     InstallStep.AlreadyHas => $"EchoPanel {installed} was already on it, and it's open. On the Show, choose this PC to pair.",
                     InstallStep.Update when paired => $"Updated to EchoPanel {target}, keeping its pairing and settings.",
+                    InstallStep.Update when offered => $"Updated to EchoPanel {target}, keeping its settings. {approve}",
                     InstallStep.Update => $"Updated to EchoPanel {target}, keeping its settings. If it isn't paired with this PC, choose this PC on the Show.",
+                    _ when offered => $"Installed. {approve}",
                     _ => "Installed. On the Show, choose this PC to pair.",
                 };
             if (replaced && paired) text += " Its old entry in Panels can be forgotten there.";
