@@ -89,6 +89,14 @@ public sealed partial class AdbDevice(AdbConnection connection)
         return RunAsync($"shell:am start -n {component}", ct);
     }
 
+    /// <summary>Opens EchoPanel and asks it to pair with the companion <paramref name="companionId"/> (<see cref="Link.PairOffer"/>).</summary>
+    public Task OfferPairingAsync(string companionId, CancellationToken ct)
+    {
+        if (!Link.PairOffer.IsCompanionId(companionId))
+            throw new ArgumentException($"'{companionId}' isn't a companion id.", nameof(companionId));
+        return RunAsync($"shell:am start -n {MainActivity} --es {Link.PairOffer.Extra} {companionId}", ct);
+    }
+
     async Task<string> RunAsync(string service, CancellationToken ct) => (await connection.RunAsync(service, ct)).Trim();
 
     static void Check(Regex pattern, string value, string name)

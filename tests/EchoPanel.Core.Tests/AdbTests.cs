@@ -278,6 +278,7 @@ public sealed class AdbTests
             f.Services[Home] = _ => "com.mikehole.echopanel/.MainActivity\n";
             f.Services[$"shell:cmd package set-home-activity {AdbDevice.MainActivity}"] = _ => "Success\n";
             f.Services[$"shell:am start -n {AdbDevice.MainActivity}"] = _ => "Starting: Intent\n";
+            f.Services[$"shell:am start -n {AdbDevice.MainActivity} --es echopanel.pair 9f0ffa489b7f4c56a9159e4587959322"] = _ => "Starting: Intent\n";
         });
         await using (fake) await using (connection)
         {
@@ -287,8 +288,9 @@ public sealed class AdbTests
             await device.GetHomeActivityAsync(CancellationToken.None);
             await device.SetHomeActivityAsync(AdbDevice.MainActivity, CancellationToken.None);
             await device.StartActivityAsync(AdbDevice.MainActivity, CancellationToken.None);
+            await device.OfferPairingAsync("9f0ffa489b7f4c56a9159e4587959322", CancellationToken.None);
 
-            Assert.Equal(6, fake.OpenedServices.Count);
+            Assert.Equal(7, fake.OpenedServices.Count);
             foreach (var service in fake.OpenedServices)
                 foreach (var forbidden in new[] { "uninstall", " clear", "pm clear", " -d", "rm " })
                     Assert.DoesNotContain(forbidden, service);
@@ -304,6 +306,7 @@ public sealed class AdbTests
             await Assert.ThrowsAsync<ArgumentException>(() => device.GetPropertyAsync("x; reboot", CancellationToken.None));
             await Assert.ThrowsAsync<ArgumentException>(() => device.SetHomeActivityAsync("a b", CancellationToken.None));
             await Assert.ThrowsAsync<ArgumentException>(() => device.StartActivityAsync("com.x/.Y && reboot", CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(() => device.OfferPairingAsync("abc; reboot", CancellationToken.None));
             await Assert.ThrowsAsync<ArgumentException>(() => device.GetInstalledVersionCodeAsync("com.x; rm -r /", CancellationToken.None));
             Assert.Empty(fake.OpenedServices);
         }
