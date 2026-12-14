@@ -21,9 +21,12 @@ public sealed record HaConfig(
 /// <summary>An entity as /api/states gives it, with only what the companion shows.</summary>
 /// <summary>
 /// An entity's state. <paramref name="Brightness"/> is a light's level, 0–255, while it is on;
-/// <paramref name="Dimmable"/> says whether it has a level to set at all.
+/// <paramref name="Dimmable"/> says whether it has a level to set at all. <paramref name="Icon"/> is its own
+/// icon if it has one ("mdi:ceiling-light"), <paramref name="DeviceClass"/> what kind of thing it measures or is
+/// ("temperature", "door"), and <paramref name="Restored"/> marks a leftover of something removed from Home Assistant.
 /// </summary>
-public sealed record HaEntity(string EntityId, string State, string? FriendlyName, string? Unit, int? Brightness = null, bool Dimmable = false)
+public sealed record HaEntity(string EntityId, string State, string? FriendlyName, string? Unit, int? Brightness = null, bool Dimmable = false,
+    string? Icon = null, string? DeviceClass = null, bool Restored = false)
 {
     /// <summary>The brightness as a percentage, as Home Assistant's own slider shows it: 1–100 while on, else null.</summary>
     public int? BrightnessPercent => Brightness is { } b and > 0 ? Math.Clamp((int)Math.Round(b * 100 / 255.0), 1, 100) : null;
@@ -51,7 +54,8 @@ public sealed record HaEntity(string EntityId, string State, string? FriendlyNam
         if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("entity_id", out var id) || id.ValueKind != JsonValueKind.String)
             return null;
         var state = item.TryGetProperty("state", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString()! : "";
-        string? name = null, unit = null;
+        string? name = null, unit = null, icon = null, deviceClass = null;
+        var restored = false;
         int? brightness = null;
         var dimmable = false;
         var entityId = id.GetString()!;
@@ -59,6 +63,9 @@ public sealed record HaEntity(string EntityId, string State, string? FriendlyNam
         {
             if (attributes.TryGetProperty("friendly_name", out var n) && n.ValueKind == JsonValueKind.String) name = n.GetString();
             if (attributes.TryGetProperty("unit_of_measurement", out var u) && u.ValueKind == JsonValueKind.String) unit = u.GetString();
+            if (attributes.TryGetProperty("icon", out var ic) && ic.ValueKind == JsonValueKind.String) icon = ic.GetString();
+            if (attributes.TryGetProperty("device_class", out var dc) && dc.ValueKind == JsonValueKind.String) deviceClass = dc.GetString();
+            restored = attributes.TryGetProperty("restored", out var r) && r.ValueKind == JsonValueKind.True;
             if (entityId.StartsWith("light.", StringComparison.Ordinal))
             {
                 // A number, or null while the light is off; HA has sent it as a float on some integrations.
@@ -71,7 +78,7 @@ public sealed record HaEntity(string EntityId, string State, string? FriendlyNam
                     dimmable = brightness is not null; // an integration from before colour modes
             }
         }
-        return new HaEntity(entityId, state, name, unit, brightness, dimmable);
+        return new HaEntity(entityId, state, name, unit, brightness, dimmable, icon, deviceClass, restored);
     }
 }
 

@@ -115,6 +115,22 @@ public sealed class HaSocketTests : IAsyncDisposable
     }
 
     [Fact]
+    public void State_attributes_give_icon_device_class_and_restored()
+    {
+        using var full = JsonDocument.Parse("""{"entity_id":"sensor.t","state":"21","attributes":{"icon":"mdi:thermometer","device_class":"temperature","restored":true}}""");
+        var e = HaEntity.From(full.RootElement)!;
+        Assert.Equal("mdi:thermometer", e.Icon);
+        Assert.Equal("temperature", e.DeviceClass);
+        Assert.True(e.Restored);
+
+        using var bare = JsonDocument.Parse("""{"entity_id":"sensor.t","state":"21"}""");
+        var b = HaEntity.From(bare.RootElement)!;
+        Assert.Null(b.Icon);
+        Assert.Null(b.DeviceClass);
+        Assert.False(b.Restored);
+    }
+
+    [Fact]
     public async Task A_refused_token_says_to_sign_in_again()
     {
         var e = await Assert.ThrowsAsync<HaException>(() => HaSocket.Connect(address, "bad"));
