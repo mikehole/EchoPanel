@@ -17,7 +17,10 @@ public sealed class ScrollArea : ScrollView
 {
     protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
     {
-        var size = base.MeasureOverride(widthConstraint, 0);
+        // No height inside its margin, rather than none at all: the margin comes off what is given, and
+        // a negative height had the native scroller measure what it holds 0 wide, then centre it, so
+        // the Layout page's short list of tiles on a new install began halfway across.
+        var size = base.MeasureOverride(widthConstraint, Margin.VerticalThickness);
         return new Size(size.Width, 0);
     }
 
