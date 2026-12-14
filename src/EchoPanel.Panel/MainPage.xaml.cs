@@ -1,4 +1,5 @@
 ﻿using EchoPanel.Core;
+using EchoPanel.Core.Link;
 using EchoPanel.Core.Prompts;
 using EchoPanel.UI;
 
@@ -43,6 +44,9 @@ public partial class MainPage : ContentPage
         link.PcReceived += _ => ShowStates();
         link.Changed += RefreshPairing;
         link.Start();
+        PanelName.Instance.Tapped += OnStatusTapped;
+        PairRequests.Requested += () => MainThread.BeginInvokeOnMainThread(TakePairRequest);
+        TakePairRequest(); // one that arrived before the page did
 
         homeAssistant.Reloaded += ShowStates;
         homeAssistant.PromptAnswered += answer =>
@@ -187,8 +191,49 @@ public partial class MainPage : ContentPage
         if (at > 0) Panel.ShowPage(at, animate: false);
     }
 
+    /// <summary>The status line says it can't find its PC: offer to pair with another, for when the companion was reinstalled.</summary>
+    void OnStatusTapped()
+    {
+        if (!link.Lost) return;
+        Confirm.Ask($"Can't find {link.CompanionName ?? "your PC"}. If EchoPanel Companion was reinstalled, pair with it again.",
+            "Pair with another PC", "Keep waiting", link.Forget);
+    }
+
+    /// <summary>A companion's Add a Show asked this Show to pair with it (<see cref="PairOffer"/>).</summary>
+    async void TakePairRequest()
+    {
+        if (PairRequests.Take() is not { } id || PairOffer.Decide(id, link.PairedCompanionId) == PairOfferStep.Ignore) return;
+
+        // It has only just started, or the Show only just came up: give mDNS time to find it.
+        FoundCompanion? companion = null;
+        for (var tries = 0; tries < 30 && (companion = link.Find(id)) is null; tries++)
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        if (companion is null)
+        {
+            Android.Util.Log.Info("EchoPanel", $"pair offer: {id} not found");
+            link.Tell("Couldn't find the PC that asked to pair. Choose it here once it shows.");
+            return;
+        }
+
+        switch (PairOffer.Decide(id, link.PairedCompanionId)) // again: it may have paired meanwhile
+        {
+            case PairOfferStep.PairNow:
+                link.Pair(companion);
+                break;
+            case PairOfferStep.Ask:
+                Confirm.Ask($"Pair with {companion.Name}? It replaces {link.CompanionName ?? "the PC this Show is paired with"}.",
+                    "Pair", "No", () =>
+                    {
+                        link.Forget();
+                        link.Pair(companion);
+                    });
+                break;
+        }
+    }
+
     void RefreshPairing()
     {
+        PanelName.Instance.SetLost(link.CompanionName, link.Lost);
         PairingScreen.IsVisible = link.State != LinkState.Paired;
         PairMessage.Text = link.Message;
         PairMessage.IsVisible = !string.IsNullOrEmpty(link.Message);

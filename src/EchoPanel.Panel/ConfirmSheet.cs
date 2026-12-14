@@ -6,11 +6,12 @@ namespace EchoPanel.Panel;
 /// <summary>
 /// Asks before a tile runs something that can't be taken back, such as leaving a meeting: the question,
 /// No, and Yes in the tile's own colour, with the page dimmed behind. A tap outside, or leaving it
-/// alone, is a no.
+/// alone, is a no. Also asks the Show's own questions (<see cref="Ask"/>), such as pairing with another PC.
 /// </summary>
 public sealed class ConfirmSheet : ContentView
 {
     static readonly TimeSpan CloseAfter = TimeSpan.FromSeconds(10);
+    static readonly TimeSpan AskFor = TimeSpan.FromMinutes(2);
 
     /// <summary>Touches this soon after opening belong to the tap that opened it, not to the sheet.</summary>
     static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(350);
@@ -22,8 +23,10 @@ public sealed class ConfirmSheet : ContentView
     };
     readonly Border yes;
     readonly Label yesText = new() { FontFamily = "OpenSansSemibold", FontSize = 20, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    readonly Label noText = new() { Text = "No", FontFamily = "OpenSansSemibold", FontSize = 20, TextColor = Theme.Text,
+                                    HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
     readonly IDispatcherTimer idle;
-    TileState? tile;
+    Action? onYes;
     DateTime openedAt;
     bool Settled => DateTime.UtcNow - openedAt > Settle;
 
@@ -38,13 +41,12 @@ public sealed class ConfirmSheet : ContentView
         idle.Interval = CloseAfter;
         idle.Tick += (_, _) => Close();
 
-        var no = Choice(new Label { Text = "No", FontFamily = "OpenSansSemibold", FontSize = 20, TextColor = Theme.Text,
-                                    HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
-                        Color.FromArgb("#262D35"), Close);
+        var no = Choice(noText, Color.FromArgb("#262D35"), Close);
         yes = Choice(yesText, Theme.TileOff, () =>
         {
-            if (tile is { } chosen) Confirmed?.Invoke(chosen);
+            var chosen = onYes;
             Close();
+            chosen?.Invoke();
         });
 
         var card = new Border
@@ -106,13 +108,33 @@ public sealed class ConfirmSheet : ContentView
     /// <summary>Asks the tile's question: the PC's own when it gave one ("Leave Stand-up?").</summary>
     public void Open(TileState asking)
     {
-        tile = asking;
-        openedAt = DateTime.UtcNow;
+        onYes = () => Confirmed?.Invoke(asking);
+        noText.Text = "No";
+        idle.Interval = CloseAfter;
         question.Text = asking.Definition.Prompt is { } prompt ? $"Send “{Shorten(prompt)}”?" : asking.Confirm ?? $"{asking.Label}?";
         yesText.Text = asking.Definition.Prompt is not null ? "Send"
             : asking.Confirm?.StartsWith("Leave", StringComparison.Ordinal) == true ? "Yes, leave" : "Yes";
         yes.BackgroundColor = Theme.Tint(asking.Accent);
         yesText.TextColor = Theme.Soft(asking.Accent);
+        Show();
+    }
+
+    /// <summary>One of the Show's own questions: <paramref name="yes"/> runs <paramref name="chosen"/>, <paramref name="no"/> or a tap outside does nothing.</summary>
+    public void Ask(string text, string yes, string no, Action chosen)
+    {
+        onYes = chosen;
+        question.Text = text;
+        yesText.Text = yes;
+        noText.Text = no;
+        idle.Interval = AskFor; // the person may still be walking over from the PC
+        this.yes.BackgroundColor = Theme.Tint(Theme.Blue);
+        yesText.TextColor = Theme.Soft(Theme.Blue);
+        Show();
+    }
+
+    void Show()
+    {
+        openedAt = DateTime.UtcNow;
         IsVisible = true;
         idle.Stop();
         idle.Start();
@@ -128,7 +150,7 @@ public sealed class ConfirmSheet : ContentView
     public void Close()
     {
         idle.Stop();
-        tile = null;
+        onYes = null;
         IsVisible = false;
     }
 }

@@ -25,7 +25,9 @@ public sealed class CompanionLink
     readonly CompanionFinder finder = new();
     readonly CompanionClient client;
     CancellationTokenSource? pairing;
+    CancellationTokenSource? streaming;
     bool following;
+    readonly LinkWatch watch = new();
 
     /// <summary>The paired companion's certificate fingerprint; read by the TLS check off the main thread.</summary>
     volatile string? pinned = Preferences.Get(FingerprintKey, null);
@@ -45,6 +47,31 @@ public sealed class CompanionLink
     public string? Message { get; private set; }
     public string? CompanionName => Preferences.Get(CompanionNameKey, null);
     public bool Connected { get; private set; }
+
+    /// <summary>Paired, and its PC hasn't been reached for <see cref="LinkWatch.LostAfter"/>: asleep, or reinstalled and gone.</summary>
+    public bool Lost { get; private set; }
+
+    /// <summary>The companion this Show is paired with, or null.</summary>
+    public string? PairedCompanionId => IsPaired ? Preferences.Get(CompanionIdKey, null) : null;
+
+    /// <summary>A companion seen on the network, by its id.</summary>
+    public FoundCompanion? Find(string id) => finder.Find(id);
+
+    /// <summary>A line for the pairing screen, shown while unpaired.</summary>
+    public void Tell(string message)
+    {
+        if (State != LinkState.Unpaired) return;
+        Message = message;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Forgets the PC it's paired with, so it can pair with another; the pairing screen opens.</summary>
+    public void Forget()
+    {
+        if (!IsPaired) return;
+        Unpair(null);
+        Changed?.Invoke();
+    }
 
     /// <summary>Anything above changed.</summary>
     public event Action? Changed;
@@ -137,8 +164,9 @@ public sealed class CompanionLink
 
     static bool IsPaired => Preferences.ContainsKey(TokenKey) && Preferences.ContainsKey(CompanionIdKey) && Preferences.ContainsKey(FingerprintKey);
 
-    void Unpair(string message)
+    void Unpair(string? message)
     {
+        streaming?.Cancel(); // stop following the PC it was paired with
         Preferences.Remove(TokenKey);
         Preferences.Remove(CompanionIdKey);
         Preferences.Remove(CompanionNameKey);
@@ -149,6 +177,8 @@ public sealed class CompanionLink
         HomeAssistantReceived?.Invoke(null);
         EchoMuseReceived?.Invoke(null);
         SetPc(new Dictionary<string, PcReading>());
+        watch.Reset();
+        Lost = false;
     }
 
     public void Start()
@@ -248,15 +278,18 @@ public sealed class CompanionLink
                 var companion = finder.Find(Preferences.Get(CompanionIdKey, ""));
                 if (companion is null)
                 {
+                    watch.Disconnected(DateTimeOffset.UtcNow);
+                    UpdateLost();
                     // Not seen on the LAN yet, or switched off: keep drawing the last layout and look again.
                     await Task.Delay(TimeSpan.FromSeconds(3));
                     if (++failures % 10 == 0) finder.Restart();
                     continue;
                 }
 
+                using var stream = streaming = new CancellationTokenSource();
                 try
                 {
-                    await foreach (var update in client.Follow(companion.Address, Preferences.Get(TokenKey, "")!))
+                    await foreach (var update in client.Follow(companion.Address, Preferences.Get(TokenKey, "")!, ct: stream.Token))
                     {
                         failures = 0;
                         SetConnected(true);
@@ -301,6 +334,8 @@ public sealed class CompanionLink
                 }
                 SetConnected(false);
                 if (!IsPaired) break;
+                watch.Disconnected(DateTimeOffset.UtcNow);
+                UpdateLost();
 
                 failures++;
                 if (failures >= 2) finder.Restart();
@@ -314,8 +349,21 @@ public sealed class CompanionLink
         }
     }
 
+    void UpdateLost()
+    {
+        var lost = IsPaired && watch.IsLost(DateTimeOffset.UtcNow);
+        if (lost == Lost) return;
+        Lost = lost;
+        Changed?.Invoke();
+    }
+
     void SetConnected(bool connected)
     {
+        if (connected)
+        {
+            watch.Connected();
+            UpdateLost();
+        }
         if (Connected == connected) return;
         Connected = connected;
         if (!connected && pc.Count > 0)

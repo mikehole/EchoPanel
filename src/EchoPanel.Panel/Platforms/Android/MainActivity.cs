@@ -27,12 +27,14 @@ public class MainActivity : MauiAppCompatActivity
         Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
         HideSystemBars();
         TestSound.From(Intent);
+        PairRequests.From(Intent);
     }
 
     protected override void OnNewIntent(Android.Content.Intent? intent)
     {
         base.OnNewIntent(intent);
         TestSound.From(intent);
+        PairRequests.From(intent);
     }
 
     public override void OnWindowFocusChanged(bool hasFocus)

@@ -13,9 +13,12 @@
         <!-- The clock column; the page buttons, when shown, take its right-hand edge, so the tiles keep their size. -->
         <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto">
             <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="8">
+                <HorizontalStackLayout.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnStatusTapped" />
+                </HorizontalStackLayout.GestureRecognizers>
                 <Label Text="{local:Icon wifi}" FontFamily="MDI" FontSize="16"
                        TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
-                <Label Text="{Binding Text, Source={x:Static local:PanelName.Instance}, x:DataType=local:PanelName}" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+                <Label Text="{Binding Status, Source={x:Static local:PanelName.Instance}, x:DataType=local:PanelName}" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
             </HorizontalStackLayout>
 
             <VerticalStackLayout Grid.Row="1" VerticalOptions="Center" Spacing="2"
