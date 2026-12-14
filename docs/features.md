@@ -261,6 +261,23 @@ every tile that uses it changes, in every layout. **+ Prompt**, under Home Assis
 prompt tile: give it a name and type what to ask. **Test** runs a PC action from the companion, so
 you can try it without walking over to the Show.
 
+**Import from Home Assistant**, under Home Assistant, makes widgets and actions from Home
+Assistant's entities in one go. Tick the kinds to list, pick a room or search, tick the entities,
+and **Import**:
+
+| Kind | Becomes | Listed at first |
+|---|---|---|
+| Lights, switches, fans, covers | a widget that toggles it | yes |
+| Helpers (input booleans) | a widget that toggles it | no |
+| Locks, sensors, binary sensors | a widget that shows its state | no |
+| Scenes, scripts | an action that runs it | yes |
+| Buttons | an action that presses it | no |
+
+Each gets the entity's name and its own icon where there is one. Entities hidden or disabled in Home
+Assistant, its housekeeping entities (configuration and diagnostics), and leftovers of removed
+devices aren't listed. One you already have a widget (or action) for reads **Already added**.
+Rooms are Home Assistant's areas. Nothing is put on a tile: add them under **Layout**.
+
 ### Panels
 
 ![Per-Show settings: name, layout, return home, clock, brightness, night dimming and the weather's town](images/companion-panels.png)

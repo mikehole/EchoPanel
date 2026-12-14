@@ -268,6 +268,10 @@ In the companion, open **Home Assistant**:
 The companion then gives each paired Show **its own** Home Assistant token. The Show talks to Home
 Assistant directly from then on, so Home Assistant tiles keep working with the PC off.
 
+To make widgets and actions from what Home Assistant has, open **Actions and widgets → Import from
+Home Assistant**: tick the lights, switches, scenes and so on you want, and **Import**. Then add them
+to the Show under **Layout**.
+
 You're done. [Features](features.md) covers what to put on the Show.
 
 ### Without the companion
