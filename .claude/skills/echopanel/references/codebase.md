@@ -13,7 +13,7 @@
 | `PageJumps.cs` | Tiles that go to a page, and the pages tile. |
 | `Icons.cs`, `IconIndex.cs` | Icon strings: `mdi:` or bare MDI names, `si:<slug>` brand logos, `app:<16 hex>` pictures. The picture registry (`pictures.json`). |
 | `PanelSettings.cs` | Per-Show settings: name, return home, brightness, night dimming, clock, layout id, weather place and °F. |
-| `SampleLayout.cs` | The layout used before any is saved. |
+| `SampleLayout.cs` | The demo a Show draws until a companion sends it a layout. A new companion starts from `LayoutLibrary.Starter()` instead (one empty home page), so its catalog starts empty. |
 | `Pc/PcParts.cs` | `PcPart` built-ins (media, editing keys, desktop, power, status) with name, icon, accent, confirm text and key combo; `ShortcutDefinition` (Open / Script / Keys / Sound, `Ask`, `SwitchTo`; Sound moves `App` between `Output` and `OtherOutput`, `SoundOutput.Short` names one on a tile); `PcApps` (`shell:AppsFolder\<AUMID>` targets). |
 | `Pc/KeyCombo.cs` | Parses "Ctrl+Shift+S" style combos. |
 | `Pc/PcState.cs` | What the PC reports to Shows (now playing, volume, CPU, memory, activity, app in front, outputs connected and where each sound shortcut's app plays). |

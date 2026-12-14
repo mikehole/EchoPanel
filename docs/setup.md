@@ -247,7 +247,8 @@ gets a warning first; EchoPanel is installed on it as an ordinary app, not as it
 1. On the Show, EchoPanel opens on **Pair with your PC** and lists the PCs running the companion
    on your network. Tap yours.
 2. The Show and the companion both show a **code**. If they match, approve it in the companion.
-3. The Show now draws the companion's default layout, and keeps it when the PC is off.
+3. The Show now draws the companion's default layout, and keeps it when the PC is off. A new
+   companion's layout is just the home page (clock and weather): add tiles to it under **Layout**.
 
 If the Show can't find the PC, look at the companion's **Home** page under **Connection**. It
 reports what Windows Firewall is doing: the companion needs TCP port 8790 open inbound, and your

@@ -176,16 +176,16 @@ public sealed class CompanionHost
                     : $"Layouts from {file}";
                 return saved;
             }
-            LoadMessage = "No layout saved yet: starting from the sample.";
+            LoadMessage = "No layout saved yet: starting with an empty home page.";
         }
         catch (LayoutException e) when (file is not null)
         {
             // Keep the file that couldn't be read rather than saving over it.
             var aside = Path.ChangeExtension(file, ".unreadable.json");
             File.Move(file, aside, overwrite: true);
-            LoadMessage = $"{e.Message} It was kept as {aside}; starting from the sample.";
+            LoadMessage = $"{e.Message} It was kept as {aside}; starting with an empty home page.";
         }
-        return LayoutLibrary.Of(SampleLayout.Create());
+        return LayoutLibrary.Starter();
     }
 
     public void Start(IDispatcher dispatcher)

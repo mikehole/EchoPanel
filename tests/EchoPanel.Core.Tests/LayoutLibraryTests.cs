@@ -99,4 +99,26 @@ public sealed class LayoutLibraryTests : IDisposable
         File.WriteAllText(path, """{"defaultId":"a","layouts":[{"id":"a","name":"A","layout":{"version":99,"pages":[]}}]}""");
         Assert.Contains("version 99", Assert.Throws<LayoutException>(() => store.Load()).Message);
     }
+
+    [Fact]
+    public void A_new_install_starts_with_an_empty_home_page_and_adds_nothing_to_the_catalog()
+    {
+        // The Show's sample (lights, media, scenes) is a demo: copied into a new install, every tile became
+        // a widget or action tied to nothing, which had to be deleted one by one.
+        var library = LayoutLibrary.Starter();
+
+        var page = Assert.Single(Assert.Single(library.Layouts).Layout.Pages);
+        Assert.Equal(PageStyle.Home, page.Style);
+        Assert.Empty(page.Tiles);
+        Assert.Empty(LayoutRules.Problems(library.Default.Layout));
+        Assert.Null(new TileCatalog().Adopt(library));
+    }
+
+    [Fact]
+    public void A_library_with_no_readable_layouts_becomes_the_empty_start_too()
+    {
+        var library = new LayoutLibrary { DefaultId = "x", Layouts = [] }.Normalised();
+
+        Assert.Empty(library.Default.Layout.Pages.SelectMany(p => p.Tiles));
+    }
 }

@@ -29,6 +29,16 @@ public sealed record LayoutLibrary
         return new LayoutLibrary { DefaultId = id, Layouts = [new NamedLayout { Id = id, Name = CleanName(name, FirstName), Layout = layout }] };
     }
 
+    /// <summary>
+    /// What a new install starts with: one home page (clock and weather) and no tiles, so the catalog starts
+    /// empty too. Not <see cref="SampleLayout"/>, the Show's demo, whose tiles would each become a widget or
+    /// action tied to nothing.
+    /// </summary>
+    public static LayoutLibrary Starter() => Of(new PanelLayout
+    {
+        Pages = [new PageDefinition { Id = "home", Title = "Home", Style = PageStyle.Home, Tiles = [] }],
+    });
+
     public NamedLayout Default => Find(DefaultId) ?? Layouts[0];
 
     public NamedLayout? Find(string? id) => id is null ? null : Layouts.FirstOrDefault(l => l.Id == id);
@@ -44,7 +54,7 @@ public sealed record LayoutLibrary
             .Where(l => l is { Id: not null, Layout: not null } && seen.Add(l.Id))
             .Select(l => l with { Name = CleanName(l.Name, "Layout") })
             .ToList();
-        if (layouts.Count == 0) return Of(SampleLayout.Create());
+        if (layouts.Count == 0) return Starter();
         return this with
         {
             Layouts = layouts,
