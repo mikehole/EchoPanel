@@ -201,6 +201,29 @@ public sealed class HomeAssistantLink
     }
 
     /// <summary>
+    /// Each entity's room, and whether it is hidden, disabled or housekeeping, from Home Assistant's area,
+    /// device and entity registries; null when they can't be read (not signed in, refused, too old, no answer).
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, HaRegistryEntry>?> RegistryAsync()
+    {
+        try
+        {
+            return await WithSocket(async (socket, _) =>
+            {
+                var entities = await socket.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/entity_registry/list" });
+                var devices = await socket.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/device_registry/list" });
+                var areas = await socket.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/area_registry/list" });
+                return HaRegistry.Read(entities, devices, areas);
+            });
+        }
+        catch (Exception e) when (e is HaException or IOException or System.Net.WebSockets.WebSocketException or HttpRequestException
+            or TimeoutException or OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Creates the script with this id in Home Assistant when it has none; true if it made it. Leaves one
     /// that exists alone, edited or not. False, doing nothing, while not signed in.
     /// </summary>
