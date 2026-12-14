@@ -208,13 +208,7 @@ public sealed class HomeAssistantLink
     {
         try
         {
-            return await WithSocket(async (socket, _) =>
-            {
-                var entities = await socket.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/entity_registry/list" });
-                var devices = await socket.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/device_registry/list" });
-                var areas = await socket.Call(new System.Text.Json.Nodes.JsonObject { ["type"] = "config/area_registry/list" });
-                return HaRegistry.Read(entities, devices, areas);
-            });
+            return await WithSocket((socket, _) => HaRegistry.Fetch(socket, TimeSpan.FromSeconds(10)));
         }
         catch (Exception e) when (e is HaException or IOException or System.Net.WebSockets.WebSocketException or HttpRequestException
             or TimeoutException or OperationCanceledException)

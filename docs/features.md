@@ -274,8 +274,8 @@ and **Import**:
 | Buttons | an action that presses it | no |
 
 Each gets the entity's name and its own icon where there is one. Entities hidden or disabled in Home
-Assistant, its housekeeping entities (configuration and diagnostics), and leftovers of removed
-devices aren't listed. One you already have a widget (or action) for reads **Already added**.
+Assistant, its housekeeping entities (configuration and diagnostics), those of its own services
+(Backup, Sun, forecasts), and leftovers of removed devices aren't listed. One you already have a widget (or action) for reads **Already added**.
 Rooms are Home Assistant's areas. Nothing is put on a tile: add them under **Layout**.
 
 ### Panels

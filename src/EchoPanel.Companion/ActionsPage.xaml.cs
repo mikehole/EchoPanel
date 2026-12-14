@@ -126,19 +126,24 @@ public partial class ActionsPage : ContentPage
 
     // ---- The tree
 
+    /// <summary>A row of the tree: <see cref="Sig"/> is everything it shows, so a row whose signature is unchanged is kept.</summary>
+    readonly record struct TreeRow(string Sig, Func<View> Make);
+
+    /// <summary>The signatures of the rows the tree shows now, in order.</summary>
+    List<string> shownRows = [];
+
     void RefreshTree()
     {
         var catalog = Catalog;
-        // Rebuilt whole, so put back where it was scrolled to: a row tapped stays under the pointer.
         var scrolled = TreeScroll.ScrollY;
-        Tree.Children.Clear();
+        var next = new List<TreeRow>();
 
-        Tree.Children.Add(Branch(HaBranch, "Home Assistant", "home-assistant", 0));
+        next.Add(Branch(HaBranch, "Home Assistant", "home-assistant", 0));
         if (!folded.Contains(HaBranch))
         {
             var connected = Ha.Status == HomeAssistantLink.State.Connected;
             if (connected && catalog.Widgets.Count == 0 && catalog.Actions.Count == 0)
-                Tree.Children.Add(Row(1, null, new Label
+                next.Add(new TreeRow("pointer", () => Row(1, null, new Label
                 {
                     FontSize = 12, TextColor = Theme.TextSecondary, LineBreakMode = LineBreakMode.WordWrap,
                     FormattedText = new FormattedString
@@ -150,73 +155,99 @@ public partial class ActionsPage : ContentPage
                             new Span { Text = ", or add one with +." },
                         },
                     },
-                }, () => _ = Import()));
-            Tree.Children.Add(connected
+                }, () => _ = Import())));
+            next.Add(connected
                 ? Adder("Import from Home Assistant", 1, () => _ = Import())
-                : Row(1, null, new Label
+                : new TreeRow("not-connected", () => Row(1, null, new Label
                 {
                     Text = "Import from Home Assistant: connect Home Assistant on the Home Assistant page first.",
                     FontSize = 12, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.WordWrap,
-                }, null));
-            Tree.Children.Add(Branch(WidgetsBranch, "Widgets", null, 1));
+                }, null)));
+            next.Add(Branch(WidgetsBranch, "Widgets", null, 1));
             if (!folded.Contains(WidgetsBranch))
             {
-                foreach (var w in catalog.Widgets) Tree.Children.Add(Leaf(w.Id, w.Name, w.EntityId ?? "Not linked yet", 2));
-                Tree.Children.Add(Adder("+ Widget", 2, AddWidget));
+                foreach (var w in catalog.Widgets) next.Add(Leaf(w.Id, w.Name, w.EntityId ?? "Not linked yet", 2));
+                next.Add(Adder("+ Widget", 2, AddWidget));
             }
-            Tree.Children.Add(Branch(ActionsBranch, "Actions", null, 1));
+            next.Add(Branch(ActionsBranch, "Actions", null, 1));
             if (!folded.Contains(ActionsBranch))
             {
                 foreach (var a in catalog.Actions)
-                    Tree.Children.Add(Leaf(a.Id, a.Name, a.Service is { } s && a.EntityId is { } e ? $"{s} · {e}" : "Not linked yet", 2));
-                Tree.Children.Add(Adder("+ Action", 2, AddAction));
+                    next.Add(Leaf(a.Id, a.Name, a.Service is { } s && a.EntityId is { } e ? $"{s} · {e}" : "Not linked yet", 2));
+                next.Add(Adder("+ Action", 2, AddAction));
             }
-            Tree.Children.Add(Branch(PromptsBranch, "Prompts", null, 1));
+            next.Add(Branch(PromptsBranch, "Prompts", null, 1));
             if (!folded.Contains(PromptsBranch))
             {
-                foreach (var p in catalog.Prompts) Tree.Children.Add(Leaf(p.Id, p.Name, FirstLine(p.Text) ?? "No prompt yet", 2));
-                Tree.Children.Add(Adder("+ Prompt", 2, AddPrompt));
+                foreach (var p in catalog.Prompts) next.Add(Leaf(p.Id, p.Name, FirstLine(p.Text) ?? "No prompt yet", 2));
+                next.Add(Adder("+ Prompt", 2, AddPrompt));
             }
         }
 
-        Tree.Children.Add(Branch(ZoomBranch, "Zoom", "video", 0));
+        next.Add(Branch(ZoomBranch, "Zoom", "video", 0));
         if (!folded.Contains(ZoomBranch))
         {
             foreach (var part in ZoomParts.All)
-                Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchZoom(part, on)));
-            Tree.Children.Add(Branch(MeetingsBranch, "Meetings", null, 1));
+                next.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchZoom(part, on)));
+            next.Add(Branch(MeetingsBranch, "Meetings", null, 1));
             if (!folded.Contains(MeetingsBranch))
             {
                 foreach (var m in catalog.Meetings)
-                    Tree.Children.Add(Leaf(m.Id, m.Name, ZoomMeeting.Parse(m.Link, out _) is { } link ? $"Joins {link.DisplayId}" : "No link yet", 2));
-                Tree.Children.Add(Adder("+ Meeting", 2, AddMeeting));
+                    next.Add(Leaf(m.Id, m.Name, ZoomMeeting.Parse(m.Link, out _) is { } link ? $"Joins {link.DisplayId}" : "No link yet", 2));
+                next.Add(Adder("+ Meeting", 2, AddMeeting));
             }
         }
 
-        Tree.Children.Add(Branch(PcBranch, "PC", "monitor", 0));
+        next.Add(Branch(PcBranch, "PC", "monitor", 0));
         if (!folded.Contains(PcBranch))
         {
             foreach (var group in Enum.GetValues<PcGroup>())
             {
-                Tree.Children.Add(Branch(GroupBranch(group), PcParts.GroupName(group), null, 1));
+                next.Add(Branch(GroupBranch(group), PcParts.GroupName(group), null, 1));
                 if (folded.Contains(GroupBranch(group))) continue;
                 foreach (var part in PcParts.All.Where(p => p.Group == group))
-                    Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 2, on => _ = SwitchPc(part, on)));
+                    next.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 2, on => _ = SwitchPc(part, on)));
             }
-            Tree.Children.Add(Branch(ShortcutsBranch, "Shortcuts", null, 1));
+            next.Add(Branch(ShortcutsBranch, "Shortcuts", null, 1));
             if (!folded.Contains(ShortcutsBranch))
             {
-                foreach (var x in catalog.Shortcuts) Tree.Children.Add(Leaf(x.Id, x.Name, x.Problem() is null ? DoesText(x) : "Not set up", 2));
-                Tree.Children.Add(Adder("+ Shortcut", 2, AddShortcut));
+                foreach (var x in catalog.Shortcuts) next.Add(Leaf(x.Id, x.Name, x.Problem() is null ? DoesText(x) : "Not set up", 2));
+                next.Add(Adder("+ Shortcut", 2, AddShortcut));
             }
         }
 
-        Tree.Children.Add(Branch(VoiceBranch, "Voice", "microphone", 0));
+        next.Add(Branch(VoiceBranch, "Voice", "microphone", 0));
         if (!folded.Contains(VoiceBranch))
             foreach (var part in VoiceParts.All)
-                Tree.Children.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchVoice(part, on)));
+                next.Add(Ticked(part.Id, part.Name, catalog.IsOn(part.Part), 1, on => _ = SwitchVoice(part, on)));
 
+        Show(next);
         if (scrolled > 0) Dispatcher.Dispatch(() => _ = TreeScroll.ScrollToAsync(0, scrolled, false));
+    }
+
+    /// <summary>
+    /// Puts <paramref name="next"/> in the tree, making only the rows that changed: with hundreds of widgets,
+    /// making every row again took seconds on each click.
+    /// </summary>
+    void Show(List<TreeRow> next)
+    {
+        if (next.Count == shownRows.Count && Tree.Children.Count == shownRows.Count)
+        {
+            for (var i = 0; i < next.Count; i++)
+                if (next[i].Sig != shownRows[i]) Tree.Children[i] = next[i].Make();
+        }
+        else
+        {
+            var old = Tree.Children.Count == shownRows.Count ? shownRows : [];
+            if (old.Count == 0) Tree.Children.Clear();
+            var same = 0;
+            while (same < next.Count && same < old.Count && next[same].Sig == old[same]) same++;
+            var end = 0;
+            while (end < next.Count - same && end < old.Count - same && next[^(end + 1)].Sig == old[^(end + 1)]) end++;
+            for (var i = old.Count - end - 1; i >= same; i--) Tree.Children.RemoveAt(i);
+            for (var i = same; i < next.Count - end; i++) Tree.Children.Insert(i, next[i].Make());
+        }
+        shownRows = next.Select(r => r.Sig).ToList();
     }
 
     /// <summary>A prompt's first line, cut to fit under its name in the tree.</summary>
@@ -267,9 +298,14 @@ public partial class ActionsPage : ContentPage
         return row;
     }
 
-    View Branch(string key, string title, string? icon, int depth)
+    TreeRow Branch(string key, string title, string? icon, int depth)
     {
         var open = !folded.Contains(key);
+        return new TreeRow($"branch|{key}|{title}|{depth}|{open}", () => BranchView(key, title, icon, depth, open));
+    }
+
+    View BranchView(string key, string title, string? icon, int depth, bool open)
+    {
         View body = new Label
         {
             Text = title, FontFamily = "OpenSansSemibold", FontSize = depth == 0 ? 15 : 13,
@@ -286,10 +322,11 @@ public partial class ActionsPage : ContentPage
         return row;
     }
 
-    View Leaf(string id, string name, string detail, int depth)
+    TreeRow Leaf(string id, string name, string detail, int depth)
     {
         var tiles = TileCatalog.TilesUsing(host.Layouts, id);
-        return Row(depth, null, new VerticalStackLayout
+        var selected = id == selectedId;
+        return new TreeRow($"leaf|{id}|{name}|{detail}|{tiles}|{depth}|{selected}", () => Row(depth, null, new VerticalStackLayout
         {
             Children =
             {
@@ -300,18 +337,24 @@ public partial class ActionsPage : ContentPage
                     FontSize = 11, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.TailTruncation,
                 },
             },
-        }, () => Select(id), selected: id == selectedId);
+        }, () => Select(id), selected: selected));
     }
 
     /// <summary>A built-in part: its tick switches it on or off; the rest of the row opens it.</summary>
-    View Ticked(string id, string name, bool on, int depth, Action<bool> @switch)
+    TreeRow Ticked(string id, string name, bool on, int depth, Action<bool> @switch)
+    {
+        var tiles = TileCatalog.TilesUsing(host.Layouts, id);
+        var selected = id == selectedId;
+        return new TreeRow($"ticked|{id}|{name}|{on}|{tiles}|{depth}|{selected}", () => TickedView(id, name, on, depth, @switch, tiles, selected));
+    }
+
+    View TickedView(string id, string name, bool on, int depth, Action<bool> @switch, int tiles, bool selected)
     {
         var tick = Glyph(on ? "checkbox-marked" : "checkbox-blank-outline", on ? Theme.Teal : Theme.TextMuted, 20);
         var tickTap = new TapGestureRecognizer();
         tickTap.Tapped += (_, _) => @switch(!on);
         tick.GestureRecognizers.Add(tickTap);
         ToolTipProperties.SetText(tick, on ? $"Switch {name} off" : $"Switch {name} on");
-        var tiles = TileCatalog.TilesUsing(host.Layouts, id);
         return Row(depth, tick, new VerticalStackLayout
         {
             Children =
@@ -319,11 +362,11 @@ public partial class ActionsPage : ContentPage
                 new Label { Text = name, FontSize = 14, TextColor = on ? Theme.Text : Theme.TextSecondary },
                 new Label { Text = on ? TilesText(tiles) : "Off", FontSize = 11, TextColor = Theme.TextMuted },
             },
-        }, () => Select(id), selected: id == selectedId);
+        }, () => Select(id), selected: selected);
     }
 
-    static View Adder(string text, int depth, System.Action add) =>
-        Row(depth, null, new Label { Text = text, FontSize = 13, TextColor = Theme.Teal, VerticalOptions = LayoutOptions.Center }, add);
+    static TreeRow Adder(string text, int depth, System.Action add) =>
+        new($"adder|{text}|{depth}", () => Row(depth, null, new Label { Text = text, FontSize = 13, TextColor = Theme.Teal, VerticalOptions = LayoutOptions.Center }, add));
 
     static string TilesText(int tiles) => tiles == 0 ? "on no tile" : tiles == 1 ? "on 1 tile" : $"on {tiles} tiles";
 

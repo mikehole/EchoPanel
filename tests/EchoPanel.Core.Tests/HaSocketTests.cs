@@ -115,6 +115,35 @@ public sealed class HaSocketTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Registries_that_never_answer_give_up_within_the_limit()
+    {
+        await using var ha = await HaSocket.Connect(address, "good");
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+        var read = await HaRegistry.Fetch(ha, TimeSpan.FromMilliseconds(300));
+
+        Assert.Null(read);
+        Assert.InRange(timer.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task Registries_are_read_together_into_rooms()
+    {
+        answer = c => c["type"]!.GetValue<string>() switch
+        {
+            "config/entity_registry/list" => [Ok(c, """[{"entity_id":"light.k","area_id":"kitchen"}]""")],
+            "config/device_registry/list" => [Ok(c, "[]")],
+            "config/area_registry/list" => [Ok(c, """[{"area_id":"kitchen","name":"Kitchen"}]""")],
+            _ => [],
+        };
+        await using var ha = await HaSocket.Connect(address, "good");
+
+        var read = await HaRegistry.Fetch(ha, TimeSpan.FromSeconds(5));
+
+        Assert.Equal("Kitchen", read!["light.k"].Room);
+    }
+
+    [Fact]
     public void State_attributes_give_icon_device_class_and_restored()
     {
         using var full = JsonDocument.Parse("""{"entity_id":"sensor.t","state":"21","attributes":{"icon":"mdi:thermometer","device_class":"temperature","restored":true}}""");

@@ -82,6 +82,8 @@ Listed: entities of a ticked kind, from the companion's current state list, **ex
 
 - entities Home Assistant keeps only as leftovers of something removed (state attribute
   `restored: true`).
+- entities of Home Assistant's own services, such as Backup, Sun and forecasts (their device's
+  `entry_type` is `service`). Added 2026-12-14 after the live check listed backup sensors.
 
 Entities that are `unavailable` or `unknown` are still listed (a light switched off at the wall is
 unavailable), with that state shown in their row. *(Claude's call.)*

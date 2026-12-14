@@ -61,6 +61,23 @@ public sealed class HaImportTests
     }
 
     [Fact]
+    public void Entities_of_home_assistants_own_services_are_not_listed()
+    {
+        var registry = Registry(
+            """
+            [
+              {"entity_id":"sensor.backup_last_attempted_automatic_backup","device_id":"backup"},
+              {"entity_id":"sensor.lamp_power","device_id":"plug"}
+            ]
+            """,
+            """[{"id":"backup","entry_type":"service","area_id":null},{"id":"plug","entry_type":null,"area_id":null}]""");
+
+        var listed = List([E("sensor.backup_last_attempted_automatic_backup"), E("sensor.lamp_power")], registry);
+
+        Assert.Equal(["sensor.lamp_power"], listed.Select(c => c.Entity.EntityId));
+    }
+
+    [Fact]
     public void Leftovers_are_not_listed_but_unavailable_ones_are()
     {
         var listed = List([E("light.gone", restored: true, state: "unavailable"), E("light.wall", state: "unavailable")]);

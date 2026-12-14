@@ -56,6 +56,8 @@ public sealed class ImportPopup : Popup<IReadOnlyList<ImportCandidate>>
         void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 
+    static readonly string EmptyText = "Nothing of the kinds ticked here.";
+
     readonly Label note;
     readonly FlexLayout kinds;
     readonly Picker room;
@@ -95,24 +97,47 @@ public sealed class ImportPopup : Popup<IReadOnlyList<ImportCandidate>>
         catch (Exception e) { note.Text = $"Couldn't read Home Assistant: {e.Message}"; note.IsVisible = true; }
     }
 
+    /// <summary>
+    /// Lists the entities straight away from the states the companion already has, then, once Home
+    /// Assistant's registries are read (or not), lists them again with rooms and without hidden ones,
+    /// keeping what was ticked.
+    /// </summary>
     async Task LoadOnce(HomeAssistantLink ha, TileCatalog catalog)
     {
-        var registry = await ha.RegistryAsync();
         var icons = IconChoices.Index.All.Select(e => e.Icon).ToHashSet(StringComparer.Ordinal);
-        rows = HaImport.Candidates(ha.States, registry, catalog, icons.Contains).Select(c => new Row(c)).ToList();
-        foreach (var row in rows) row.PropertyChanged += (_, e) => { if (!bulk && e.PropertyName == nameof(Row.Ticked)) Counted(); };
+        List(HaImport.Candidates(ha.States, null, catalog, icons.Contains), rooms: false);
+        note.Text = "Reading rooms from Home Assistant…";
+        note.IsVisible = true;
 
-        room.IsVisible = registry is not null;
+        var registry = await ha.RegistryAsync();
+        List(HaImport.Candidates(ha.States, registry, catalog, icons.Contains), rooms: registry is not null);
+        note.Text = registry is null ? "Rooms and hidden entities couldn't be read from Home Assistant, so every entity of these kinds is listed." : "";
+        note.IsVisible = note.Text.Length > 0;
+    }
+
+    void List(IReadOnlyList<ImportCandidate> candidates, bool rooms)
+    {
+        var ticked = rows.Where(r => r.Ticked).Select(r => r.Candidate.Entity.EntityId).ToHashSet(StringComparer.Ordinal);
+        rows = candidates.Select(c => new Row(c)).ToList();
+        bulk = true;
+        foreach (var row in rows)
+        {
+            row.Ticked = ticked.Contains(row.Candidate.Entity.EntityId);
+            row.PropertyChanged += (_, e) => { if (!bulk && e.PropertyName == nameof(Row.Ticked)) Counted(); };
+        }
+        bulk = false;
+
+        var picked = room.SelectedIndex > 0 ? room.Items[room.SelectedIndex] : null;
+        room.IsVisible = rooms;
         room.Items.Clear();
         room.Items.Add(AllRooms);
         foreach (var name in rows.Select(r => r.Candidate.Room).OfType<string>().Distinct().Order(StringComparer.CurrentCultureIgnoreCase))
             room.Items.Add(name);
         if (rows.Any(r => r.Candidate.Room is null)) room.Items.Add(NoRoom);
-        room.SelectedIndex = 0;
+        room.SelectedIndex = picked is null ? 0 : Math.Max(0, room.Items.IndexOf(picked));
 
-        note.Text = registry is null ? "Rooms and hidden entities couldn't be read from Home Assistant, so every entity of these kinds is listed." : "";
-        note.IsVisible = note.Text.Length > 0;
         search.IsEnabled = tickAll.IsEnabled = true;
+        list.EmptyView = EmptyText;
         Show();
     }
 
@@ -243,7 +268,6 @@ public sealed class ImportPopup : Popup<IReadOnlyList<ImportCandidate>>
                 row.GestureRecognizers.Add(tap);
                 return row;
             }),
-            EmptyView = new Label { Text = "Nothing of the kinds ticked here.", FontSize = 13, TextColor = Theme.TextMuted, Margin = new Thickness(6, 10) },
         };
 
         var content = new VerticalStackLayout { Spacing = 10, Children = { note, kinds, filters, list } };
