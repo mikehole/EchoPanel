@@ -245,8 +245,9 @@ gets a warning first; EchoPanel is installed on it as an ordinary app, not as it
 
 ### Pair the Show with the companion
 
-1. On the Show, EchoPanel opens on **Pair with your PC** and lists the PCs running the companion
-   on your network. Tap yours.
+1. Installed with **Add a Show**, the Show starts pairing with that PC by itself: go to step 2.
+   Otherwise EchoPanel opens on **Pair with your PC** and lists the PCs running the companion on
+   your network. Tap yours.
 2. The Show and the companion both show a **code**. If they match, approve it in the companion.
 3. The Show now draws the companion's default layout, and keeps it when the PC is off. A new
    companion's layout is just the home page (clock and weather): add tiles to it under **Layout**.

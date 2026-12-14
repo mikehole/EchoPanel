@@ -18,11 +18,12 @@ public static partial class PairOffer
     public static bool IsCompanionId(string? id) => id is not null && CompanionId().IsMatch(id);
 
     /// <summary>
-    /// Already paired with it: nothing to do. Not paired: pair straight away. Paired with another PC:
-    /// ask on the Show first, as pairing replaces that one.
+    /// Already paired with it, or in the middle of pairing (Install pressed twice, or a PC already
+    /// tapped on the Show): nothing to do, so a code being checked isn't replaced. Not paired: pair
+    /// straight away. Paired with another PC: ask on the Show first, as pairing replaces that one.
     /// </summary>
-    public static PairOfferStep Decide(string offeredId, string? pairedId) =>
-        pairedId == offeredId ? PairOfferStep.Ignore
+    public static PairOfferStep Decide(string offeredId, string? pairedId, bool pairing = false) =>
+        pairedId == offeredId || pairing ? PairOfferStep.Ignore
         : string.IsNullOrEmpty(pairedId) ? PairOfferStep.PairNow
         : PairOfferStep.Ask;
 

@@ -210,6 +210,8 @@ public sealed class ShowInstaller(
                 await device.SetHomeActivityAsync(AdbDevice.MainActivity, ct);
             // Not paired with this PC: open it asking to pair with this one, which also gets a Show still
             // paired with a companion that's gone (reinstalled, say) out of waiting for it.
+            var pairedBefore = paired;
+            if (replaced) paired = false; // removing it removed its pairing too
             var offerId = paired ? null : companionId();
             var offered = offerId is not null;
             if (offerId is not null) await device.OfferPairingAsync(offerId, ct);
@@ -233,7 +235,7 @@ public sealed class ShowInstaller(
                     _ when offered => $"Installed. {approve}",
                     _ => "Installed. On the Show, choose this PC to pair.",
                 };
-            if (replaced && paired) text += " Its old entry in Panels can be forgotten there.";
+            if (replaced && pairedBefore) text += " Its old entry in Panels can be forgotten there.";
             if (hint) text += "\n\n" + ShowAdb.RootedHint;
             Set(text);
         }

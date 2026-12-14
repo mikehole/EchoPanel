@@ -73,6 +73,13 @@ public class PairAgainTests
     }
 
     [Fact]
+    public void Offer_while_already_pairing_is_ignored()
+    {
+        Assert.Equal(PairOfferStep.Ignore, PairOffer.Decide(Here, null, pairing: true));
+        Assert.Equal(PairOfferStep.PairNow, PairOffer.Decide(Here, null, pairing: false));
+    }
+
+    [Fact]
     public void Only_companion_ids_are_offers()
     {
         Assert.True(PairOffer.IsCompanionId(Here));

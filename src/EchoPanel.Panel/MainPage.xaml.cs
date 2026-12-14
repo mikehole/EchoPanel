@@ -196,13 +196,17 @@ public partial class MainPage : ContentPage
     {
         if (!link.Lost) return;
         Confirm.Ask($"Can't find {link.CompanionName ?? "your PC"}. If EchoPanel Companion was reinstalled, pair with it again.",
-            "Pair with another PC", "Keep waiting", link.Forget);
+            "Pair with another PC", "Keep waiting", () =>
+            {
+                if (link.Lost) link.Forget(); // not if it came back while the question was up
+            });
     }
 
     /// <summary>A companion's Add a Show asked this Show to pair with it (<see cref="PairOffer"/>).</summary>
     async void TakePairRequest()
     {
-        if (PairRequests.Take() is not { } id || PairOffer.Decide(id, link.PairedCompanionId) == PairOfferStep.Ignore) return;
+        if (PairRequests.Take() is not { } id ||
+            PairOffer.Decide(id, link.PairedCompanionId, link.State == LinkState.Pairing) == PairOfferStep.Ignore) return;
 
         // It has only just started, or the Show only just came up: give mDNS time to find it.
         FoundCompanion? companion = null;
@@ -211,11 +215,15 @@ public partial class MainPage : ContentPage
         if (companion is null)
         {
             Android.Util.Log.Info("EchoPanel", $"pair offer: {id} not found");
-            link.Tell("Couldn't find the PC that asked to pair. Choose it here once it shows.");
+            if (link.State == LinkState.Paired)
+                Confirm.Ask($"A PC asked to pair, but this Show can't see it. Pair with another PC instead of {link.CompanionName ?? "this one"}?",
+                    "Pair with another PC", "No", link.Forget);
+            else
+                link.Tell("Couldn't find the PC that asked to pair. Choose it here once it shows.");
             return;
         }
 
-        switch (PairOffer.Decide(id, link.PairedCompanionId)) // again: it may have paired meanwhile
+        switch (PairOffer.Decide(id, link.PairedCompanionId, link.State == LinkState.Pairing)) // again: things may have moved on
         {
             case PairOfferStep.PairNow:
                 link.Pair(companion);

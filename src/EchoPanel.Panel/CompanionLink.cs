@@ -286,11 +286,13 @@ public sealed class CompanionLink
                     continue;
                 }
 
-                using var stream = streaming = new CancellationTokenSource();
+                // Not disposed: Unpair may cancel it at any time, and it holds no timer.
+                var stream = streaming = new CancellationTokenSource();
                 try
                 {
                     await foreach (var update in client.Follow(companion.Address, Preferences.Get(TokenKey, "")!, ct: stream.Token))
                     {
+                        if (stream.IsCancellationRequested) break; // forgotten: nothing more from that PC
                         failures = 0;
                         SetConnected(true);
                         switch (update)
