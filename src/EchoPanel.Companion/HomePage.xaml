@@ -82,6 +82,14 @@
                            Text="Shows on this network can find this PC and ask to pair." />
                 </VerticalStackLayout>
 
+                <VerticalStackLayout x:Name="UpdatesSection" Spacing="6">
+                    <Label Text="Updates" Style="{StaticResource Heading}" />
+                    <HorizontalStackLayout Spacing="12">
+                        <Label x:Name="CheckLine" FontSize="14" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
+                        <Button x:Name="CheckButton" Text="Check for updates" Clicked="OnCheck" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+
             </VerticalStackLayout>
         </ScrollView>
     </Grid>

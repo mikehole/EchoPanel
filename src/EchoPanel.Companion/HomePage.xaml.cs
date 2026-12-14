@@ -51,6 +51,11 @@ public partial class HomePage : ContentPage
     void RefreshUpdate()
     {
         var updates = host.Updates;
+        // A companion that can't update itself (a debug build, say) has nothing to check.
+        UpdatesSection.IsVisible = updates.CanUpdateItself;
+        CheckLine.Text = EchoPanel.Core.Updates.UpdateCheck.Line(CompanionFiles.Version, updates.Available, updates.CheckedAt,
+            updates.Checking, updates.CheckFailed);
+        CheckButton.IsEnabled = !updates.Checking && !updates.Busy;
         UpdateBar.IsVisible = updates.Available is not null;
         if (updates.Available is not { } version) return;
         UpdateTitle.Text = $"EchoPanel {version} is available";
@@ -64,6 +69,8 @@ public partial class HomePage : ContentPage
         NotesButton.IsVisible = !string.IsNullOrWhiteSpace(updates.Notes);
         UpdateNotes.Text = updates.Notes?.Trim();
     }
+
+    async void OnCheck(object? sender, EventArgs e) => await host.Updates.CheckAsync(CancellationToken.None);
 
     void OnNotes(object? sender, EventArgs e) => UpdateNotes.IsVisible = !UpdateNotes.IsVisible;
 

@@ -62,6 +62,15 @@ public sealed class CompanionUpdates
     /// <summary>Downloading an update right now.</summary>
     public bool Busy { get; private set; }
 
+    /// <summary>Looking for a newer release right now.</summary>
+    public bool Checking { get; private set; }
+
+    /// <summary>When the last check finished (local time), or null before the first.</summary>
+    public DateTime? CheckedAt { get; private set; }
+
+    /// <summary>Why the last check failed, or null.</summary>
+    public string? CheckFailed { get; private set; }
+
     /// <summary>
     /// Whether this companion's own version was released, so its Show app can be installed from it. A
     /// companion built and installed locally usually wasn't, and then offers its Shows nothing.
@@ -82,10 +91,26 @@ public sealed class CompanionUpdates
         });
     }
 
-    /// <summary>Looks for a newer release. A failed check (offline, GitHub busy) is quiet: the next one tries again.</summary>
+    /// <summary>
+    /// Looks for a newer release, on a timer or when Check for updates is pressed. A failed check
+    /// (offline, GitHub busy) only shows beside that button: the next one tries again.
+    /// </summary>
     public async Task CheckAsync(CancellationToken ct)
     {
-        if (!CanUpdateItself || Busy) return;
+        if (!CanUpdateItself || Busy || Checking) return;
+        Checking = true;
+        Changed?.Invoke();
+        try { await LookAsync(ct); }
+        finally
+        {
+            Checking = false;
+            CheckedAt = DateTime.Now;
+            Changed?.Invoke();
+        }
+    }
+
+    async Task LookAsync(CancellationToken ct)
+    {
         if (!OwnReleaseExists && await ReleaseExistsAsync(CompanionFiles.Version, ct))
         {
             OwnReleaseExists = true;
@@ -97,11 +122,12 @@ public sealed class CompanionUpdates
             info = found;
             Available = found is not null && ReleaseVersion.TryParse(found.TargetFullRelease.Version.ToString(), out var v) && v > CompanionFiles.Version ? v : null;
             Notes = Available is null ? null : found!.TargetFullRelease.NotesMarkdown;
-            Changed?.Invoke();
+            CheckFailed = null;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             Debug.WriteLine($"Updates: check failed: {e.Message}");
+            CheckFailed = e.Message;
         }
     }
 

@@ -305,8 +305,10 @@ Then pair it as above.
 ## Updates
 
 Every change to EchoPanel is published as a new release. The companion looks for one when it
-starts and every six hours after, and when there is one it says so, in a Windows notification and
-at the top of its **Home** page. **What's new** lists the changes. **Update** then:
+starts and every six hours after; **Check for updates**, under **Updates** at the bottom of its
+**Home** page, looks straight away, and says which version this is and when it last looked. When
+there is one it says so, in a Windows notification and at the top of its **Home** page. **What's
+new** lists the changes. **Update** then:
 
 1. downloads the new companion and the Show app, and checks the Show app against the release's
    `SHA256SUMS.txt`;
