@@ -369,6 +369,28 @@ public sealed class HomeAssistantLink
     }
 
     /// <summary>
+    /// Reads every entity and each domain's services again, without the Checking state <see cref="Check"/>
+    /// shows: an entity added in Home Assistant since the companion connected is in neither otherwise.
+    /// Keeps what it had when Home Assistant doesn't answer; does nothing while not connected.
+    /// </summary>
+    public async Task ReadAgain()
+    {
+        if (Status != State.Connected || Address is not { } address) return;
+        try
+        {
+            var api = new HaApi(http, address);
+            var token = await Access(api);
+            var states = (await api.GetStates(token)).OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var services = await api.GetServices(token);
+            if (Status != State.Connected) return; // signed out meanwhile
+            States = states;
+            Services = services;
+        }
+        catch (Exception e) when (e is HaException or HttpRequestException or TaskCanceledException) { return; }
+        Raise();
+    }
+
+    /// <summary>
     /// Forgets the sign-in, revoking it in Home Assistant first if it was one the companion made, and
     /// deletes the Shows' tokens while it still can.
     /// </summary>

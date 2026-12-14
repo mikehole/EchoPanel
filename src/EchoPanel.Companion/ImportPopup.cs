@@ -109,6 +109,7 @@ public sealed class ImportPopup : Popup<IReadOnlyList<ImportCandidate>>
         note.Text = "Reading rooms from Home Assistant…";
         note.IsVisible = true;
 
+        await ha.ReadAgain(); // for what was added in Home Assistant since the companion connected
         var registry = await ha.RegistryAsync();
         List(HaImport.Candidates(ha.States, registry, catalog, icons.Contains), rooms: registry is not null);
         note.Text = registry is null ? "Rooms and hidden entities couldn't be read from Home Assistant, so every entity of these kinds is listed." : "";

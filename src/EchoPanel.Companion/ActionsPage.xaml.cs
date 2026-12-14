@@ -74,6 +74,7 @@ public partial class ActionsPage : ContentPage
         RefreshEditor();
         liveTimer.Start();
         host.LiveOnScreen = IsLive;
+        _ = host.HomeAssistant.ReadAgain(); // new entities and services, for choosing what a tile shows or does
     }
 
     protected override void OnDisappearing()
