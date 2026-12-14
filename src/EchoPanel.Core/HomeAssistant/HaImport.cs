@@ -66,7 +66,7 @@ public static class HaImport
     static readonly Dictionary<string, ImportKind> ByDomain = Kinds.ToDictionary(k => k.Domain, StringComparer.Ordinal);
 
     /// <summary>
-    /// Every entity of a kind the import offers, sorted by name, except leftovers and, when the registries
+    /// Every entity of a kind the import offers, sorted by name, except leftovers, the companion's own reply script and, when the registries
     /// could be read (<paramref name="registry"/> not null), hidden, disabled and housekeeping entities.
     /// </summary>
     public static IReadOnlyList<ImportCandidate> Candidates(IEnumerable<HaEntity> states, IReadOnlyDictionary<string, HaRegistryEntry>? registry,
@@ -77,7 +77,7 @@ public static class HaImport
         var list = new List<ImportCandidate>();
         foreach (var entity in states)
         {
-            if (entity.Restored || !ByDomain.TryGetValue(entity.Domain, out var kind)) continue;
+            if (entity.Restored || entity.EntityId == Prompts.PromptReply.Service || !ByDomain.TryGetValue(entity.Domain, out var kind)) continue;
             var facts = registry?.GetValueOrDefault(entity.EntityId);
             if (facts is { Excluded: true }) continue;
             var added = (kind.Makes == ImportMakes.Widget ? widgets : actions).Contains(entity.EntityId);

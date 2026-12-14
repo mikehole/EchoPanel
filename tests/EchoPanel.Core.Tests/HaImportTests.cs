@@ -40,6 +40,10 @@ public sealed class HaImportTests
         Assert.Empty(List([E("device_tracker.p"), E("update.x"), E("sun.sun")]));
 
     [Fact]
+    public void The_companions_own_reply_script_is_not_listed() =>
+        Assert.Equal(["script.movie"], List([E("script.echopanel_reply"), E("script.movie")]).Select(c => c.Entity.EntityId));
+
+    [Fact]
     public void Hidden_disabled_and_housekeeping_entities_are_not_listed()
     {
         var registry = Registry("""

@@ -51,11 +51,12 @@ public abstract class Popup<T> : ContentView
     }
 
     /// <summary>A button at the top right, before Cancel.</summary>
-    protected void AddButton(string text, Action clicked)
+    protected Button AddButton(string text, Action clicked)
     {
         var button = Button(text);
         button.Clicked += (_, _) => clicked();
         buttons.Add(button);
+        return button;
     }
 
     static Button Button(string text) => new()

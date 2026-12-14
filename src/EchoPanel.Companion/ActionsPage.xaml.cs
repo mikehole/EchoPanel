@@ -136,6 +136,28 @@ public partial class ActionsPage : ContentPage
         Tree.Children.Add(Branch(HaBranch, "Home Assistant", "home-assistant", 0));
         if (!folded.Contains(HaBranch))
         {
+            var connected = Ha.Status == HomeAssistantLink.State.Connected;
+            if (connected && catalog.Widgets.Count == 0 && catalog.Actions.Count == 0)
+                Tree.Children.Add(Row(1, null, new Label
+                {
+                    FontSize = 12, TextColor = Theme.TextSecondary, LineBreakMode = LineBreakMode.WordWrap,
+                    FormattedText = new FormattedString
+                    {
+                        Spans =
+                        {
+                            new Span { Text = "Nothing here yet. " },
+                            new Span { Text = "Import from Home Assistant", TextColor = Theme.Teal, FontFamily = "OpenSansSemibold" },
+                            new Span { Text = ", or add one with +." },
+                        },
+                    },
+                }, () => _ = Import()));
+            Tree.Children.Add(connected
+                ? Adder("Import from Home Assistant", 1, () => _ = Import())
+                : Row(1, null, new Label
+                {
+                    Text = "Import from Home Assistant: connect Home Assistant on the Home Assistant page first.",
+                    FontSize = 12, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.WordWrap,
+                }, null));
             Tree.Children.Add(Branch(WidgetsBranch, "Widgets", null, 1));
             if (!folded.Contains(WidgetsBranch))
             {
@@ -339,6 +361,26 @@ public partial class ActionsPage : ContentPage
         Change(next);
         Select(id);
         NameEntry.Focus();
+    }
+
+    /// <summary>
+    /// Import from Home Assistant: adds the entities ticked as widgets and actions, to the catalog as it is
+    /// when Import is pressed (so nothing is added twice), and opens the first one added.
+    /// </summary>
+    async Task Import()
+    {
+        Flush();
+        if (await ImportPopup.Choose(this, Ha, Catalog) is not { Count: > 0 } chosen) return;
+        Flush();
+        var before = Catalog;
+        var (next, widgets, actions) = HaImport.Apply(before, chosen);
+        var summary = HaImport.Summary(widgets, actions);
+        if (widgets + actions == 0) { Status.Text = summary + "."; return; }
+        Change(next);
+        var saved = Status.Text;
+        var first = next.Widgets.FirstOrDefault(w => before.FindWidget(w.Id) is null)?.Id ?? next.Actions.First(a => before.FindAction(a.Id) is null).Id;
+        Select(first);
+        Status.Text = saved.StartsWith("Couldn't", StringComparison.Ordinal) ? $"{summary}, but {saved}" : summary + ".";
     }
 
     void AddWidget() => Add(c => (c.AddWidget("New widget", out var id), id));
