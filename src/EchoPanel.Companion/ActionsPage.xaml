@@ -92,6 +92,7 @@
                             <Button x:Name="DoesScript" Text="Run a script" Clicked="OnDoesScript" />
                             <Button x:Name="DoesKeys" Text="Press keys" Clicked="OnDoesKeys" />
                             <Button x:Name="DoesSound" Text="Move an app's sound" Clicked="OnDoesSound" />
+                            <Button x:Name="DoesType" Text="Type text" Clicked="OnDoesType" />
                         </HorizontalStackLayout>
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaximumWidthRequest="720" HorizontalOptions="Fill" Margin="0,4,0,0">
                             <Entry x:Name="TargetEntry" TextChanged="OnTargetChanged" />
@@ -109,6 +110,10 @@
                         <HorizontalStackLayout x:Name="SwitchRow" Spacing="4">
                             <CheckBox x:Name="SwitchBox" CheckedChanged="OnSwitchChanged" Color="{x:Static ui:Theme.Teal}" />
                             <Label Text="Switch to it if it's already open" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <HorizontalStackLayout x:Name="EnterRow" Spacing="4">
+                            <CheckBox x:Name="EnterBox" CheckedChanged="OnEnterChanged" Color="{x:Static ui:Theme.Teal}" />
+                            <Label Text="Then press Enter (a new line, or send it)" FontSize="13" TextColor="{x:Static ui:Theme.Text}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <HorizontalStackLayout Spacing="4">
                             <CheckBox x:Name="AskBox" CheckedChanged="OnAskChanged" Color="{x:Static ui:Theme.Teal}" />

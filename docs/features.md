@@ -127,6 +127,9 @@ Built-in parts, each switched on in the companion before it can go on a tile:
   speaker that's off), and that the app **isn't open** when it isn't running. Windows has no public
   way to do this: the companion uses the same audio policy interface as the Volume mixer, on Windows
   10 and 11.
+- **Type text**: types what you wrote, such as `TL;DR`, into the app in front, exactly as written (any
+  character, any keyboard layout). Tick **Then press Enter** to start a new line or send it. The text
+  stays on the PC. Nothing is typed while the PC is locked.
 
 Any shortcut can **ask on the Show first**. What a shortcut opens or runs stays on the PC; the Show
 only knows its name and icon, and asks the PC to do it.

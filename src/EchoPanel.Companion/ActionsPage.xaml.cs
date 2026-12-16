@@ -263,6 +263,7 @@ public partial class ActionsPage : ContentPage
         ShortcutKind.Keys => $"Presses {KeyCombo.Parse(x.Target, out _)?.Text ?? x.Target}",
         ShortcutKind.Script => $"Runs {Path.GetFileName(x.Target)}",
         ShortcutKind.Sound => $"Moves {x.App}'s sound",
+        ShortcutKind.Type => $"Types {x.Target}",
         _ => $"Opens {IconChoices.Describe(x.Target)}",
     };
 
@@ -699,10 +700,11 @@ public partial class ActionsPage : ContentPage
 
     void RefreshShortcut(ShortcutDefinition shortcut)
     {
-        foreach (var (button, kind) in new[] { (DoesOpen, ShortcutKind.Open), (DoesScript, ShortcutKind.Script), (DoesKeys, ShortcutKind.Keys), (DoesSound, ShortcutKind.Sound) })
+        foreach (var (button, kind) in new[] { (DoesOpen, ShortcutKind.Open), (DoesScript, ShortcutKind.Script), (DoesKeys, ShortcutKind.Keys), (DoesSound, ShortcutKind.Sound), (DoesType, ShortcutKind.Type) })
             button.BackgroundColor = shortcut.Does == kind ? Chosen : Unchosen;
         TargetEntry.Placeholder = shortcut.Does switch
         {
+            ShortcutKind.Type => "The text to type, such as TL;DR",
             ShortcutKind.Sound => "The app, as Task Manager's Details tab names it: Spotify",
             ShortcutKind.Keys => "Keys, such as Win+Shift+S or Ctrl+Alt+T",
             ShortcutKind.Script => "The script's full path, such as C:\\Scripts\\backup.ps1",
@@ -712,10 +714,12 @@ public partial class ActionsPage : ContentPage
         SoundFields.IsVisible = shortcut.Does == ShortcutKind.Sound;
         if (shortcut.Does == ShortcutKind.Sound) RefreshOutputs(shortcut);
         AppButton.IsVisible = SwitchRow.IsVisible = shortcut.Does == ShortcutKind.Open;
+        EnterRow.IsVisible = shortcut.Does == ShortcutKind.Type;
         populating = true;
         if (!TargetEntry.IsFocused && TargetEntry.Text != (shortcut.Target ?? "")) TargetEntry.Text = shortcut.Target ?? "";
         AskBox.IsChecked = shortcut.Ask;
         SwitchBox.IsChecked = shortcut.SwitchTo;
+        EnterBox.IsChecked = shortcut.PressEnter;
         populating = false;
         ShowTargetNote(shortcut);
         TestButton.IsVisible = true;
@@ -729,7 +733,8 @@ public partial class ActionsPage : ContentPage
         {
             ShortcutKind.Keys when KeyCombo.Parse(shortcut.Target, out _) is { } combo =>
                 $"Presses {combo.Text} in whatever app is in front on the PC. Windows keeps a few to itself, such as Win+L and Ctrl+Alt+Del: use Lock PC for that.",
-            ShortcutKind.Keys => "Modifiers are Ctrl, Alt, Shift and Win; write + as Plus.",
+            ShortcutKind.Keys => "Modifiers are Ctrl, Alt, Shift and Win; write + as Plus. To type words, use Type text.",
+            ShortcutKind.Type => "Types this, exactly as written, into whatever app is in front on the PC. It stays on this PC: the Show only asks the PC to do it.",
             ShortcutKind.Sound => $"Moves {shortcut.App}'s sound between the two outputs below, as Windows' Volume mixer does; everything else stays where it is. {shortcut.App} has to be open.",
             ShortcutKind.Script => "PowerShell runs a .ps1, hidden; anything else opens as Windows would open it. Anyone with a paired Show can start it, so it asks first unless you untick that.",
             _ when PcApps.IdOf(shortcut.Target) is not null && IconChoices.AppName(shortcut.Target) is { } app =>
@@ -743,18 +748,25 @@ public partial class ActionsPage : ContentPage
     void OnDoesScript(object? sender, EventArgs e) => SetDoes(ShortcutKind.Script);
     void OnDoesKeys(object? sender, EventArgs e) => SetDoes(ShortcutKind.Keys);
     void OnDoesSound(object? sender, EventArgs e) => SetDoes(ShortcutKind.Sound);
+    void OnDoesType(object? sender, EventArgs e) => SetDoes(ShortcutKind.Type);
 
     void SetDoes(ShortcutKind does)
     {
         if (Shortcut is not { } x || x.Does == does) return;
         // A script asks first unless told otherwise: anyone with a paired Show could start it.
-        var next = x with { Does = does, Target = null, Ask = does == ShortcutKind.Script || x.Ask, Output = null, OtherOutput = null };
-        if (x.Icon is "rocket-launch" or "open-in-new" or "script-text-play-outline" or "keyboard" or "speaker-wireless")
+        // The keys typed so far carry over to text to type, and back: "TL;DR" entered as keys is meant as text.
+        var keep = does is ShortcutKind.Type or ShortcutKind.Keys && x.Does is ShortcutKind.Type or ShortcutKind.Keys;
+        var next = x with
+        {
+            Does = does, Target = keep ? x.Target : null, Ask = does == ShortcutKind.Script || x.Ask, Output = null, OtherOutput = null, PressEnter = false,
+        };
+        if (x.Icon is "rocket-launch" or "open-in-new" or "script-text-play-outline" or "keyboard" or "speaker-wireless" or "form-textbox")
             next = next with
             {
                 Icon = does switch
                 {
-                    ShortcutKind.Keys => "keyboard", ShortcutKind.Script => "script-text-play-outline", ShortcutKind.Sound => "speaker-wireless", _ => "rocket-launch",
+                    ShortcutKind.Keys => "keyboard", ShortcutKind.Script => "script-text-play-outline", ShortcutKind.Sound => "speaker-wireless",
+                    ShortcutKind.Type => "form-textbox", _ => "rocket-launch",
                 },
             };
         if (does == ShortcutKind.Sound) next = SoundDefaults(next);
@@ -814,7 +826,11 @@ public partial class ActionsPage : ContentPage
     void OnTargetChanged(object? sender, TextChangedEventArgs e)
     {
         if (populating || Shortcut is not { } x) return;
-        var next = x with { Target = string.IsNullOrWhiteSpace(e.NewTextValue) ? null : e.NewTextValue.Trim() };
+        // Text to type is kept as written, spaces and all; anything else is trimmed.
+        var next = x with
+        {
+            Target = string.IsNullOrWhiteSpace(e.NewTextValue) ? null : x.Does == ShortcutKind.Type ? e.NewTextValue : e.NewTextValue.Trim(),
+        };
         ShowTargetNote(next);
         Change(Catalog.Replace(next), soon: true);
     }
@@ -859,6 +875,12 @@ public partial class ActionsPage : ContentPage
     {
         if (populating || Shortcut is not { } x || x.Ask == e.Value) return;
         Change(Catalog.Replace(x with { Ask = e.Value }));
+    }
+
+    void OnEnterChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (populating || Shortcut is not { } x || x.PressEnter == e.Value) return;
+        Change(Catalog.Replace(x with { PressEnter = e.Value }));
     }
 
     // ---- What Zoom or the PC is doing, and trying it here

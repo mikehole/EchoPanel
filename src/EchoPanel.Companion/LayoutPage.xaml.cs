@@ -678,6 +678,7 @@ public partial class LayoutPage : ContentPage
         ShortcutKind.Keys => $"presses {s.Target}",
         ShortcutKind.Script => $"runs {Path.GetFileName(s.Target)}",
         ShortcutKind.Sound => $"moves {s.App} between {s.Output?.Short} and {s.OtherOutput?.Short}",
+        ShortcutKind.Type => $"types {s.Target}",
         _ => $"opens {IconChoices.Describe(s.Target)}",
     };
 

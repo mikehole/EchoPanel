@@ -158,6 +158,23 @@ public class PcTests
         Assert.Empty(catalog.Delete(id).Shortcuts);
     }
 
+    [Fact]
+    public void A_shortcut_that_types_text_needs_the_text_and_keeps_it_as_written()
+    {
+        var catalog = new TileCatalog().AddShortcut("TL;DR", out var id);
+        var shortcut = catalog.FindShortcut(id)! with { Does = ShortcutKind.Type };
+        Assert.Equal("Say what to type.", shortcut.Problem());
+        Assert.Equal("Say what to type.", (shortcut with { Target = "  " }).Problem());
+
+        // Anything is text to type, even what isn't a key name or a path: "TL;DR", quotes, a trailing space.
+        var typed = shortcut with { Target = "\"TL;DR\" ", PressEnter = true };
+        Assert.Null(typed.Problem());
+
+        var json = System.Text.Json.JsonSerializer.Serialize(catalog.Replace(typed), LayoutJson.Options);
+        var back = System.Text.Json.JsonSerializer.Deserialize<TileCatalog>(json, LayoutJson.Options)!.FindShortcut(id)!;
+        Assert.Equal((ShortcutKind.Type, "\"TL;DR\" ", true), (back.Does, back.Target, back.PressEnter));
+    }
+
     // ---- Apps, by AppUserModelID: a Store app's is Package!App; a desktop app's is its own or one Windows
     // derives from a known folder and path, which may hold spaces and backslashes (learn.microsoft.com,
     // "Application User Model IDs"; Get-StartApps lists both kinds)

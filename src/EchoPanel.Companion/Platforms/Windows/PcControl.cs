@@ -98,6 +98,9 @@ public sealed class PcControl : IDisposable
     public string? Run(ShortcutDefinition shortcut)
     {
         if (shortcut.Problem() is { } problem) return problem;
+        // The text as written: quotes and spaces are part of it.
+        if (shortcut.Does == ShortcutKind.Type)
+            return Type(shortcut.Target!, shortcut.PressEnter) ? null : "The PC is locked.";
         var target = shortcut.Target!.Trim().Trim('"');
         try
         {

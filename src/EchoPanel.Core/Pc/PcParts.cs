@@ -113,6 +113,11 @@ public enum ShortcutKind
     /// as Windows' Volume mixer does for one app; everything else stays where it is.
     /// </summary>
     Sound,
+    /// <summary>
+    /// Types <see cref="ShortcutDefinition.Target"/> as written into whatever app is in front, then presses Enter
+    /// if <see cref="ShortcutDefinition.PressEnter"/>.
+    /// </summary>
+    Type,
 }
 
 /// <summary>One of the PC's sound outputs: Windows' id for it, and its name as Windows shows it.</summary>
@@ -156,7 +161,7 @@ public sealed record ShortcutDefinition
     public required string Name { get; init; }
     public ShortcutKind Does { get; init; } = ShortcutKind.Open;
 
-    /// <summary>What to open, the script's path, or the keys; null until one is given. It stays on the PC.</summary>
+    /// <summary>What to open, the script's path, the keys, or the text to type; null until one is given. It stays on the PC.</summary>
     public string? Target { get; init; }
 
     /// <summary>The Show asks before doing it, as it does before leaving a meeting.</summary>
@@ -175,6 +180,9 @@ public sealed record ShortcutDefinition
     public SoundOutput? Output { get; init; }
     public SoundOutput? OtherOutput { get; init; }
 
+    /// <summary>For <see cref="ShortcutKind.Type"/>: Enter is pressed after the text, to send a message or start a new line.</summary>
+    public bool PressEnter { get; init; }
+
     public string Icon { get; init; } = "rocket-launch";
     public string Accent { get; init; } = Accents.Pink;
 
@@ -192,6 +200,7 @@ public sealed record ShortcutDefinition
                 ShortcutKind.Open => "Say what to open.",
                 ShortcutKind.Script => "Choose the script to run.",
                 ShortcutKind.Sound => "Say which app's sound to move.",
+                ShortcutKind.Type => "Say what to type.",
                 _ => "Say which keys to press.",
             };
         if (Does == ShortcutKind.Keys && KeyCombo.Parse(Target, out var problem) is null) return problem;
