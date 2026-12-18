@@ -72,6 +72,12 @@ public sealed class VoiceAssistant
         }
         sheet.Open(tile);
         showingAssistant = true;
+        if (echoMuse.Muted && echoMuse.Joined)
+        {
+            showingAssistant = false;
+            sheet.Problem("The microphone is muted. Tap the microphone at the top of the home page to unmute.");
+            return;
+        }
         if (echoMuse.Unavailable is { } why)
         {
             showingAssistant = false;

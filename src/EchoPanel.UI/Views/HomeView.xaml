@@ -12,13 +12,28 @@
 
         <!-- The clock column; the page buttons, when shown, take its right-hand edge, so the tiles keep their size. -->
         <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto">
-            <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="8">
-                <HorizontalStackLayout.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnStatusTapped" />
-                </HorizontalStackLayout.GestureRecognizers>
-                <Label Text="{local:Icon wifi}" FontFamily="MDI" FontSize="16"
-                       TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
-                <Label Text="{Binding Status, Source={x:Static local:PanelName.Instance}, x:DataType=local:PanelName}" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+            <HorizontalStackLayout Grid.ColumnSpan="2" Spacing="4">
+                <HorizontalStackLayout Spacing="8">
+                    <HorizontalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnStatusTapped" />
+                    </HorizontalStackLayout.GestureRecognizers>
+                    <Label Text="{local:Icon wifi}" FontFamily="MDI" FontSize="16"
+                           TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+                    <Label Text="{Binding Status, Source={x:Static local:PanelName.Instance}, x:DataType=local:PanelName}" FontSize="13" TextColor="{x:Static local:Theme.TextMuted}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <!-- The Assistant's mute (MicMute), on a Show that is an EchoMuse device. A wide tap target:
+                     the glyph alone is small for a finger. -->
+                <HorizontalStackLayout Spacing="4" Padding="14,6,18,6" Margin="0,-6"
+                                       BindingContext="{x:Static local:MicMute.Instance}" x:DataType="local:MicMute"
+                                       IsVisible="{Binding Shown}">
+                    <HorizontalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnMuteTapped" />
+                    </HorizontalStackLayout.GestureRecognizers>
+                    <Label Text="{Binding Glyph}" FontFamily="MDI" FontSize="18"
+                           TextColor="{Binding Colour}" VerticalOptions="Center" />
+                    <Label Text="{Binding Label}" FontSize="13" TextColor="{Binding Colour}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
             </HorizontalStackLayout>
 
             <VerticalStackLayout Grid.Row="1" VerticalOptions="Center" Spacing="2"

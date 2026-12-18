@@ -106,6 +106,9 @@ public partial class MainPage : ContentPage
             if (tile.Definition.EntityId is { } id && !await homeAssistant.SetBrightness(id, percent))
                 tile.Show(homeAssistant.State(id));
         };
+        // The Assistant's mute at the top of the home page: shown once the Show is an EchoMuse device.
+        echoMuse.MuteChanged += () => MicMute.Instance.Set(echoMuse.Joined, echoMuse.Muted);
+        MicMute.Instance.Tapped += () => echoMuse.SetMuted(!echoMuse.Muted);
         _ = homeAssistant.Start();
         _ = echoMuse.Start();
     }

@@ -102,6 +102,9 @@ public static class EchoMuseProtocol
     /// </summary>
     public static bool ControllerListens(string owwOnDevice) => !owwOnDevice.Trim().Equals("on", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The Show's mute, the device's own as on a Dot: the controller stops expecting audio and ends a turn.</summary>
+    public static string MuteState(bool muted) => Json(new JsonObject { ["type"] = "mute_state", ["muted"] = muted });
+
     public static string PlaybackStats(int periods, int underruns) =>
         Json(new JsonObject { ["type"] = "playback_stats", ["periods"] = periods, ["underruns"] = underruns });
 

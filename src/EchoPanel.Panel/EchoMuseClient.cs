@@ -67,6 +67,26 @@ public sealed class EchoMuseClient
     /// <summary>The action button: starts a conversation, or ends the one going on. False if it couldn't be sent.</summary>
     public bool Press() => satellite?.Press() ?? false;
 
+    /// <summary>Whether the Show is an EchoMuse device, so the mute means something.</summary>
+    public bool Joined => access is not null;
+
+    /// <summary>The person's mute, kept across restarts: while on, the Assistant never opens the microphone.</summary>
+    public bool Muted { get; private set; } = Preferences.Default.Get(MutedKey, false);
+
+    /// <summary><see cref="Muted"/> or <see cref="Joined"/> changed; on the main thread.</summary>
+    public event Action? MuteChanged;
+
+    public void SetMuted(bool value)
+    {
+        if (Muted == value) return;
+        Muted = value;
+        Preferences.Default.Set(MutedKey, value);
+        satellite?.SetMuted(value);
+        MuteChanged?.Invoke();
+    }
+
+    const string MutedKey = "echomuse.muted";
+
     void Run(EchoMuseAccess? next)
     {
         CancellationTokenSource cts;
@@ -76,6 +96,7 @@ public sealed class EchoMuseClient
             running = null;
             access = next;
             admission = Problem = null;
+            MainThread.BeginInvokeOnMainThread(() => MuteChanged?.Invoke());
             if (next is null) { satellite?.OnLinkLost(); return; }
             cts = running = new CancellationTokenSource();
         }
@@ -94,6 +115,7 @@ public sealed class EchoMuseClient
                 using var invoker = new HttpMessageInvoker(EchoMuseTls.Handler(target.CaPem));
                 connection = await EchoMuseConnection.Open(EchoMuseConnection.LinkUri(target), target, version, invoker, ct);
                 var s = new Satellite(connection, audio);
+                s.SetMuted(Muted);   // before any message: it says so when admitted
                 s.StateChanged += state => MainThread.BeginInvokeOnMainThread(() => StateChanged?.Invoke(state));
                 s.Level += level => MainThread.BeginInvokeOnMainThread(() => Level?.Invoke(level));
                 s.MicFailed += why => MainThread.BeginInvokeOnMainThread(() => Trouble?.Invoke(why));
@@ -109,6 +131,7 @@ public sealed class EchoMuseClient
                     if (ct.IsCancellationRequested) return;
                     satellite = s;
                 }
+                s.SetMuted(Muted);   // in case it changed while this one was being set up
                 Problem = null;
                 await using (ct.Register(() => _ = connection.DisposeAsync()))
                 {

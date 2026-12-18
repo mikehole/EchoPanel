@@ -22,6 +22,8 @@ public partial class HomeView : ContentView
 
     void OnStatusTapped(object? sender, TappedEventArgs e) => PanelName.Instance.Tap();
 
+    void OnMuteTapped(object? sender, TappedEventArgs e) => MicMute.Instance.Tap();
+
     protected override void OnBindingContextChanged()
     {
         base.OnBindingContextChanged();

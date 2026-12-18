@@ -199,7 +199,13 @@ listening sheet as if you'd tapped the Assistant tile. The tile still works as b
 
 - **Privacy.** In this mode the room's sound goes to your controller on your network all the time.
   EchoMuse doesn't keep it unless you switch on its "Save wake-word samples", and its dashboard says
-  that the Show is streaming. Set it back to **On this Echo** and the Show stops at once.
+  that the Show is streaming. Set it back to **On this Echo** and the Show stops at once, or mute it.
+- **Mute.** Tap the microphone at the top of the home page, after the Show's name. It turns coral and
+  reads **Muted**, and the Show stops listening for the Assistant: no wake word stream, and the
+  Assistant tile says it's muted instead of listening. Muting while it answers ends the answer. The
+  Show tells EchoMuse it's muted, as a Dot does, so the dashboard shows it and Home Assistant's
+  **Mic muted** for the Show turns on. It stays muted after a restart; tap again to unmute. Dictate
+  isn't affected. The Show's own mute button can't be used: Android doesn't see it.
 - **Barge-in.** Switch **Barge-in** off for the Show in the dashboard. It keeps the microphone open
   while the Show speaks, which only works on an Echo that removes its own voice from what it hears,
   and the Show can't.
@@ -329,8 +335,7 @@ including what Windows Firewall is doing about it.
 - **One device.** Only the Echo Show 5 1st gen has been tested. See [Which Echo](device.md).
 - **No private wake word.** The Show answers to a wake word only by streaming its microphone to the
   EchoMuse controller ([The wake word](#the-wake-word)). Listening for it on the Show itself, as
-  Dots do with "On this Echo", isn't built yet. Nor is a mute: switch the wake word back to **On this
-  Echo** to stop the stream.
+  Dots do with "On this Echo", isn't built yet.
 - **The Assistant needs EchoMuse as a Home Assistant add-on.** The companion reaches the controller
   through Home Assistant, so a standalone EchoMuse container can't be joined yet.
 - **EchoMuse treats the Show as a device it can't maintain.** The Show has no root shell for the

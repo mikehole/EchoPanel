@@ -70,7 +70,7 @@ public sealed class Satellite
     SpeechEnd? end;
     double micGain = 1;
     Mic mic;
-    bool controllerListens, conversation, flushing, receiving;
+    bool controllerListens, conversation, flushing, receiving, muted;
     SatelliteState state = SatelliteState.Offline;
 
     public Satellite(ISatelliteLink link, ISatelliteAudio audio)
@@ -99,6 +99,40 @@ public sealed class Satellite
     /// <summary>Whether the microphone is streaming to the controller for it to hear the wake word.</summary>
     public bool Streaming { get { lock (gate) return mic == Mic.Stream; } }
 
+    /// <summary>Whether the person muted the Show: no <c>mic_start</c> opens the microphone.</summary>
+    public bool Muted { get { lock (gate) return muted; } }
+
+    /// <summary>
+    /// Mutes or unmutes, as a Dot's mute button does: the device's own, which the controller can't undo.
+    /// Muting closes the microphone, ends a conversation and drops the reply; unmuting streams again if the
+    /// controller listens for the wake word. Reported to the controller once it has admitted the Show,
+    /// and on every admission after.
+    /// </summary>
+    public void SetMuted(bool value)
+    {
+        bool reopen = false;
+        lock (gate)
+        {
+            if (muted == value) return;
+            muted = value;
+            var admitted = state != SatelliteState.Offline;
+            if (admitted) link.SendControl(EchoMuseProtocol.MuteState(value));
+            if (value)
+            {
+                CloseMic();
+                flushing = receiving;
+                if (conversation)
+                {
+                    conversation = false;
+                    if (admitted) Set(SatelliteState.Idle);
+                }
+            }
+            else reopen = controllerListens;
+        }
+        if (value) audio.Flush();
+        if (reopen) OpenStream();
+    }
+
     /// <summary>The action button, released. False if it couldn't be sent.</summary>
     public bool Press()
     {
@@ -111,11 +145,16 @@ public sealed class Satellite
         switch (message)
         {
             case Acked:
-                bool streaming;
-                lock (gate) streaming = controllerListens;
-                link.SendControl(EchoMuseProtocol.ListenState(streaming));
+                // Under the gate (sends only queue), so a mute tapped now is either reported here or by
+                // SetMuted, never lost. The mute goes first, muted or not, as a Dot says it on every connect:
+                // the controller keeps the last one it heard across reconnects.
+                lock (gate)
+                {
+                    link.SendControl(EchoMuseProtocol.MuteState(muted));
+                    link.SendControl(EchoMuseProtocol.ListenState(controllerListens));
+                    if (state == SatelliteState.Offline) Set(SatelliteState.Idle);
+                }
                 Admission?.Invoke(null);
-                lock (gate) if (state == SatelliteState.Offline) Set(SatelliteState.Idle);
                 break;
             case Pending:
                 Admission?.Invoke("Waiting to be approved in the EchoMuse dashboard.");
@@ -253,13 +292,17 @@ public sealed class Satellite
     {
         lock (gate)
         {
-            if (state == SatelliteState.Offline || !controllerListens || mic != Mic.Closed) return;
+            if (state == SatelliteState.Offline || muted || !controllerListens || mic != Mic.Closed) return;
             mic = Mic.Stream;
             framed = 0;
             seq = 0;
             end = null;
         }
-        try { audio.StartMic(OnPiece); }
+        try
+        {
+            audio.StartMic(OnPiece);
+            ClosedWhileOpening();
+        }
         catch (Exception e)
         {
             // The controller asks again if no frames come, so there's nothing to end here.
@@ -272,7 +315,8 @@ public sealed class Satellite
     {
         lock (gate)
         {
-            if (state == SatelliteState.Offline || mic == Mic.Turn) return;
+            // Muted, a Dot refuses the controller's mic_start; the controller knows, and runs the turn without it.
+            if (state == SatelliteState.Offline || muted || mic == Mic.Turn) return;
             CloseMic();   // a press while streaming: the turn takes the microphone
             mic = Mic.Turn;
             conversation = true;
@@ -281,7 +325,11 @@ public sealed class Satellite
             end = new SpeechEnd(EchoMuseProtocol.MicRate);
             Set(SatelliteState.Listening);
         }
-        try { audio.StartMic(OnPiece); }
+        try
+        {
+            audio.StartMic(OnPiece);
+            ClosedWhileOpening();
+        }
         catch (Exception e)
         {
             // End the turn now rather than leave the controller waiting for audio that won't come.
@@ -297,6 +345,15 @@ public sealed class Satellite
             }
             MicFailed?.Invoke(e.Message);
         }
+    }
+
+    /// <summary>
+    /// The recorder opens outside the gate, and can take a while: if the microphone was closed meanwhile (a
+    /// mute, a mic_stop, the link lost), its StopMic came first, so stop the recorder that has just opened.
+    /// </summary>
+    void ClosedWhileOpening()
+    {
+        lock (gate) if (mic == Mic.Closed) audio.StopMic();
     }
 
     /// <summary>Holding the gate.</summary>

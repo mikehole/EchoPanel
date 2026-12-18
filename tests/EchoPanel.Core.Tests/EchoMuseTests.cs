@@ -292,7 +292,7 @@ public class SatelliteTests
         Assert.False(satellite.Press());
 
         Admit();
-        Assert.Equal(["listen_state"], link.Types);
+        Assert.Equal(["mute_state", "listen_state"], link.Types);
         Assert.True(satellite.Press());
         Assert.Equal("button", link.Types.Last());
         Assert.Equal(SatelliteState.Idle, satellite.State);
@@ -505,7 +505,7 @@ public class SatelliteTests
         Assert.Equal("stream", LastListenState);
 
         satellite.OnMessage(new Config(6, null));   // a push that doesn't say keeps the mode
-        Assert.Single(link.Control);
+        Assert.Single(link.Control, c => c.Contains("listen_state"));
         satellite.OnMessage(new Config(null, "on"));
         Assert.Equal("degraded", LastListenState);
         satellite.OnMessage(new Config(null, "shadow"));
@@ -642,6 +642,140 @@ public class SatelliteTests
         satellite.OnMessage(new MicStart(false));
         Assert.NotNull(audio.Mic);
         Assert.False(satellite.InConversation);
+    }
+
+    // Mute, as a Dot's: the device's own, reported to the controller (EchoMuse device/cmd/server.go).
+
+    bool? LastMuteState => link.Control.Select(c => JsonNode.Parse(c)!)
+        .LastOrDefault(m => (string?)m["type"] == "mute_state")?["muted"]?.GetValue<bool>();
+
+    [Fact]
+    public void Muting_closes_the_stream_and_tells_the_controller()
+    {
+        Admit();
+        ControllerListens();
+        satellite.OnMessage(new MicStart(false));
+        Assert.True(satellite.Streaming);
+
+        satellite.SetMuted(true);
+        Assert.True(satellite.Muted);
+        Assert.Null(audio.Mic);
+        Assert.False(satellite.Streaming);
+        Assert.True(LastMuteState);
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+    }
+
+    [Fact]
+    public void While_muted_no_mic_start_opens_the_microphone()
+    {
+        Admit();
+        ControllerListens();
+        satellite.SetMuted(true);
+        satellite.OnMessage(new MicStart(true));
+        Assert.Null(audio.Mic);
+        satellite.OnMessage(new MicStart(false));
+        Assert.Null(audio.Mic);
+        satellite.OnMessage(new Ring(RingShows.Listening));
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+        Assert.False(satellite.InConversation);
+    }
+
+    [Fact]
+    public void Muting_mid_reply_ends_the_conversation_and_drops_the_reply()
+    {
+        Admit();
+        satellite.OnMessage(new MicStart(true));
+        satellite.OnMessage(new MicStop());
+        satellite.OnFrame(EchoMuseProtocol.Speaker, new byte[4096]);
+        Assert.Equal(SatelliteState.Speaking, satellite.State);
+
+        satellite.SetMuted(true);
+        Assert.Equal(SatelliteState.Idle, satellite.State);
+        Assert.False(satellite.InConversation);
+        Assert.Equal(1, audio.Flushes);
+        satellite.OnFrame(EchoMuseProtocol.Speaker, new byte[4096]);   // the rest of that reply
+        Assert.Single(audio.Played);
+        satellite.OnFrame(EchoMuseProtocol.SpeakerEnd, ReadOnlyMemory<byte>.Empty);
+    }
+
+    [Fact]
+    public void Unmuting_streams_again_when_the_controller_listens_and_not_otherwise()
+    {
+        Admit();
+        satellite.SetMuted(true);
+        satellite.SetMuted(false);
+        Assert.False(LastMuteState);
+        Assert.Null(audio.Mic);   // button only: nothing to reopen
+
+        ControllerListens();
+        satellite.SetMuted(true);
+        satellite.SetMuted(false);
+        Assert.False(satellite.Muted);
+        Assert.NotNull(audio.Mic);
+        Assert.True(satellite.Streaming);
+    }
+
+    [Fact]
+    public void A_mute_set_before_admission_is_reported_on_the_ack()
+    {
+        satellite.SetMuted(true);
+        Assert.Empty(link.Control);
+        Admit();
+        Assert.True(LastMuteState);
+        satellite.SetMuted(true);   // no change, nothing more sent
+        Assert.Single(link.Control, c => c.Contains("mute_state"));
+    }
+
+    [Fact]
+    public void Every_admission_reports_the_mute_first_unmuted_included()
+    {
+        // Muted, the link drops, unmuted while offline: the controller still thinks it's muted until told.
+        Admit();
+        satellite.SetMuted(true);
+        satellite.OnLinkLost();
+        satellite.SetMuted(false);
+        link.Control.Clear();
+
+        Admit();
+        Assert.Equal(["mute_state", "listen_state"], link.Types);
+        Assert.False(LastMuteState);
+    }
+
+    sealed class MutingAudio(Func<Satellite> satellite) : ISatelliteAudio
+    {
+        public bool Open;
+        public void StartMic(Action<short[], int> piece)
+        {
+            satellite().SetMuted(true);   // tapped while the recorder was opening
+            Open = true;
+        }
+        public void StopMic() => Open = false;
+        public void Play(ReadOnlyMemory<byte> pcm) { }
+        public Task<PlaybackReport> Finish() => Task.FromResult(new PlaybackReport(0, 0));
+        public void Flush() { }
+        public void SetVolume(float gain) { }
+    }
+
+    [Fact]
+    public void A_mute_while_the_microphone_is_opening_leaves_it_closed()
+    {
+        Satellite? s = null;
+        var muting = new MutingAudio(() => s!);
+        s = new Satellite(new FakeLink(), muting);
+        s.OnMessage(new Acked([]));
+        s.OnMessage(new Config(null, "off"));
+        s.OnMessage(new MicStart(false));
+        Assert.True(s.Muted);
+        Assert.False(muting.Open);
+        Assert.False(s.Streaming);
+
+        s.SetMuted(false);   // reopens, and is muted again as it opens
+        Assert.False(muting.Open);
+
+        s.SetMuted(false);
+        s.OnMessage(new MicStart(true));
+        Assert.False(muting.Open);
+        Assert.False(s.InConversation);
     }
 
     [Fact]
